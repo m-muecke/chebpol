@@ -42,7 +42,7 @@
     Code
       ipol(1:5, grid = grid, method = "hstalker")
     Condition
-      Error in `ipol_hstalker()`:
+      Error in `ipol_stalker()`:
       ! `val` must have one value per grid point (9), not 5.
     Code
       ipol(1:5, grid = grid, method = "oldstalker")

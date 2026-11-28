@@ -211,7 +211,7 @@ ipol <- function(
     },
     hstalker = {
       assert_grid(grid, "hstalker", min_points = 2L)
-      ipol_hstalker(val, grid, ...)
+      ipol_stalker(val, grid, ..., method = "hstalker")
     },
     stalker = {
       assert_grid(grid, "stalker", min_points = 2L)

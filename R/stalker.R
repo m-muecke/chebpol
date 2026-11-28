@@ -53,48 +53,34 @@ ipol_oldstalker <- function(val, grid, degree = 2, ..., blend = NULL) {
   new_interpolant(fun, method = "oldstalker", arity = n_dim, domain = lapply(grid, range))
 }
 
-ipol_hstalker <- function(val, grid, ..., blend = NULL) {
+ipol_stalker <- function(val, grid, ..., blend = NULL, method = "stalker") {
   if (any(vapply(grid, is.unsorted, logical(1L)))) {
     if (!is.function(val)) {
-      stop("`grid` must be increasing for method = \"hstalker\".")
+      stop(sprintf("`grid` must be increasing for method = \"%s\".", method))
     }
     grid <- lapply(grid, sort)
   }
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }
-  stalker <- .Call(c_make_hstalker, val, grid)
+  stalker <- switch(
+    method,
+    stalker = .Call(c_make_stalker, val, grid),
+    hstalker = .Call(c_make_hstalker, val, grid)
+  )
   n_dim <- length(grid)
   blends <- c("cubic", "linear", "sigmoid", "parodic", "square", "mean")
   default_blend <- match.arg(blend, blends)
   fun <- function(x, threads = getOption("chebpol.threads"), blend = default_blend) {
     x <- as_points(x, n_dim)
     blend <- blend_types[[match.arg(blend, blends)]]
-    .Call(c_eval_hstalker, x, stalker, blend, as.integer(threads))
+    threads <- as.integer(threads)
+    switch(
+      method,
+      stalker = .Call(c_eval_stalker, x, stalker, blend, threads),
+      hstalker = .Call(c_eval_hstalker, x, stalker, blend, threads)
+    )
   }
-  fun <- crate(fun, stalker, n_dim, blends, default_blend)
-  new_interpolant(fun, method = "hstalker", arity = n_dim, domain = lapply(grid, range))
-}
-
-ipol_stalker <- function(val, grid, ..., blend = NULL) {
-  if (any(vapply(grid, is.unsorted, logical(1L)))) {
-    if (!is.function(val)) {
-      stop("`grid` must be increasing for method = \"stalker\".")
-    }
-    grid <- lapply(grid, sort)
-  }
-  if (is.function(val)) {
-    val <- evalongrid(val, grid = grid, ...)
-  }
-  stalker <- .Call(c_make_stalker, val, grid)
-  n_dim <- length(grid)
-  blends <- c("cubic", "linear", "sigmoid", "parodic", "square", "mean")
-  default_blend <- match.arg(blend, blends)
-  fun <- function(x, threads = getOption("chebpol.threads"), blend = default_blend) {
-    x <- as_points(x, n_dim)
-    blend <- blend_types[[match.arg(blend, blends)]]
-    .Call(c_eval_stalker, x, stalker, blend, as.integer(threads))
-  }
-  fun <- crate(fun, stalker, n_dim, blends, default_blend)
-  new_interpolant(fun, method = "stalker", arity = n_dim, domain = lapply(grid, range))
+  fun <- crate(fun, stalker, method, n_dim, blends, default_blend)
+  new_interpolant(fun, method = method, arity = n_dim, domain = lapply(grid, range))
 }
