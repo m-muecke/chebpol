@@ -53,8 +53,8 @@ as_domain <- function(domain) {
   nms[unnamed] <- paste0("X", which(unnamed))
   data.frame(
     name = nms,
-    lower = vapply(domain, min, numeric(1L), USE.NAMES = FALSE),
-    upper = vapply(domain, max, numeric(1L), USE.NAMES = FALSE)
+    lower = vapply(domain, min, NA_real_, USE.NAMES = FALSE),
+    upper = vapply(domain, max, NA_real_, USE.NAMES = FALSE)
   )
 }
 
@@ -63,8 +63,8 @@ print.chebpol_interpolant <- function(x, ...) {
   arity <- attr(x, "arity")
   cat(sprintf("<chebpol_interpolant> %s, %d variable%s\n", attr(x, "method"), arity, if (arity == 1L) "" else "s"))
   domain <- attr(x, "domain")
-  lower <- vapply(domain$lower, format, character(1L))
-  upper <- vapply(domain$upper, format, character(1L))
+  lower <- vapply(domain$lower, format, "")
+  upper <- vapply(domain$upper, format, "")
   bounds <- sprintf("[%s, %s]", lower, upper)
   cat("Domain: ", paste(bounds, collapse = " x "), "\n", sep = "")
   defaults <- formals(x)
@@ -77,7 +77,7 @@ print.chebpol_interpolant <- function(x, ...) {
         value <- eval(defaults[[arg]], environment(x))
         paste(arg, "=", paste(deparse(value), collapse = " "))
       },
-      character(1L)
+      ""
     )
     cat("Defaults: ", paste(shown, collapse = ", "), "\n", sep = "")
   }

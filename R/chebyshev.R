@@ -118,8 +118,8 @@ chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.thr
     return(.Call(c_eval_chebyshev, x, coef, threads))
   }
   intervals <- as_intervals(intervals, length(dim(coef)), what = "coef")
-  scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
-  mid <- vapply(intervals, mean, numeric(1L))
+  scale <- vapply(intervals, \(x) 2 / diff(x), NA_real_)
+  mid <- vapply(intervals, mean, NA_real_)
   .Call(c_eval_chebyshev, (x - mid) * scale, coef, threads)
 }
 
@@ -150,8 +150,8 @@ ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
     domain <- rep(list(c(-1, 1)), n_dim)
   } else {
     # it's intervals, create mapping into [-1, 1]
-    scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
-    mid <- vapply(intervals, mean, numeric(1L))
+    scale <- vapply(intervals, \(x) 2 / diff(x), NA_real_)
+    mid <- vapply(intervals, mean, NA_real_)
 
     fun <- function(x, threads = getOption("chebpol.threads")) {
       x <- as_points(x, n_dim)
@@ -189,7 +189,7 @@ ipol_general <- function(val, grid, ...) {
   map <- crate(
     function(x) {
       if (!is.matrix(x)) {
-        return(vapply(seq_along(maps), \(i) maps[[i]](x[i]), numeric(1L)))
+        return(vapply(seq_along(maps), \(i) maps[[i]](x[i]), NA_real_))
       }
       for (i in seq_along(maps)) {
         x[i, ] <- maps[[i]](x[i, ])

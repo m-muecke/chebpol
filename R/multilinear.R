@@ -1,5 +1,5 @@
 ipol_multilinear <- function(val, grid, ..., blend = NULL) {
-  if (any(vapply(grid, is.unsorted, logical(1L)))) {
+  if (any(vapply(grid, is.unsorted, NA))) {
     if (!is.function(val)) {
       stop("`grid` must be increasing for method = \"multilinear\".")
     }

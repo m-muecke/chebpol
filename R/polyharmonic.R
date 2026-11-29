@@ -18,7 +18,7 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
     stop(sprintf("`val` must have one value per knot (%d), not %d.", n_knots, length(val)))
   }
   domain <- knots_domain(knots)
-  spans <- vapply(domain, diff, numeric(1L), USE.NAMES = FALSE)
+  spans <- vapply(domain, diff, NA_real_, USE.NAMES = FALSE)
   if (!is_number(k) || k == 0 || k > .Machine$integer.max) {
     stop("`k` must be a positive whole number or a negative number.")
   }
