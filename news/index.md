@@ -394,6 +394,9 @@
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with `method = "oldstalker"` now report both
   ranks when given input of the wrong dimension.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  interpolants now stop with a clear error when the input is not
+  numeric.
 
 ### Documentation
 
