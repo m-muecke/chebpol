@@ -39,10 +39,7 @@ chebknots <- function(dims, intervals = NULL) {
   if (is.null(intervals)) {
     return(lapply(dims, chebyshev_knots_1d))
   }
-  if (length(dims) == 1L && is.numeric(intervals)) {
-    intervals <- list(intervals)
-  }
-  assert_intervals(intervals, length(dims), what = "dims")
+  intervals <- as_intervals(intervals, length(dims), what = "dims")
   Map(chebyshev_knots_1d, dims, intervals)
 }
 
@@ -120,10 +117,7 @@ chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.thr
   if (is.null(intervals)) {
     return(.Call(c_eval_chebyshev, x, coef, threads))
   }
-  if (is.numeric(intervals) && length(intervals) == 2L) {
-    intervals <- list(intervals)
-  }
-  assert_intervals(intervals, length(dim(coef)), what = "coef")
+  intervals <- as_intervals(intervals, length(dim(coef)), what = "coef")
   scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
   mid <- vapply(intervals, mean, numeric(1L))
   .Call(c_eval_chebyshev, (x - mid) * scale, coef, threads)
@@ -142,10 +136,7 @@ ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
     dim(val) <- length(val)
   }
   n_dim <- length(dim(val))
-  # allow for vector, e.g. intervals = c(0, 1), put it inside list
-  if (is.numeric(intervals) && length(intervals) == 2L) {
-    intervals <- list(intervals)
-  }
+  intervals <- as_intervals(intervals, n_dim)
   coef <- chebcoef(val)
   nms <- names(intervals) %||% names(dim(val))
 
@@ -159,7 +150,6 @@ ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
     domain <- rep(list(c(-1, 1)), n_dim)
   } else {
     # it's intervals, create mapping into [-1, 1]
-    assert_intervals(intervals, n_dim)
     scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
     mid <- vapply(intervals, mean, numeric(1L))
 

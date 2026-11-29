@@ -10,13 +10,6 @@ is_whole <- function(x, lower = 0) {
   is.numeric(x) && all(is.finite(x) & x == trunc(x) & x >= lower)
 }
 
-assert_intervals <- function(intervals, n_dim, what = "val", call = sys.call(sys.parent())) {
-  if (!is.list(intervals) || length(intervals) != n_dim || any(lengths(intervals) != 2L)) {
-    msg <- sprintf("`intervals` must be a list of %d `c(lower, upper)` pairs, one per dimension of `%s`.", n_dim, what)
-    stop(errorCondition(msg, call = call))
-  }
-}
-
 assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.parent())) {
   if (is.null(grid)) {
     msg <- sprintf("`grid` must be given for method = \"%s\".", method)

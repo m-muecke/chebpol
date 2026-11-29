@@ -20,4 +20,9 @@
     Condition
       Error in `ipol_uniform()`:
       ! `intervals` must be a list of 2 `c(lower, upper)` pairs, one per dimension of `val`.
+    Code
+      ipol(array(0, c(3, 4)), intervals = list(c(0, 1), c(2, 2)), method = "uniform")
+    Condition
+      Error in `ipol_uniform()`:
+      ! Each pair in `intervals` must be two different finite numbers.
 

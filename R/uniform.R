@@ -6,14 +6,11 @@
 uniform_to_chebyshev <- function(x, n) sinpi(0.5 * x * (1 - n) / n)
 
 ipol_uniform <- function(val, dims = NULL, intervals = NULL, ...) {
-  if (is.numeric(intervals) && length(intervals) == 2L) {
-    intervals <- list(intervals)
-  }
   if (is.function(val)) {
+    intervals <- as_intervals(intervals, length(dims))
     grid <- if (is.null(intervals)) {
       lapply(dims, \(d) seq(-1, 1, length.out = d))
     } else {
-      assert_intervals(intervals, length(dims))
       Map(\(d, i) seq(i[1L], i[2L], length.out = d), dims, intervals)
     }
     val <- evalongrid(val, ..., grid = grid)
@@ -27,12 +24,12 @@ ipol_uniform <- function(val, dims = NULL, intervals = NULL, ...) {
   }
   dims <- dim(val)
   n_dim <- length(dims)
+  intervals <- as_intervals(intervals, n_dim)
   coef <- chebcoef(val)
   # the per-dimension vectors recycle down the columns of x
   if (is.null(intervals)) {
     map <- crate(function(x) uniform_to_chebyshev(x, dims), dims)
   } else {
-    assert_intervals(intervals, n_dim)
     # precompute interval mid points and inverse lengths
     mid <- vapply(intervals, mean, numeric(1L))
     scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))

@@ -25,6 +25,11 @@
     Condition
       Error in `chebknots()`:
       ! `intervals` must be a list of 1 `c(lower, upper)` pairs, one per dimension of `dims`.
+    Code
+      chebknots(3, c(1, 1))
+    Condition
+      Error in `chebknots()`:
+      ! Each pair in `intervals` must be two different finite numbers.
 
 # chebcoef() errors when dct is not TRUE or FALSE
 
@@ -62,6 +67,11 @@
       Error in `chebknots()`:
       ! `intervals` must be a list of 1 `c(lower, upper)` pairs, one per dimension of `dims`.
     Code
+      ipol(val, intervals = list(c(0, 1), c(0, Inf)), method = "chebyshev")
+    Condition
+      Error in `ipol_chebyshev()`:
+      ! Each pair in `intervals` must be two different finite numbers.
+    Code
       ipol(sin, dims = 2.5, method = "chebyshev")
     Condition
       Error in `chebknots()`:
@@ -79,6 +89,11 @@
     Condition
       Error in `chebeval()`:
       ! `intervals` must be a list of 2 `c(lower, upper)` pairs, one per dimension of `coef`.
+    Code
+      chebeval(c(0.1, 0.2), coef, intervals = list(c(0, 1), c("a", "b")))
+    Condition
+      Error in `chebeval()`:
+      ! Each pair in `intervals` must be two different finite numbers.
 
 # chebeval() errors on empty coefficients
 

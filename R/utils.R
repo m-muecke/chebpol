@@ -15,6 +15,24 @@ as_double <- function(x) {
   x
 }
 
+as_intervals <- function(intervals, n_dim, what = "val", call = sys.call(sys.parent())) {
+  if (is.null(intervals)) {
+    return()
+  }
+  if (is.numeric(intervals) && length(intervals) == 2L) {
+    intervals <- list(intervals)
+  }
+  if (!is.list(intervals) || length(intervals) != n_dim || any(lengths(intervals) != 2L)) {
+    msg <- sprintf("`intervals` must be a list of %d `c(lower, upper)` pairs, one per dimension of `%s`.", n_dim, what)
+    stop(errorCondition(msg, call = call))
+  }
+  bounds <- matrix(unlist(intervals, use.names = FALSE), nrow = 2L)
+  if (!is.numeric(bounds) || !all(is.finite(bounds)) || any(bounds[1L, ] == bounds[2L, ])) {
+    stop(errorCondition("Each pair in `intervals` must be two different finite numbers.", call = call))
+  }
+  intervals
+}
+
 knots_domain <- function(knots) {
   domain <- lapply(seq_len(nrow(knots)), \(i) range(knots[i, ]))
   names(domain) <- rownames(knots)

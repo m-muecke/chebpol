@@ -12,6 +12,7 @@ test_that("chebknots() errors on malformed dims and intervals", {
     chebknots(c(2, 2), list(c(0, 1)))
     chebknots(2, list(c(0, 1), c(5, 6)))
     chebknots(3, c(0, 1, 2))
+    chebknots(3, c(1, 1))
   })
 })
 
@@ -120,6 +121,7 @@ test_that("ipol() errors on malformed Chebyshev intervals", {
     ipol(val, intervals = list(c(0, 1)), method = "chebyshev")
     ipol(val, intervals = list(c(0, 1), c(0, 1, 2)), method = "chebyshev")
     ipol(sum, dims = 3, intervals = list(c(0, 1), c(0, 2)), method = "chebyshev")
+    ipol(val, intervals = list(c(0, 1), c(0, Inf)), method = "chebyshev")
     ipol(sin, dims = 2.5, method = "chebyshev")
   })
 })
@@ -129,6 +131,7 @@ test_that("chebeval() errors on malformed intervals", {
   expect_snapshot(error = TRUE, {
     chebeval(c(0.1, 0.2), coef, intervals = list(c(0, 1)))
     chebeval(c(0.1, 0.2), coef, intervals = list(c(0, 1), c(0, 1, 2)))
+    chebeval(c(0.1, 0.2), coef, intervals = list(c(0, 1), c("a", "b")))
   })
 })
 
