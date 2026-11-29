@@ -15,6 +15,9 @@ ipol_simplexlinear <- function(val, knots, ..., blend = NULL) {
     storage.mode(val) <- "double"
   }
   dtri <- t(geometry::delaunayn(t(knots), options = "Qt Pp"))
+  if (length(dtri) == 0L) {
+    stop("Can't triangulate `knots` for method = \"simplexlinear\".")
+  }
   # For fast evaluation: For each simplex, we precompute the LU-factorization
   # needed for transforming to barycentric coordinates. These are used for finding the right simplex.
   simplices <- .Call(c_make_simplexlinear, dtri, knots, getOption("chebpol.threads"))

@@ -163,6 +163,13 @@ test_that("ipol() errors when values and knots differ in number for simplex line
   })
 })
 
+test_that("ipol() errors when the knots of a simplex linear interpolation lie on a line", {
+  skip_if_not_installed("geometry")
+  expect_snapshot(error = TRUE, {
+    ipol(1:3, knots = rbind(c(0, 1, 2), c(0, 1, 2)), method = "simplexlinear")
+  })
+})
+
 test_that("ipol() errors for simplex linear interpolation without geometry", {
   skip_if(requireNamespace("geometry", quietly = TRUE))
   expect_snapshot(error = TRUE, {

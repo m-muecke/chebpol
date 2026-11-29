@@ -40,6 +40,14 @@
       Error in `ipol_simplexlinear()`:
       ! `val` must have one value per knot (10), not 3.
 
+# ipol() errors when the knots of a simplex linear interpolation lie on a line
+
+    Code
+      ipol(1:3, knots = rbind(c(0, 1, 2), c(0, 1, 2)), method = "simplexlinear")
+    Condition
+      Error in `ipol_simplexlinear()`:
+      ! Can't triangulate `knots` for method = "simplexlinear".
+
 # ipol() errors for simplex linear interpolation without geometry
 
     Code
