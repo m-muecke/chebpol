@@ -16,7 +16,9 @@ some reasonable values.
 
   The number of threads to use for evaluation. All interpolants created
   by chebpol are parallelized. If given a matrix argument `x`, the
-  vectors can be evaluated in parallel.
+  vectors can be evaluated in parallel. It has no effect unless chebpol
+  was built with OpenMP, see
+  [`has_openmp()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md).
 
 - ...:
 

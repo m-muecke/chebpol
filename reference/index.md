@@ -26,6 +26,7 @@
   : Methods for creating multivariate interpolations on hypercubes
 - [`has_fftw()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md)
   [`has_gsl()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md)
+  [`has_openmp()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md)
   : Check which optional libraries chebpol was built with
 
 ### Deprecated

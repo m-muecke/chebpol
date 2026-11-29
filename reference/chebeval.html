@@ -79,7 +79,8 @@ A vector without a <code>dim</code> attribute is treated as one-dimensional.</p>
 
 <dt id="arg-threads">threads<a class="anchor" aria-label="anchor" href="#arg-threads"></a></dt>
 <dd><p>An integer. In case <code>x</code> is a matrix of column vectors, use this number of threads
-in parallel to evaluate.</p></dd>
+in parallel to evaluate. It has no effect unless chebpol was built with OpenMP, see
+<code><a href="has_fftw.html">has_openmp()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

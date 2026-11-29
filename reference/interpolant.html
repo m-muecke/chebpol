@@ -70,7 +70,8 @@ can also be a matrix of column vectors.</p></dd>
 
 <dt id="arg-threads">threads<a class="anchor" aria-label="anchor" href="#arg-threads"></a></dt>
 <dd><p>The number of threads to use for evaluation. All interpolants created by chebpol
-are parallelized. If given a matrix argument <code>x</code>, the vectors can be evaluated in parallel.</p></dd>
+are parallelized. If given a matrix argument <code>x</code>, the vectors can be evaluated in parallel. It
+has no effect unless chebpol was built with OpenMP, see <code><a href="has_fftw.html">has_openmp()</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

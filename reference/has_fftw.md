@@ -1,7 +1,7 @@
 # Check which optional libraries chebpol was built with
 
-chebpol can be compiled with or without two optional C libraries, each
-of which enables part of the package:
+chebpol can be compiled with or without two optional C libraries and
+OpenMP, each of which enables part of the package:
 
 ## Usage
 
@@ -9,11 +9,14 @@ of which enables part of the package:
 has_fftw()
 
 has_gsl()
+
+has_openmp()
 ```
 
 ## Value
 
-`TRUE` if chebpol was built with the library, otherwise `FALSE`.
+`TRUE` if chebpol was built with the library or with OpenMP, otherwise
+`FALSE`.
 
 ## Details
 
@@ -30,11 +33,17 @@ has_gsl()
   `method = "stalker"` uses degree 2 there and warns, and
   `method = "oldstalker"` with `k = NA` stops with an error.
 
+- OpenMP evaluates several points in parallel. Without it, chebpol runs
+  on one thread, whatever the `threads` argument or the
+  `chebpol.threads` option say.
+
 When chebpol is installed from source on Linux or macOS, FFTW and GSL
 are used if pkg-config finds them. To build without one, set the
 environment variable `CHEBPOL_DISABLE_FFTW` or `CHEBPOL_DISABLE_GSL` to
 a non-empty value before installing, or pass `--disable-fftw` or
-`--disable-gsl` in `configure.args`.
+`--disable-gsl` in `configure.args`. OpenMP is used if R compiles
+packages with it, which the CRAN build of R for macOS does not do by
+default.
 
 ## Examples
 
@@ -42,5 +51,7 @@ a non-empty value before installing, or pass `--disable-fftw` or
 has_fftw()
 #> [1] TRUE
 has_gsl()
+#> [1] TRUE
+has_openmp()
 #> [1] TRUE
 ```

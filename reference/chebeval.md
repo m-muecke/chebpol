@@ -29,7 +29,9 @@ chebeval(x, coef, intervals = NULL, threads = getOption("chebpol.threads"))
 - threads:
 
   An integer. In case `x` is a matrix of column vectors, use this number
-  of threads in parallel to evaluate.
+  of threads in parallel to evaluate. It has no effect unless chebpol
+  was built with OpenMP, see
+  [`has_openmp()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md).
 
 ## Value
 
