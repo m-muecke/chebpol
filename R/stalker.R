@@ -6,7 +6,7 @@ oldstalker_precomp <- function(dmin, dplus, degree) {
   list(inv_det = inv_det, pmin = powmin, pplus = powplus)
 }
 
-ipol_oldstalker <- function(val, grid, degree = 2, ..., blend = NULL) {
+ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
   if (any(vapply(grid, is.unsorted, logical(1L)))) {
     if (!is.function(val)) {
       stop("`grid` must be increasing for method = \"oldstalker\".")

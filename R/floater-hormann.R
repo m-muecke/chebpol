@@ -1,6 +1,6 @@
 # General grids, Floater-Hormann
 
-ipol_fh <- function(val, grid = NULL, degree = 1L, ...) {
+ipol_fh <- function(val, grid, degree, ...) {
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }
