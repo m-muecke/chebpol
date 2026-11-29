@@ -84,17 +84,17 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
     balance <- 1
   }
   B <- balance * rbind(1 / sqrt(n_knots), t(s$v[, spread, drop = FALSE]))
-  L <- nrow(B)
-  n <- n_knots + L
+  n_lin <- nrow(B)
+  n <- n_knots + n_lin
   mat <- matrix(0, n, n)
   mat[seq_len(n_knots), seq_len(n_knots)] <- A
-  mat[n_knots + seq_len(L), seq_len(n_knots)] <- B
-  mat[seq_len(n_knots), n_knots + seq_len(L)] <- t(B)
+  mat[n_knots + seq_len(n_lin), seq_len(n_knots)] <- B
+  mat[seq_len(n_knots), n_knots + seq_len(n_lin)] <- t(B)
   # free the distance matrix before solve() makes its own copy of mat
   rm(A, B)
-  rhs <- c(val, rep(0, L))
-  coefs <- tryCatch(solve(mat, rhs), error = \(e) NULL)
-  if (is.null(coefs)) {
+  rhs <- c(val, rep(0, n_lin))
+  sol <- tryCatch(solve(mat, rhs), error = \(e) NULL)
+  if (is.null(sol)) {
     if (!nowarn) {
       msg <- paste0(
         "Can't fit the spline exactly, falling back to a least squares fit.",
@@ -102,16 +102,16 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
       )
       warning(warningCondition(msg, call = sys.call(sys.parent())))
     }
-    coefs <- stats::lm.fit(mat, rhs)$coefficients
-    coefs[is.na(coefs)] <- 0
+    sol <- stats::lm.fit(mat, rhs)$coefficients
+    sol[is.na(sol)] <- 0
   }
-  w <- coefs[seq_len(n_knots)]
-  basis_coef <- balance * coefs[n_knots + seq_len(L)]
+  w <- sol[seq_len(n_knots)]
+  basis_coef <- balance * sol[n_knots + seq_len(n_lin)]
   lin <- drop(U %*% (basis_coef[-1L] / s$d[spread]))
-  v <- c(basis_coef[1L] / sqrt(n_knots) - sum(lin * mu), lin)
+  lw <- c(basis_coef[1L] / sqrt(n_knots) - sum(lin * mu), lin)
   fun <- function(x, threads = getOption("chebpol.threads")) {
     x <- as_points(x, n_dim)
-    .Call(c_eval_polyharmonic, normfun(x), knots, w, v, k, threads)
+    .Call(c_eval_polyharmonic, normfun(x), knots, w, lw, k, threads)
   }
-  new_interpolant(crate(fun, normfun, knots, w, v, k, n_dim), method = "polyharmonic", arity = n_dim, domain = domain)
+  new_interpolant(crate(fun, normfun, knots, w, lw, k, n_dim), method = "polyharmonic", arity = n_dim, domain = domain)
 }

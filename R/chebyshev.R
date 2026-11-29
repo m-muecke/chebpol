@@ -130,9 +130,9 @@ chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.thr
     intervals <- list(intervals)
   }
   assert_intervals(intervals, length(dim(coef)), what = "coef")
-  ispan <- vapply(intervals, \(i) 2 / diff(i), numeric(1L))
+  scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
   mid <- vapply(intervals, mean, numeric(1L))
-  .Call(c_eval_chebyshev, (x - mid) * ispan, coef, threads)
+  .Call(c_eval_chebyshev, (x - mid) * scale, coef, threads)
 }
 
 ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
@@ -166,14 +166,14 @@ ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
   } else {
     # it's intervals, create mapping into [-1, 1]
     assert_intervals(intervals, n_dim)
-    ispan <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
+    scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
     mid <- vapply(intervals, mean, numeric(1L))
 
     fun <- function(x, threads = getOption("chebpol.threads")) {
       x <- as_points(x, n_dim)
-      .Call(c_eval_chebyshev, (x - mid) * ispan, coef, threads)
+      .Call(c_eval_chebyshev, (x - mid) * scale, coef, threads)
     }
-    fun <- crate(fun, coef, mid, ispan, n_dim)
+    fun <- crate(fun, coef, mid, scale, n_dim)
     domain <- intervals
   }
   new_interpolant(fun, method = "chebyshev", arity = n_dim, domain = stats::setNames(domain, nms))
@@ -197,28 +197,28 @@ ipol_general <- function(val, grid, ...) {
   intervals <- lapply(grid, range)
   # create monotone splines with splinefun, method hyman, which gives NA for a single grid point.
   # That point maps onto the single Chebyshev knot, 0.
-  gridmaps <- Map(
-    \(g, knots) if (length(g) == 1L) crate(\(x) 0 * x) else stats::splinefun(g, knots, method = "hyman"),
+  maps <- Map(
+    \(axis, knots) if (length(axis) == 1L) crate(\(x) 0 * x) else stats::splinefun(axis, knots, method = "hyman"),
     grid,
     chebknots(dim(val))
   )
-  gridmap <- crate(
+  map <- crate(
     function(x) {
       if (!is.matrix(x)) {
-        return(vapply(seq_along(gridmaps), \(i) gridmaps[[i]](x[i]), numeric(1L)))
+        return(vapply(seq_along(maps), \(i) maps[[i]](x[i]), numeric(1L)))
       }
-      for (i in seq_along(gridmaps)) {
-        x[i, ] <- gridmaps[[i]](x[i, ])
+      for (i in seq_along(maps)) {
+        x[i, ] <- maps[[i]](x[i, ])
       }
       x
     },
-    gridmaps
+    maps
   )
   coef <- chebcoef(val)
   n_dim <- length(grid)
   fun <- function(x, threads = getOption("chebpol.threads")) {
     x <- as_points(x, n_dim)
-    .Call(c_eval_chebyshev, gridmap(x), coef, threads)
+    .Call(c_eval_chebyshev, map(x), coef, threads)
   }
-  new_interpolant(crate(fun, coef, gridmap, n_dim), method = "general", arity = n_dim, domain = intervals)
+  new_interpolant(crate(fun, coef, map, n_dim), method = "general", arity = n_dim, domain = intervals)
 }

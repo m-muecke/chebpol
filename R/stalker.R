@@ -1,9 +1,9 @@
 # Precompute some values used in the stalker evaluation
-stalker_context <- function(dmin, dplus, degree) {
+oldstalker_precomp <- function(dmin, dplus, degree) {
   powmin <- Map(`^`, dmin, degree)
   powplus <- Map(`^`, dplus, degree)
-  det <- Map(\(dm, dp, pm, pp) 1 / (dm * pp + dp * pm), dmin, dplus, powmin, powplus)
-  list(det = det, pmin = powmin, pplus = powplus)
+  inv_det <- Map(\(dm, dp, pm, pp) 1 / (dm * pp + dp * pm), dmin, dplus, powmin, powplus)
+  list(inv_det = inv_det, pmin = powmin, pplus = powplus)
 }
 
 ipol_oldstalker <- function(val, grid, degree = 2, ..., blend = NULL) {
@@ -23,12 +23,12 @@ ipol_oldstalker <- function(val, grid, degree = 2, ..., blend = NULL) {
 
   default_degree <- rep_len(as.numeric(degree), length(grid))
   # relative to the extent of the grid, so that it does not depend on its scale
-  uniform <- vapply(grid, \(g) all(abs(diff(g, differences = 2L)) < 1e-8 * diff(range(g))), logical(1L))
+  uniform <- vapply(grid, \(x) all(abs(diff(x, differences = 2L)) < 1e-8 * diff(range(x))), logical(1L))
   # precompute distance between grid points
-  dmin <- lapply(grid, \(gr) c(NaN, diff(gr)))
-  dplus <- lapply(dmin, \(dd) c(dd[-1L], NaN))
+  dmin <- lapply(grid, \(x) c(NaN, diff(x)))
+  dplus <- lapply(dmin, \(x) c(x[-1L], NaN))
   val <- as.numeric(val)
-  stalker <- c(list(val = val, grid = grid), stalker_context(dmin, dplus, default_degree), uniform = list(uniform))
+  stalker <- c(list(val = val, grid = grid), oldstalker_precomp(dmin, dplus, default_degree), uniform = list(uniform))
 
   if (!has_gsl() && any(is.na(default_degree) & !uniform)) {
     stop("`k = NA` on a non-uniform grid requires chebpol built with GSL.")
@@ -45,7 +45,7 @@ ipol_oldstalker <- function(val, grid, degree = 2, ..., blend = NULL) {
       if (!has_gsl() && any(is.na(degree) & !uniform)) {
         stop("`degree = NA` on a non-uniform grid requires chebpol built with GSL.")
       }
-      stalker <- c(list(val = val, grid = grid), stalker_context(dmin, dplus, degree), uniform = list(uniform))
+      stalker <- c(list(val = val, grid = grid), oldstalker_precomp(dmin, dplus, degree), uniform = list(uniform))
     }
     .Call(c_eval_oldstalker, x, stalker, degree, blend, as.integer(threads))
   }

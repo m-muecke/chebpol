@@ -4,13 +4,13 @@ ipol_fh <- function(val, grid = NULL, degree = 1L, ...) {
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }
-  grid_dims <- lengths(grid, use.names = FALSE)
+  dims <- lengths(grid, use.names = FALSE)
   if (!is.array(val)) {
-    dim(val) <- grid_dims
-  } else if (!identical(unname(dim(val)), grid_dims)) {
+    dim(val) <- dims
+  } else if (!identical(unname(dim(val)), dims)) {
     stop(sprintf(
       "`val` must have dimensions %s to match `grid`, not %s.",
-      paste(grid_dims, collapse = " x "),
+      paste(dims, collapse = " x "),
       paste(dim(val), collapse = " x ")
     ))
   }

@@ -193,6 +193,13 @@ test_that("the old hyperbolic stalker spline does not depend on the scale of the
   }
 })
 
+test_that("the old stalker spline evaluated with another degree matches one created with that degree", {
+  grid <- list(c(0, 0.1, 0.35, 0.5, 0.8, 1))
+  x <- seq(0, 1, length.out = 101)
+  st <- ipol(sin, grid = grid, method = "oldstalker", k = 2)
+  expect_equal(st(x, degree = 3), ipol(sin, grid = grid, method = "oldstalker", k = 3)(x))
+})
+
 test_that("the hyperbolic stalker has no pole next to a nearly flat neighbor", {
   hst <- ipol(c(1e-6, 0, 1, 2), grid = list(c(-1, 0, 1, 2)), method = "hstalker")
   x <- c(0.999997, 0.999998, 0.999999)

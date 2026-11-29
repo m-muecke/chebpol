@@ -3,8 +3,8 @@
 }
 
 crate <- function(.fn, ..., .parent = topenv(parent.frame())) {
-  nn <- vapply(as.list(substitute(list(...)))[-1L], as.character, character(1L))
-  environment(.fn) <- list2env(stats::setNames(list(...), nn), parent = .parent)
+  nms <- vapply(as.list(substitute(list(...)))[-1L], as.character, character(1L))
+  environment(.fn) <- list2env(stats::setNames(list(...), nms), parent = .parent)
   .fn
 }
 

@@ -8,13 +8,13 @@
 static const double STALKER_EPS = 1e3 * 0x1p-26; // 1e3 * sqrt(DBL_EPSILON)
 typedef struct {
   double dmin, dplus, vmin, vplus;
-  int pos;
+  bool zero_at_plus;
 } oldstalker_degree_params;
 typedef struct {
   double ratio, vmin, vplus;
 } stalker_degree_params;
 typedef struct {
-  const double *det, *pmin, *pplus;
+  const double *inv_det, *pmin, *pplus;
   bool uniform;
 } oldstalker_precomp;
 
@@ -22,8 +22,8 @@ typedef struct {
 static double oldstalker_degree_root_fn(double degree, void *P) {
   oldstalker_degree_params *p = (oldstalker_degree_params *)P;
   const double dmin = p->dmin, dplus = p->dplus, vmin = p->vmin, vplus = p->vplus;
-  int pos = p->pos;
-  if (pos)
+  bool zero_at_plus = p->zero_at_plus;
+  if (zero_at_plus)
     return vmin * pow(dplus, degree) - vplus * pow(dmin, degree) -
            degree * pow(dplus, degree - 1) * (vmin * dplus + vplus * dmin);
   else
@@ -42,9 +42,9 @@ static double oldstalker_degree(double dmin, double dplus, double vmin, double v
   } else {
     // Find the largest degree which keeps it monotonic, i.e. derivative 0 in one
     // of the end points
-    oldstalker_degree_params params = {dmin, dplus, vmin, vplus, 1};
+    oldstalker_degree_params params = {dmin, dplus, vmin, vplus, true};
     if (oldstalker_degree_root_fn(1, &params) * oldstalker_degree_root_fn(2, &params) > 0)
-      params.pos = 0;
+      params.zero_at_plus = false;
     gsl_function F = {.function = &oldstalker_degree_root_fn, .params = &params};
     gsl_root_fsolver *s = gsl_root_fsolver_alloc(gsl_root_fsolver_brent);
     gsl_root_fsolver_set(s, &F, 1, 2);
@@ -165,7 +165,7 @@ static double oldstalker_hyperbolic(double x, double vmin, double vplus, double 
 
 // The basis function of the "oldstalker" method around a grid point in one dimension, with variable degree
 static double oldstalker_basis(double x, double vmin, double v0, double vplus, double dmin, double dplus, double degree,
-                               double iD, double powmin, double powplus, bool uniform) {
+                               double inv_det, double pmin, double pplus, bool uniform) {
   // Do linear end points
 
   if (ISNAN(vmin))
@@ -178,8 +178,8 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
     return v0 + oldstalker_hyperbolic(x, vmin, vplus, dmin, dplus);
   if (!ISNAN(degree)) {
     // use precomputed degree
-    const double b = (vplus * powmin - vmin * powplus) * iD;
-    const double c = (vplus * dmin + vmin * dplus) * iD;
+    const double b = (vplus * pmin - vmin * pplus) * inv_det;
+    const double c = (vplus * dmin + vmin * dplus) * inv_det;
     return v0 + b * x + c * pow(fabs(x), degree);
   } else {
     // Compute degree for this basis function
@@ -258,40 +258,40 @@ static void make_stalker(const int ndim, const int *dims, const double **grid, c
   }
 
   // What is the index of the point?  (We could do this in the recursion as well).
-  R_xlen_t index = 0, stride = 1;
+  R_xlen_t pos = 0, stride = 1;
 
   for (int i = 0; i < ndim; i++) {
-    index += point[i] * stride;
+    pos += point[i] * stride;
     stride *= dims[i];
   }
 
   // Inner loop, we have a grid point in 'point'
   // loop over the dimensions, collecting b, c and degree
-  double *bb = &b[ndim * index], *cc = &c[ndim * index], *degs = &degree[ndim * index];
+  double *bb = &b[ndim * pos], *cc = &c[ndim * pos], *degs = &degree[ndim * pos];
   stride = 1;
 
   for (int i = 0; i < ndim; i++) {
-    const double *gr = grid[i];
+    const double *axis = grid[i];
     int idx = point[i];
 
     // Check border, we do it linearly there
     if (idx == 0) {
       // Nothing below us, we are linear upwards
-      bb[i] = (val[index + stride] - val[index]) / (gr[idx + 1] - gr[idx]);
+      bb[i] = (val[pos + stride] - val[pos]) / (axis[idx + 1] - axis[idx]);
       cc[i] = degs[i] = 0.0;
 
     } else if (idx == dims[i] - 1) {
       // Nothing above us, linear downwards
-      bb[i] = (val[index - stride] - val[index]) / (gr[idx - 1] - gr[idx]);
+      bb[i] = (val[pos - stride] - val[pos]) / (axis[idx - 1] - axis[idx]);
       cc[i] = degs[i] = 0.0;
     } else {
       // interior grid point
-      double v0 = val[index];
-      double vplus = val[index + stride] - v0;
-      double vmin = val[index - stride] - v0;
+      double v0 = val[pos];
+      double vplus = val[pos + stride] - v0;
+      double vmin = val[pos - stride] - v0;
       // the signed steps to the neighboring grid points, hmin < 0 < hplus
-      double hplus = gr[idx + 1] - gr[idx];
-      double hmin = gr[idx - 1] - gr[idx];
+      double hplus = axis[idx + 1] - axis[idx];
+      double hmin = axis[idx - 1] - axis[idx];
       bool uniform = fabs(hplus + hmin) < STALKER_EPS * hplus;
       double deg;
 
@@ -339,49 +339,49 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
 
   R_xlen_t stride = 1;
   // the blended weights of the lower and upper end of the interval in each dimension
-  double wlo[ndim], wup[ndim];
-  int gbase[ndim];
-  R_xlen_t llcorner = 0;
-  // Find the lower left corner for each dimension, store it in gbase
-  for (int g = 0; g < ndim; g++) {
-    const double *gr = grid[g];
-    int gp = find_interval(gr, dims[g], x[g]);
-    // gp is below x
-    gbase[g] = gp;
-    double weight = 1 - (x[g] - gr[gbase[g]]) / (gr[gbase[g] + 1] - gr[gbase[g]]);
+  double wlo[ndim], whi[ndim];
+  int lo_idx[ndim];
+  R_xlen_t lo_corner = 0;
+  // lo_idx holds the index of the lower end of the interval in each dimension, lo_corner the position of the
+  // grid point with those indices
+  for (int i = 0; i < ndim; i++) {
+    const double *axis = grid[i];
+    int lo = find_interval(axis, dims[i], x[i]);
+    lo_idx[i] = lo;
+    double weight = 1 - (x[i] - axis[lo]) / (axis[lo + 1] - axis[lo]);
     // This ensures extrapolation is linear
     if (weight < 0)
       weight = 0;
     if (weight > 1)
       weight = 1;
-    wlo[g] = blend_fun(weight, blend);
-    wup[g] = blend_fun(1 - weight, blend);
-    llcorner += stride * gp;
-    stride *= dims[g];
+    wlo[i] = blend_fun(weight, blend);
+    whi[i] = blend_fun(1 - weight, blend);
+    lo_corner += stride * lo;
+    stride *= dims[i];
   }
 
-  double V = 0.0;
+  double sum = 0.0;
   double zx[ndim];
-  double sumw = 0.0;
+  double wsum = 0.0;
   for (int i = 0; i < (1 << ndim); i++) {
     // i is a corner represented as ndim bits
     // bit j is 1 if above in dimension j, 0 if below
     // Find the position and weight of the corner
     R_xlen_t stride = 1;
-    R_xlen_t corner = llcorner;
+    R_xlen_t corner = lo_corner;
     double cw = 1.0;
-    for (int g = 0; g < ndim; g++) {
-      const double *gr = grid[g];
-      if (i & (1 << g)) {
-        cw *= wup[g];
+    for (int j = 0; j < ndim; j++) {
+      const double *axis = grid[j];
+      if (i & (1 << j)) {
+        cw *= whi[j];
         corner += stride;
         // zero based in this corner
-        zx[g] = x[g] - gr[gbase[g] + 1];
+        zx[j] = x[j] - axis[lo_idx[j] + 1];
       } else {
-        zx[g] = x[g] - gr[gbase[g]];
-        cw *= wlo[g];
+        zx[j] = x[j] - axis[lo_idx[j]];
+        cw *= wlo[j];
       }
-      stride *= dims[g];
+      stride *= dims[j];
     }
     if (cw == 0.0)
       continue;
@@ -399,10 +399,10 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
         fval += bb[j] * zx[j] + cc[j] * pow(fabs(zx[j]), degs[j]);
       }
     }
-    sumw += cw;
-    V += cw * fval;
+    wsum += cw;
+    sum += cw * fval;
   }
-  return V / sumw;
+  return sum / wsum;
 }
 
 // Find the parameters for the hyperbolic stalker in each grid point
@@ -422,42 +422,42 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
   }
 
   // What is the index of the point?  (We could do this in the recursion as well).
-  R_xlen_t index = 0, stride = 1;
+  R_xlen_t pos = 0, stride = 1;
 
   for (int i = 0; i < ndim; i++) {
-    index += point[i] * stride;
+    pos += point[i] * stride;
     stride *= dims[i];
   }
 
   // Inner loop, we have a grid point in 'point'
   // loop over the dimensions, collecting b, c, and d
 
-  double *bb = &b[ndim * index], *cc = &c[ndim * index], *dd = &d[ndim * index];
-  a[index] = 0.0;
+  double *bb = &b[ndim * pos], *cc = &c[ndim * pos], *dd = &d[ndim * pos];
+  a[pos] = 0.0;
   stride = 1;
   for (int i = 0; i < ndim; i++) {
-    const double *gr = grid[i];
+    const double *axis = grid[i];
     int idx = point[i];
 
     // Check border, we do it linearly there
     if (idx == 0) {
       // Nothing below us, we are linear upwards
-      bb[i] = (val[index + stride] - val[index]) / (gr[idx + 1] - gr[idx]);
+      bb[i] = (val[pos + stride] - val[pos]) / (axis[idx + 1] - axis[idx]);
       cc[i] = dd[i] = 0.0;
 
     } else if (idx == dims[i] - 1) {
       // Nothing above us, linear downwards
-      bb[i] = (val[index - stride] - val[index]) / (gr[idx - 1] - gr[idx]);
+      bb[i] = (val[pos - stride] - val[pos]) / (axis[idx - 1] - axis[idx]);
       cc[i] = dd[i] = 0.0;
 
     } else {
       // interior grid point
-      double v0 = val[index];
-      double vplus = val[index + stride] - v0;
-      double vmin = val[index - stride] - v0;
+      double v0 = val[pos];
+      double vplus = val[pos + stride] - v0;
+      double vmin = val[pos - stride] - v0;
       // the signed steps to the neighboring grid points, hmin < 0 < hplus
-      double hplus = gr[idx + 1] - gr[idx];
-      double hmin = gr[idx - 1] - gr[idx];
+      double hplus = axis[idx + 1] - axis[idx];
+      double hmin = axis[idx - 1] - axis[idx];
       // Work in normalized coordinates, x / hplus and f / vscale, so that the special cases
       // and the intermediate products do not depend on the scale of the values or of the grid.
       const double vscale = fmax(fabs(vplus), fabs(vmin));
@@ -503,7 +503,7 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
         }
       }
     }
-    a[index] -= dd[i];
+    a[pos] -= dd[i];
     stride *= dims[i];
   }
 }
@@ -516,49 +516,49 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
 
   R_xlen_t stride = 1;
   // the blended weights of the lower and upper end of the interval in each dimension
-  double wlo[ndim], wup[ndim];
-  int gbase[ndim];
-  R_xlen_t llcorner = 0;
-  // Find the lower left corner for each dimension, store it in gbase
-  for (int g = 0; g < ndim; g++) {
-    const double *gr = grid[g];
-    int gp = find_interval(gr, dims[g], x[g]);
-    // gp is below x
-    gbase[g] = gp;
-    double weight = 1 - (x[g] - gr[gbase[g]]) / (gr[gbase[g] + 1] - gr[gbase[g]]);
+  double wlo[ndim], whi[ndim];
+  int lo_idx[ndim];
+  R_xlen_t lo_corner = 0;
+  // lo_idx holds the index of the lower end of the interval in each dimension, lo_corner the position of the
+  // grid point with those indices
+  for (int i = 0; i < ndim; i++) {
+    const double *axis = grid[i];
+    int lo = find_interval(axis, dims[i], x[i]);
+    lo_idx[i] = lo;
+    double weight = 1 - (x[i] - axis[lo]) / (axis[lo + 1] - axis[lo]);
     // This ensures extrapolation is linear
     if (weight < 0)
       weight = 0;
     if (weight > 1)
       weight = 1;
-    wlo[g] = blend_fun(weight, blend);
-    wup[g] = blend_fun(1 - weight, blend);
-    llcorner += stride * gp;
-    stride *= dims[g];
+    wlo[i] = blend_fun(weight, blend);
+    whi[i] = blend_fun(1 - weight, blend);
+    lo_corner += stride * lo;
+    stride *= dims[i];
   }
 
-  double V = 0.0;
+  double sum = 0.0;
   double zx[ndim];
-  double sumw = 0.0;
+  double wsum = 0.0;
   for (int i = 0; i < (1 << ndim); i++) {
     // i is a corner represented as ndim bits
     // bit j is 1 if above in dimension j, 0 if below
     // Find the position and weight of the corner
     R_xlen_t stride = 1;
-    R_xlen_t corner = llcorner;
+    R_xlen_t corner = lo_corner;
     double cw = 1.0;
-    for (int g = 0; g < ndim; g++) {
-      const double *gr = grid[g];
-      if (i & (1 << g)) {
-        cw *= wup[g];
+    for (int j = 0; j < ndim; j++) {
+      const double *axis = grid[j];
+      if (i & (1 << j)) {
+        cw *= whi[j];
         corner += stride;
         // zero based in this corner
-        zx[g] = x[g] - gr[gbase[g] + 1];
+        zx[j] = x[j] - axis[lo_idx[j] + 1];
       } else {
-        zx[g] = x[g] - gr[gbase[g]];
-        cw *= wlo[g];
+        zx[j] = x[j] - axis[lo_idx[j]];
+        cw *= wlo[j];
       }
-      stride *= dims[g];
+      stride *= dims[j];
     }
     if (cw == 0.0)
       continue;
@@ -577,10 +577,10 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
         fval += bb[j] * zx[j] * zx[j];
       }
     }
-    sumw += cw;
-    V += cw * fval;
+    wsum += cw;
+    sum += cw * fval;
   }
-  return V / sumw;
+  return sum / wsum;
 }
 
 static double eval_oldstalker(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
@@ -589,106 +589,106 @@ static double eval_oldstalker(const double *x, const int ndim, const int *dims, 
   if (ndim == 0)
     return val[0];
   const int last = ndim - 1;
-  const double *gr = grid[last];
-  const int N = dims[last];
+  const double *axis = grid[last];
+  const int n = dims[last];
   const double xx = x[last];
-  const double *rdet = pcomp[last].det, *rpmin = pcomp[last].pmin, *rpplus = pcomp[last].pplus;
+  const double *inv_det = pcomp[last].inv_det, *pmin = pcomp[last].pmin, *pplus = pcomp[last].pplus;
   bool uniform = pcomp[last].uniform;
   R_xlen_t stride = 1;
   for (int i = 0; i < last; i++)
     stride *= dims[i];
   // Find the interval of the last coordinate
-  const int imin = find_interval(gr, N, xx);
+  const int lo = find_interval(axis, n, xx);
 
   // Now, find the function values on the two grid points on each side.
-  // i.e. imin, imin-1, and imin+1 and imin+2
+  // i.e. lo, lo-1, and lo+1 and lo+2
   // use these to create the stalker splines across this dimension
 
   // values of the lower dimensional spline
   double v1 = NA_REAL, v2, v3, v4 = NA_REAL;
   if (last > 0) {
-    if (imin > 0)
-      v1 = eval_oldstalker(x, last, dims, grid, val + (imin - 1) * stride, blend, degree, pcomp);
-    v2 = eval_oldstalker(x, last, dims, grid, val + imin * stride, blend, degree, pcomp);
-    v3 = eval_oldstalker(x, last, dims, grid, val + (imin + 1) * stride, blend, degree, pcomp);
-    if (imin < N - 2)
-      v4 = eval_oldstalker(x, last, dims, grid, val + (imin + 2) * stride, blend, degree, pcomp);
+    if (lo > 0)
+      v1 = eval_oldstalker(x, last, dims, grid, val + (lo - 1) * stride, blend, degree, pcomp);
+    v2 = eval_oldstalker(x, last, dims, grid, val + lo * stride, blend, degree, pcomp);
+    v3 = eval_oldstalker(x, last, dims, grid, val + (lo + 1) * stride, blend, degree, pcomp);
+    if (lo < n - 2)
+      v4 = eval_oldstalker(x, last, dims, grid, val + (lo + 2) * stride, blend, degree, pcomp);
   } else {
     // save a recursion step
-    if (imin > 0)
-      v1 = val[(imin - 1) * stride];
-    v2 = val[imin * stride];
-    v3 = val[(imin + 1) * stride];
-    if (imin < N - 2)
-      v4 = val[(imin + 2) * stride];
+    if (lo > 0)
+      v1 = val[(lo - 1) * stride];
+    v2 = val[lo * stride];
+    v3 = val[(lo + 1) * stride];
+    if (lo < n - 2)
+      v4 = val[(lo + 2) * stride];
   }
   double dmin = NA_REAL;
-  if (imin > 0)
-    dmin = gr[imin] - gr[imin - 1];
-  double dplus = gr[imin + 1] - gr[imin];
-  const double low = oldstalker_basis(xx - gr[imin], v1, v2, v3, dmin, dplus, degree[last], rdet[imin], rpmin[imin],
-                                      rpplus[imin], uniform);
+  if (lo > 0)
+    dmin = axis[lo] - axis[lo - 1];
+  double dplus = axis[lo + 1] - axis[lo];
+  const double vlo =
+      oldstalker_basis(xx - axis[lo], v1, v2, v3, dmin, dplus, degree[last], inv_det[lo], pmin[lo], pplus[lo], uniform);
   dmin = dplus;
-  if (imin < N - 2)
-    dplus = gr[imin + 2] - gr[imin + 1];
+  if (lo < n - 2)
+    dplus = axis[lo + 2] - axis[lo + 1];
   else
     dplus = NA_REAL;
-  const double high = oldstalker_basis(xx - gr[imin + 1], v2, v3, v4, dmin, dplus, degree[last], rdet[imin + 1],
-                                       rpmin[imin + 1], rpplus[imin + 1], uniform);
+  const double vhi = oldstalker_basis(xx - axis[lo + 1], v2, v3, v4, dmin, dplus, degree[last], inv_det[lo + 1],
+                                      pmin[lo + 1], pplus[lo + 1], uniform);
 
   // combine the basis functions
   // map into normalized coordinates
-  const double nx = (xx - gr[imin]) / (gr[imin + 1] - gr[imin]);
+  const double nx = (xx - axis[lo]) / (axis[lo + 1] - axis[lo]);
   double w = 1 - nx;
 
   if (w == 0)
-    return high;
+    return vhi;
   if (w == 1)
-    return low;
+    return vlo;
   w = blend_fun(w, blend);
-  return w * low + (1 - w) * high;
+  return w * vlo + (1 - w) * vhi;
 }
 
-SEXP c_make_stalker(SEXP s_val, SEXP s_grid) {
-  const int ndim = LENGTH(s_grid);
+SEXP c_make_stalker(SEXP val, SEXP grid) {
+  const int ndim = LENGTH(grid);
   int dims[ndim];
   R_xlen_t ngrid = 1;
   for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
     if (dims[i] < 2)
       Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
     ngrid *= dims[i];
   }
-  if (ngrid != XLENGTH(s_val)) {
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(s_val));
+  if (ngrid != XLENGTH(val)) {
+    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
   }
   if (ngrid > INT_MAX) {
     Rf_error("`grid` must have at most %d points, not %lld.", INT_MAX, (long long)ngrid);
   }
-  const double *val = REAL_RO(s_val);
-  const double *grid[ndim];
+  const double *valp = REAL_RO(val);
+  const double *gridp[ndim];
   for (int i = 0; i < ndim; i++)
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   int point[ndim];
-  SEXP s_b = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
-  SEXP s_c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
-  SEXP s_degree = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
+  SEXP b = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
+  SEXP c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
+  SEXP degree = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   const char *names[] = {"b", "c", "degree", "val", "grid", ""};
   SEXP out = PROTECT(Rf_mkNamed(VECSXP, names));
-  SET_VECTOR_ELT(out, 0, s_b);
-  SET_VECTOR_ELT(out, 1, s_c);
-  SET_VECTOR_ELT(out, 2, s_degree);
-  SET_VECTOR_ELT(out, 3, s_val);
-  SET_VECTOR_ELT(out, 4, s_grid);
+  SET_VECTOR_ELT(out, 0, b);
+  SET_VECTOR_ELT(out, 1, c);
+  SET_VECTOR_ELT(out, 2, degree);
+  SET_VECTOR_ELT(out, 3, val);
+  SET_VECTOR_ELT(out, 4, grid);
 #ifdef HAVE_GSL
   gsl_error_handler_t *gslh = gsl_set_error_handler_off();
 #else
   // Check if grid is uniform, by the test make_stalker applies at each grid point, and warn once if not
   bool uniform = true;
   for (int i = 0; i < ndim && uniform; i++) {
-    const double *gr = grid[i];
+    const double *axis = gridp[i];
     for (int j = 2; j < dims[i] && uniform; j++) {
-      const double hplus = gr[j] - gr[j - 1], hmin = gr[j - 2] - gr[j - 1];
+      const double hplus = axis[j] - axis[j - 1], hmin = axis[j - 2] - axis[j - 1];
       uniform = fabs(hplus + hmin) < STALKER_EPS * hplus;
     }
   }
@@ -696,7 +696,7 @@ SEXP c_make_stalker(SEXP s_val, SEXP s_grid) {
     Rf_warning("A non-uniform `grid` needs chebpol built with GSL, using degree 2 instead.");
 #endif
 
-  make_stalker(ndim, dims, grid, val, REAL(s_b), REAL(s_c), REAL(s_degree), 0, point);
+  make_stalker(ndim, dims, gridp, valp, REAL(b), REAL(c), REAL(degree), 0, point);
 
 #ifdef HAVE_GSL
   gsl_set_error_handler(gslh);
@@ -706,163 +706,163 @@ SEXP c_make_stalker(SEXP s_val, SEXP s_grid) {
   return out;
 }
 
-SEXP c_make_hstalker(SEXP s_val, SEXP s_grid) {
-  const int ndim = LENGTH(s_grid);
+SEXP c_make_hstalker(SEXP val, SEXP grid) {
+  const int ndim = LENGTH(grid);
   int dims[ndim];
   R_xlen_t ngrid = 1;
   for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
     if (dims[i] < 2)
       Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
     ngrid *= dims[i];
   }
-  if (ngrid != XLENGTH(s_val)) {
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(s_val));
+  if (ngrid != XLENGTH(val)) {
+    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
   }
   if (ngrid > INT_MAX) {
     Rf_error("`grid` must have at most %d points, not %lld.", INT_MAX, (long long)ngrid);
   }
-  const double *val = REAL_RO(s_val);
-  const double *grid[ndim];
+  const double *valp = REAL_RO(val);
+  const double *gridp[ndim];
   for (int i = 0; i < ndim; i++)
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   int point[ndim];
-  SEXP s_a = PROTECT(Rf_allocVector(REALSXP, ngrid));
-  SEXP s_b = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
-  SEXP s_c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
-  SEXP s_d = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
+  SEXP a = PROTECT(Rf_allocVector(REALSXP, ngrid));
+  SEXP b = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
+  SEXP c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
+  SEXP d = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   const char *names[] = {"a", "b", "c", "d", "val", "grid", ""};
   SEXP out = PROTECT(Rf_mkNamed(VECSXP, names));
-  SET_VECTOR_ELT(out, 0, s_a);
-  SET_VECTOR_ELT(out, 1, s_b);
-  SET_VECTOR_ELT(out, 2, s_c);
-  SET_VECTOR_ELT(out, 3, s_d);
-  SET_VECTOR_ELT(out, 4, s_val);
-  SET_VECTOR_ELT(out, 5, s_grid);
+  SET_VECTOR_ELT(out, 0, a);
+  SET_VECTOR_ELT(out, 1, b);
+  SET_VECTOR_ELT(out, 2, c);
+  SET_VECTOR_ELT(out, 3, d);
+  SET_VECTOR_ELT(out, 4, val);
+  SET_VECTOR_ELT(out, 5, grid);
 
-  make_hstalker(ndim, dims, grid, val, REAL(s_a), REAL(s_b), REAL(s_c), REAL(s_d), 0, point);
+  make_hstalker(ndim, dims, gridp, valp, REAL(a), REAL(b), REAL(c), REAL(d), 0, point);
   UNPROTECT(5);
   return out;
 }
 
-SEXP c_eval_stalker(SEXP s_x, SEXP s_stalker, SEXP s_blend, SEXP s_threads) {
-  const double *x = REAL_RO(s_x);
-  const int npoints = Rf_ncols(s_x);
-  blend_type blend = (blend_type)Rf_asInteger(s_blend);
+SEXP c_eval_stalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
+  const double *xp = REAL_RO(x);
+  const int npoints = Rf_ncols(x);
+  blend_type btype = (blend_type)Rf_asInteger(blend);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  const double *b = REAL_RO(VECTOR_ELT(s_stalker, 0));
-  const double *c = REAL_RO(VECTOR_ELT(s_stalker, 1));
-  const double *degree = REAL_RO(VECTOR_ELT(s_stalker, 2));
-  const double *val = REAL_RO(VECTOR_ELT(s_stalker, 3));
-  SEXP s_grid = VECTOR_ELT(s_stalker, 4);
-  const int ndim = LENGTH(s_grid);
-  if (Rf_nrows(s_x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(s_x));
-  const double *grid[ndim];
+  const double *bp = REAL_RO(VECTOR_ELT(stalker, 0));
+  const double *cp = REAL_RO(VECTOR_ELT(stalker, 1));
+  const double *degreep = REAL_RO(VECTOR_ELT(stalker, 2));
+  const double *valp = REAL_RO(VECTOR_ELT(stalker, 3));
+  SEXP grid = VECTOR_ELT(stalker, 4);
+  const int ndim = LENGTH(grid);
+  if (Rf_nrows(x) != ndim)
+    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+  const double *gridp[ndim];
   for (int i = 0; i < ndim; i++)
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   int dims[ndim];
   for (int i = 0; i < ndim; i++)
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
 
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *p_out = REAL(out);
+  double *outp = REAL(out);
 
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(guided) if (npoints > 1 && threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(guided) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_stalker(x + i * ndim, ndim, dims, grid, val, blend, b, c, degree);
+    outp[i] = eval_stalker(xp + i * ndim, ndim, dims, gridp, valp, btype, bp, cp, degreep);
   }
 
   UNPROTECT(1);
   return out;
 }
 
-SEXP c_eval_hstalker(SEXP s_x, SEXP s_stalker, SEXP s_blend, SEXP s_threads) {
-  const double *x = REAL_RO(s_x);
-  const int npoints = Rf_ncols(s_x);
-  blend_type blend = (blend_type)Rf_asInteger(s_blend);
+SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
+  const double *xp = REAL_RO(x);
+  const int npoints = Rf_ncols(x);
+  blend_type btype = (blend_type)Rf_asInteger(blend);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  const double *a = REAL_RO(VECTOR_ELT(s_stalker, 0));
-  const double *b = REAL_RO(VECTOR_ELT(s_stalker, 1));
-  const double *c = REAL_RO(VECTOR_ELT(s_stalker, 2));
-  const double *d = REAL_RO(VECTOR_ELT(s_stalker, 3));
-  const double *val = REAL_RO(VECTOR_ELT(s_stalker, 4));
-  SEXP s_grid = VECTOR_ELT(s_stalker, 5);
-  const int ndim = LENGTH(s_grid);
-  if (Rf_nrows(s_x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(s_x));
-  const double *grid[ndim];
+  const double *ap = REAL_RO(VECTOR_ELT(stalker, 0));
+  const double *bp = REAL_RO(VECTOR_ELT(stalker, 1));
+  const double *cp = REAL_RO(VECTOR_ELT(stalker, 2));
+  const double *dp = REAL_RO(VECTOR_ELT(stalker, 3));
+  const double *valp = REAL_RO(VECTOR_ELT(stalker, 4));
+  SEXP grid = VECTOR_ELT(stalker, 5);
+  const int ndim = LENGTH(grid);
+  if (Rf_nrows(x) != ndim)
+    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+  const double *gridp[ndim];
   for (int i = 0; i < ndim; i++)
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   int dims[ndim];
   for (int i = 0; i < ndim; i++)
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
 
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *p_out = REAL(out);
+  double *outp = REAL(out);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(guided) if (npoints > 1 && threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(guided) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_hstalker(x + i * ndim, ndim, dims, grid, val, blend, a, b, c, d);
+    outp[i] = eval_hstalker(xp + i * ndim, ndim, dims, gridp, valp, btype, ap, bp, cp, dp);
   }
 
   UNPROTECT(1);
   return out;
 }
 
-SEXP c_eval_oldstalker(SEXP s_x, SEXP s_stalker, SEXP s_degree, SEXP s_blend, SEXP s_threads) {
-  const double *x = REAL_RO(s_x);
-  const int nrows = Rf_nrows(s_x);
-  const int npoints = Rf_ncols(s_x);
+SEXP c_eval_oldstalker(SEXP x, SEXP stalker, SEXP degree, SEXP blend, SEXP threads) {
+  const double *xp = REAL_RO(x);
+  const int nrows = Rf_nrows(x);
+  const int npoints = Rf_ncols(x);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  const double *val = REAL_RO(VECTOR_ELT(s_stalker, 0));
-  SEXP s_grid = VECTOR_ELT(s_stalker, 1);
-  SEXP s_det = VECTOR_ELT(s_stalker, 2);
-  SEXP s_pmin = VECTOR_ELT(s_stalker, 3);
-  SEXP s_pplus = VECTOR_ELT(s_stalker, 4);
-  SEXP s_uniform = VECTOR_ELT(s_stalker, 5);
-  blend_type blend = (blend_type)Rf_asInteger(s_blend);
-  const int ndim = LENGTH(s_grid);
+  const double *valp = REAL_RO(VECTOR_ELT(stalker, 0));
+  SEXP grid = VECTOR_ELT(stalker, 1);
+  SEXP inv_det = VECTOR_ELT(stalker, 2);
+  SEXP pmin = VECTOR_ELT(stalker, 3);
+  SEXP pplus = VECTOR_ELT(stalker, 4);
+  SEXP uniform = VECTOR_ELT(stalker, 5);
+  blend_type btype = (blend_type)Rf_asInteger(blend);
+  const int ndim = LENGTH(grid);
   if (nrows != ndim)
     Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, nrows);
 
   int dims[ndim];
   R_xlen_t ngrid = 1;
   for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
     if (dims[i] < 2)
       Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
     ngrid *= dims[i];
   }
-  if (ngrid != XLENGTH(VECTOR_ELT(s_stalker, 0))) {
+  if (ngrid != XLENGTH(VECTOR_ELT(stalker, 0))) {
     Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid,
-             (long long)XLENGTH(VECTOR_ELT(s_stalker, 0)));
+             (long long)XLENGTH(VECTOR_ELT(stalker, 0)));
   }
-  if (LENGTH(s_degree) != ndim) {
-    Rf_error("`degree` must have length %d, one per dimension, not %d.", ndim, LENGTH(s_degree));
+  if (LENGTH(degree) != ndim) {
+    Rf_error("`degree` must have length %d, one per dimension, not %d.", ndim, LENGTH(degree));
   }
-  SEXP s_deg = PROTECT(Rf_coerceVector(s_degree, REALSXP));
-  const double *degree = REAL_RO(s_deg);
-  const double *grid[ndim];
+  degree = PROTECT(Rf_coerceVector(degree, REALSXP));
+  const double *degreep = REAL_RO(degree);
+  const double *gridp[ndim];
   for (int i = 0; i < ndim; i++)
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   oldstalker_precomp pcomp[ndim];
   for (int i = 0; i < ndim; i++) {
-    pcomp[i].det = REAL_RO(VECTOR_ELT(s_det, i));
-    pcomp[i].pmin = REAL_RO(VECTOR_ELT(s_pmin, i));
-    pcomp[i].pplus = REAL_RO(VECTOR_ELT(s_pplus, i));
-    pcomp[i].uniform = LOGICAL_RO(s_uniform)[i];
+    pcomp[i].inv_det = REAL_RO(VECTOR_ELT(inv_det, i));
+    pcomp[i].pmin = REAL_RO(VECTOR_ELT(pmin, i));
+    pcomp[i].pplus = REAL_RO(VECTOR_ELT(pplus, i));
+    pcomp[i].uniform = LOGICAL_RO(uniform)[i];
 #ifndef HAVE_GSL
-    if (!pcomp[i].uniform && ISNAN(degree[i]))
+    if (!pcomp[i].uniform && ISNAN(degreep[i]))
       Rf_error("`degree = NA` on a non-uniform grid requires chebpol built with GSL.");
 #endif
   }
@@ -870,12 +870,12 @@ SEXP c_eval_oldstalker(SEXP s_x, SEXP s_stalker, SEXP s_degree, SEXP s_blend, SE
   gsl_error_handler_t *gslh = gsl_set_error_handler_off();
 #endif
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *p_out = REAL(out);
+  double *outp = REAL(out);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(guided) if (npoints > 1 && threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(guided) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_oldstalker(x + i * ndim, ndim, dims, grid, val, blend, degree, pcomp);
+    outp[i] = eval_oldstalker(xp + i * ndim, ndim, dims, gridp, valp, btype, degreep, pcomp);
   }
 #ifdef HAVE_GSL
   gsl_set_error_handler(gslh);

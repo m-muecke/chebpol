@@ -30,7 +30,7 @@ assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.paren
     )
     stop(errorCondition(msg, call = call))
   }
-  unsorted <- vapply(grid, \(g) is.unsorted(g, strictly = TRUE) && is.unsorted(-g, strictly = TRUE), logical(1L))
+  unsorted <- vapply(grid, \(x) is.unsorted(x, strictly = TRUE) && is.unsorted(-x, strictly = TRUE), logical(1L))
   if (any(unsorted)) {
     stop(errorCondition("Each `grid` dimension must be strictly increasing or strictly decreasing.", call = call))
   }

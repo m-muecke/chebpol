@@ -3,10 +3,10 @@
 #include <fftw3.h>
 #endif
 
-// The DCT-II of x with FFTW, scaled to Chebyshev coefficients unless dct. Returns false if FFTW can't plan it,
+// The DCT-II of val with FFTW, scaled to Chebyshev coefficients unless dct. Returns false if FFTW can't plan it,
 // and always when chebpol is built without FFTW.
 #ifdef HAVE_FFTW
-static bool dct_fftw(const double *x, const int *dims, const int ndim, const R_xlen_t siz, double *F, bool dct,
+static bool dct_fftw(const double *val, const int *dims, const int ndim, const R_xlen_t ngrid, double *coef, bool dct,
                      int threads) {
   int rdims[ndim];
   fftw_r2r_kind kind[ndim];
@@ -17,24 +17,24 @@ static bool dct_fftw(const double *x, const int *dims, const int ndim, const R_x
   for (int i = 0; i < ndim; i++)
     rdims[i] = dims[ndim - i - 1];
 
-  fftw_plan plan = fftw_plan_r2r(ndim, rdims, (double *)x, F, kind, FFTW_ESTIMATE | FFTW_PRESERVE_INPUT);
+  fftw_plan plan = fftw_plan_r2r(ndim, rdims, (double *)val, coef, kind, FFTW_ESTIMATE | FFTW_PRESERVE_INPUT);
   if (plan != NULL) {
     fftw_execute(plan);
     fftw_destroy_plan(plan);
   } else {
     // The multi-dimensional plan can fail, e.g. with the FFTW interface of MKL. Fall back to strided 1-D transforms.
-    memcpy(F, x, siz * sizeof(double));
+    memcpy(coef, val, ngrid * sizeof(double));
     int stride = 1;
     for (int i = 0; i < ndim; i++) {
       fftw_iodim dim;
       fftw_plan plan;
       fftw_r2r_kind kind = FFTW_REDFT10;
       const int tlen = dims[i];
-      const R_xlen_t ntrans = siz / tlen;
+      const R_xlen_t ntrans = ngrid / tlen;
       dim.n = tlen;
       dim.is = stride;
       dim.os = stride;
-      plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, F, F, &kind, FFTW_ESTIMATE);
+      plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, coef, coef, &kind, FFTW_ESTIMATE);
       if (plan == NULL) {
         if (tlen > 10000)
           Rf_warning("FFTW can't transform a dimension of length %d, falling back to a matrix product. This happens "
@@ -47,7 +47,7 @@ static bool dct_fftw(const double *x, const int *dims, const int ndim, const R_x
 #endif
       for (R_xlen_t j = 0; j < ntrans; j++) {
         const R_xlen_t offset = j % stride + (R_xlen_t)stride * tlen * (j / stride);
-        fftw_execute_r2r(plan, F + offset, F + offset);
+        fftw_execute_r2r(plan, coef + offset, coef + offset);
       }
       fftw_destroy_plan(plan);
       stride *= tlen;
@@ -55,36 +55,37 @@ static bool dct_fftw(const double *x, const int *dims, const int ndim, const R_x
   }
   // adjust scale to fit our setup
   if (!dct) {
-    const double isiz = 1.0 / siz;
-    for (R_xlen_t i = 0; i < siz; i++)
-      F[i] *= isiz;
+    const double scale = 1.0 / ngrid;
+    for (R_xlen_t i = 0; i < ngrid; i++)
+      coef[i] *= scale;
   }
   return true;
 }
 #else
-static bool dct_fftw(const double *x, const int *dims, const int ndim, const R_xlen_t siz, double *F, bool dct,
+static bool dct_fftw(const double *val, const int *dims, const int ndim, const R_xlen_t ngrid, double *coef, bool dct,
                      int threads) {
   return false;
 }
 #endif
 
 // The same transform without FFTW, by multiplying with a cosine matrix in each dimension
-static void dct_matrix(const double *x, const int *dims, const int ndim, const R_xlen_t siz, double *F, bool dct) {
+static void dct_matrix(const double *val, const int *dims, const int ndim, const R_xlen_t ngrid, double *coef,
+                       bool dct) {
   double *src, *dest, *buf;
   double **mat;
   double beta = 0;
 
-  buf = (double *)R_alloc(siz, sizeof(double));
+  buf = (double *)R_alloc(ngrid, sizeof(double));
   mat = (double **)R_alloc(ndim, sizeof(double *));
   // Create the needed transform matrices
   // reuse same dimension matrices
   for (int j = 0; j < ndim; j++) {
-    int N = dims[j];
-    if (N > 10000)
-      Rf_warning("A dimension of length %d needs a large matrix without FFTW, which may run out of memory.", N);
+    int n = dims[j];
+    if (n > 10000)
+      Rf_warning("A dimension of length %d needs a large matrix without FFTW, which may run out of memory.", n);
     double *jmat = NULL;
     for (int k = 0; k < j; k++) {
-      if (dims[k] == N) {
+      if (dims[k] == n) {
         jmat = mat[k];
         break;
       }
@@ -93,45 +94,45 @@ static void dct_matrix(const double *x, const int *dims, const int ndim, const R
       mat[j] = jmat;
       continue;
     }
-    jmat = mat[j] = (double *)R_alloc((size_t)N * N, sizeof(double));
-    for (int k = 0; k < N; k++) {
-      double *jkvec = &jmat[(R_xlen_t)k * N];
-      for (int i = 0; i < N; i++) {
-        jkvec[i] = cospi(k * (i + 0.5) / N);
+    jmat = mat[j] = (double *)R_alloc((size_t)n * n, sizeof(double));
+    for (int k = 0; k < n; k++) {
+      double *jkvec = &jmat[(R_xlen_t)k * n];
+      for (int i = 0; i < n; i++) {
+        jkvec[i] = cospi(k * (i + 0.5) / n);
       }
     }
   }
-  // We will switch src and dest between F and buf
-  // We should end up with dest=F, so if
-  // ndim is odd we should start with src = F, dest=buf
+  // We will switch src and dest between coef and buf
+  // We should end up with dest=coef, so if
+  // ndim is odd we should start with src = coef, dest=buf
   if ((ndim & 1) == 1) {
-    src = F;
+    src = coef;
     dest = buf;
   } else {
     src = buf;
-    dest = F;
+    dest = coef;
   }
-  memcpy(dest, x, siz * sizeof(double));
+  memcpy(dest, val, ngrid * sizeof(double));
   for (int i = ndim - 1; i >= 0; i--) {
     // transformation of dimension i, put in front
-    int N = dims[i]; // length of transform
-    int stride = (int)(siz / N);
-    double alpha = dct ? 2.0 : 2.0 / N; // Constant for transform
+    int n = dims[i]; // length of transform
+    int stride = (int)(ngrid / n);
+    double alpha = dct ? 2.0 : 2.0 / n; // Constant for transform
     double *p = src;
     src = dest;
     dest = p;
 
-    F77_CALL(dgemm)("TRANS", "TRANS", &N, &stride, &N, &alpha, mat[i], &N, src, &stride, &beta, dest, &N FCONE FCONE);
+    F77_CALL(dgemm)("TRANS", "TRANS", &n, &stride, &n, &alpha, mat[i], &n, src, &stride, &beta, dest, &n FCONE FCONE);
   }
 }
 
-static void chebyshev_coef(const double *x, const int *dims, const int ndim, double *F, bool dct, int threads) {
-  R_xlen_t siz = 1;
+static void chebyshev_coef(const double *val, const int *dims, const int ndim, double *coef, bool dct, int threads) {
+  R_xlen_t ngrid = 1;
   for (int i = 0; i < ndim; i++)
-    siz *= dims[i];
+    ngrid *= dims[i];
 
-  if (!dct_fftw(x, dims, ndim, siz, F, dct, threads))
-    dct_matrix(x, dims, ndim, siz, F, dct);
+  if (!dct_fftw(val, dims, ndim, ngrid, coef, dct, threads))
+    dct_matrix(val, dims, ndim, ngrid, coef, dct);
 
   if (!dct) {
     // We need to adjust the first element in each dimension by 0.5
@@ -140,9 +141,9 @@ static void chebyshev_coef(const double *x, const int *dims, const int ndim, dou
     R_xlen_t stride = 1;   // distance between blocks
     for (int i = 0; i < ndim; i++) {
       stride *= dims[i];
-      for (R_xlen_t j = 0; j < siz; j += stride) {
+      for (R_xlen_t j = 0; j < ngrid; j += stride) {
         for (R_xlen_t s = 0; s < blocklen; s++) {
-          F[j + s] *= 0.5;
+          coef[j + s] *= 0.5;
         }
       }
       blocklen = stride;
@@ -150,32 +151,32 @@ static void chebyshev_coef(const double *x, const int *dims, const int ndim, dou
   }
 }
 
-SEXP c_chebyshev_coef(SEXP s_x, SEXP s_dct, SEXP s_threads) {
-  int threads = Rf_asInteger(s_threads);
-  bool dct = Rf_asLogical(s_dct);
-  SEXP s_dim = Rf_getAttrib(s_x, R_DimSymbol);
-  if (XLENGTH(s_x) > INT_MAX)
-    Rf_error("`val` must have at most %d elements, not %lld.", INT_MAX, (long long)XLENGTH(s_x));
+SEXP c_chebyshev_coef(SEXP val, SEXP dct, SEXP threads) {
+  int nthreads = Rf_asInteger(threads);
+  bool use_dct = Rf_asLogical(dct);
+  SEXP dim = Rf_getAttrib(val, R_DimSymbol);
+  if (XLENGTH(val) > INT_MAX)
+    Rf_error("`val` must have at most %d elements, not %lld.", INT_MAX, (long long)XLENGTH(val));
   // If no dim-attribute, assume one-dimensional
-  const int len = (int)XLENGTH(s_x);
+  const int len = (int)XLENGTH(val);
   int ndim = 1;
   const int *dims = &len;
-  if (!Rf_isNull(s_dim)) {
-    ndim = LENGTH(s_dim);
+  if (!Rf_isNull(dim)) {
+    ndim = LENGTH(dim);
     if (ndim <= 0)
       Rf_error("`val` must have at least one dimension.");
-    dims = INTEGER_RO(s_dim);
+    dims = INTEGER_RO(dim);
   }
-  R_xlen_t siz = 1;
+  R_xlen_t ngrid = 1;
   for (int i = 0; i < ndim; i++)
-    siz *= dims[i];
-  if (siz == 0)
+    ngrid *= dims[i];
+  if (ngrid == 0)
     Rf_error("`val` must have at least one element.");
 
-  SEXP out = PROTECT(Rf_allocVector(REALSXP, siz));
-  chebyshev_coef(REAL_RO(s_x), dims, ndim, REAL(out), dct, threads);
-  Rf_setAttrib(out, R_DimSymbol, s_dim);
-  Rf_setAttrib(out, R_DimNamesSymbol, Rf_getAttrib(s_x, R_DimNamesSymbol));
+  SEXP out = PROTECT(Rf_allocVector(REALSXP, ngrid));
+  chebyshev_coef(REAL_RO(val), dims, ndim, REAL(out), use_dct, nthreads);
+  Rf_setAttrib(out, R_DimSymbol, dim);
+  Rf_setAttrib(out, R_DimNamesSymbol, Rf_getAttrib(val, R_DimNamesSymbol));
   UNPROTECT(1);
 
   return out;
@@ -185,106 +186,106 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
                       const double **weights) {
   if (ndim == 0)
     return val[0];
-  R_xlen_t siz = 1;
+  R_xlen_t stride = 1;
   const int last = ndim - 1;
-  const int N = dims[last];
+  const int n = dims[last];
   const double xx = x[last];
-  const double *kn = grid[last];
+  const double *axis = grid[last];
   const double *w = weights[last];
   for (int i = 0; i < last; i++)
-    siz *= dims[i];
+    stride *= dims[i];
   double num = 0, denom = 0;
 
   // x lies on a knot, to within the rounding of a grid of this extent
-  const double tol = 10.0 * DBL_EPSILON * fabs(kn[N - 1] - kn[0]);
-  for (int i = 0; i < N; i++) {
-    if (fabs(xx - kn[i]) <= tol)
-      return eval_fh(x, last, dims, grid, &val[i * siz], weights);
+  const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
+  for (int i = 0; i < n; i++) {
+    if (fabs(xx - axis[i]) <= tol)
+      return eval_fh(x, last, dims, grid, &val[i * stride], weights);
   }
 
   // save a recursion step
   if (last == 0) {
-    for (int i = 0; i < N; i++) {
+    for (int i = 0; i < n; i++) {
       const double v = val[i];
-      double pole = w[i] / (xx - kn[i]);
+      double pole = w[i] / (xx - axis[i]);
       num += pole * v;
       denom += pole;
     }
     return num / denom;
   }
-  for (int i = 0; i < N; i++) {
-    const double v = eval_fh(x, last, dims, grid, &val[i * siz], weights);
-    double pole = w[i] / (xx - kn[i]);
+  for (int i = 0; i < n; i++) {
+    const double v = eval_fh(x, last, dims, grid, &val[i * stride], weights);
+    double pole = w[i] / (xx - axis[i]);
     num += pole * v;
     denom += pole;
   }
   return num / denom;
 }
 
-SEXP c_eval_fh(SEXP s_x, SEXP s_grid, SEXP s_val, SEXP s_weights, SEXP s_threads) {
-  R_xlen_t siz = 1;
-  const double *val = REAL_RO(s_val);
+SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
+  R_xlen_t ngrid = 1;
+  const double *valp = REAL_RO(val);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  SEXP s_dim = Rf_getAttrib(s_val, R_DimSymbol);
-  const int *dims = INTEGER_RO(s_dim);
-  const int ndim = LENGTH(s_dim);
+  SEXP dim = Rf_getAttrib(val, R_DimSymbol);
+  const int *dims = INTEGER_RO(dim);
+  const int ndim = LENGTH(dim);
   if (ndim <= 0)
     Rf_error("`val` must have at least one dimension.");
-  if (Rf_isMatrix(s_x)) {
-    if (ndim != Rf_nrows(s_x))
-      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(s_x));
+  if (Rf_isMatrix(x)) {
+    if (ndim != Rf_nrows(x))
+      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
   } else {
-    if (ndim != LENGTH(s_x))
-      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(s_x));
+    if (ndim != LENGTH(x))
+      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
   }
   // This shouldn't happen, but we check it anyway since we'll bomb if it's wrong
   for (int i = 0; i < ndim; i++)
-    siz *= dims[i];
-  if (XLENGTH(s_val) != siz)
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)siz, (long long)XLENGTH(s_val));
+    ngrid *= dims[i];
+  if (XLENGTH(val) != ngrid)
+    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
 
-  if (LENGTH(s_grid) != ndim || LENGTH(s_weights) != ndim)
+  if (LENGTH(grid) != ndim || LENGTH(weights) != ndim)
     Rf_error("`grid` and the weights must have %d dimensions, one per dimension of `val`, not %d and %d.", ndim,
-             LENGTH(s_grid), LENGTH(s_weights));
-  const double **grid = (const double **)R_alloc(ndim, sizeof(double *));
-  const double **weights = (const double **)R_alloc(ndim, sizeof(double *));
+             LENGTH(grid), LENGTH(weights));
+  const double **gridp = (const double **)R_alloc(ndim, sizeof(double *));
+  const double **weightsp = (const double **)R_alloc(ndim, sizeof(double *));
   for (int i = 0; i < ndim; i++) {
-    SEXP axis = VECTOR_ELT(s_grid, i), w = VECTOR_ELT(s_weights, i);
+    SEXP axis = VECTOR_ELT(grid, i), w = VECTOR_ELT(weights, i);
     if (XLENGTH(axis) != dims[i] || XLENGTH(w) != dims[i])
       Rf_error("`grid` dimension %d and its weights must have %d points, one per value along it, not %lld and %lld.",
                i + 1, dims[i], (long long)XLENGTH(axis), (long long)XLENGTH(w));
-    grid[i] = REAL_RO(axis);
-    weights[i] = REAL_RO(w);
+    gridp[i] = REAL_RO(axis);
+    weightsp[i] = REAL_RO(w);
   }
-  const double *x = REAL_RO(s_x);
-  const int npoints = Rf_isMatrix(s_x) ? Rf_ncols(s_x) : 1;
+  const double *xp = REAL_RO(x);
+  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *p_out = REAL(out);
+  double *outp = REAL(out);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (npoints > 1 && threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_fh(x + i * ndim, ndim, dims, grid, val, weights);
+    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp);
   }
   UNPROTECT(1);
   return out;
 }
 
-static void fh_weights(const int n, const double *grid, const int degree, double *w, int threads) {
+static void fh_weights(const int last, const double *axis, const int degree, double *w, int threads) {
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(threads) if (threads > 1)
 #endif
-  for (int k = 0; k <= n; k++) {
-    const int start = (k < degree) ? 0 : k - degree, end = (k < n - degree) ? k : n - degree;
+  for (int k = 0; k <= last; k++) {
+    const int start = (k < degree) ? 0 : k - degree, end = (k < last - degree) ? k : last - degree;
     double sum = 0.0;
     for (int i = start; i <= end; i++) {
       double prod = 1.0;
       for (int j = i; j <= i + degree; j++) {
         if (j == k)
           continue;
-        prod *= grid[k] - grid[j];
+        prod *= axis[k] - axis[j];
       }
       sum += 1.0 / fabs(prod);
     }
@@ -293,16 +294,16 @@ static void fh_weights(const int n, const double *grid, const int degree, double
 }
 
 // Compute the weights for Floater-Hormann. Formula (18) of the FH-paper
-SEXP c_fh_weights(SEXP s_grid, SEXP s_degree, SEXP s_threads) {
-  if (LENGTH(s_grid) != LENGTH(s_degree))
-    Rf_error("`degree` must have length %d, one per dimension of `grid`, not %d.", LENGTH(s_grid), LENGTH(s_degree));
+SEXP c_fh_weights(SEXP grid, SEXP degree, SEXP threads) {
+  if (LENGTH(grid) != LENGTH(degree))
+    Rf_error("`degree` must have length %d, one per dimension of `grid`, not %d.", LENGTH(grid), LENGTH(degree));
 
-  const int ndim = LENGTH(s_grid);
-  const double *grid[ndim];
+  const int ndim = LENGTH(grid);
+  const double *gridp[ndim];
   int *dims = (int *)R_alloc(ndim, sizeof(int));
   for (int i = 0; i < ndim; i++) {
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
   }
   double *wlist[ndim];
   SEXP out = PROTECT(Rf_allocVector(VECSXP, ndim));
@@ -311,12 +312,12 @@ SEXP c_fh_weights(SEXP s_grid, SEXP s_degree, SEXP s_threads) {
     wlist[i] = REAL(VECTOR_ELT(out, i));
   }
 
-  SEXP s_degree_int = PROTECT(Rf_coerceVector(s_degree, INTSXP));
-  const int *degree = INTEGER_RO(s_degree_int);
-  int threads = Rf_asInteger(s_threads);
+  degree = PROTECT(Rf_coerceVector(degree, INTSXP));
+  const int *degreep = INTEGER_RO(degree);
+  int nthreads = Rf_asInteger(threads);
   for (int i = 0; i < ndim; i++) {
     // The paper use index from 0 to n, i.e. n+1 knots in each dimension. Therefore dims[i]-1
-    fh_weights(dims[i] - 1, grid[i], degree[i], wlist[i], threads);
+    fh_weights(dims[i] - 1, gridp[i], degreep[i], wlist[i], nthreads);
   }
 
   UNPROTECT(2);
@@ -327,14 +328,14 @@ static double eval_chebyshev(const double *x, const int ndim, const int *dims, c
   if (ndim == 0)
     return coef[0];
   // Otherwise, use the Clenshaw algorithm
-  R_xlen_t siz = 1;
+  R_xlen_t stride = 1;
   const int last = ndim - 1;
-  const int N = dims[last];
+  const int n = dims[last];
   double x2 = 2.0 * x[last], bn1 = 0, bn2 = 0, bn = 0;
 
   // not needed for correctness, it saves a recursion level
   if (last == 0) {
-    for (int i = N - 1; i > 0; i--) {
+    for (int i = n - 1; i > 0; i--) {
       bn2 = bn1;
       bn1 = bn;
       bn = x2 * bn1 - bn2 + coef[i];
@@ -342,68 +343,68 @@ static double eval_chebyshev(const double *x, const int ndim, const int *dims, c
     return x[0] * bn - bn1 + coef[0];
   }
   for (int i = 0; i < last; i++)
-    siz *= dims[i];
-  for (int i = N - 1; i >= 0; i--) {
+    stride *= dims[i];
+  for (int i = n - 1; i >= 0; i--) {
     bn2 = bn1;
     bn1 = bn;
-    bn = x2 * bn1 - bn2 + eval_chebyshev(x, last, dims, &coef[i * siz]);
+    bn = x2 * bn1 - bn2 + eval_chebyshev(x, last, dims, &coef[i * stride]);
   }
   return bn - x[last] * bn1;
 }
 
-SEXP c_eval_chebyshev(SEXP s_x, SEXP s_coef, SEXP s_threads) {
-  if (XLENGTH(s_coef) == 0)
+SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
+  if (XLENGTH(coef) == 0)
     Rf_error("`coef` must have at least one element.");
-  R_xlen_t siz = 1;
-  const double *coef = REAL_RO(s_coef);
+  R_xlen_t ncoef = 1;
+  const double *coefp = REAL_RO(coef);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  SEXP s_dim = Rf_getAttrib(s_coef, R_DimSymbol);
-  const int *dims = INTEGER_RO(s_dim);
-  const int ndim = LENGTH(s_dim);
+  SEXP dim = Rf_getAttrib(coef, R_DimSymbol);
+  const int *dims = INTEGER_RO(dim);
+  const int ndim = LENGTH(dim);
   if (ndim <= 0)
     Rf_error("`coef` must have at least one dimension.");
-  if (Rf_isMatrix(s_x)) {
-    if (ndim != Rf_nrows(s_x))
-      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(s_x));
+  if (Rf_isMatrix(x)) {
+    if (ndim != Rf_nrows(x))
+      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
   } else {
-    if (ndim != LENGTH(s_x))
-      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(s_x));
+    if (ndim != LENGTH(x))
+      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
   }
   // This shouldn't happen, but we check it anyway since we'll bomb if it's wrong
   for (int i = 0; i < ndim; i++)
-    siz *= dims[i];
-  if (XLENGTH(s_coef) != siz)
-    Rf_error("`coef` must have %lld elements, the product of its dimensions, not %lld.", (long long)siz,
-             (long long)XLENGTH(s_coef));
+    ncoef *= dims[i];
+  if (XLENGTH(coef) != ncoef)
+    Rf_error("`coef` must have %lld elements, the product of its dimensions, not %lld.", (long long)ncoef,
+             (long long)XLENGTH(coef));
 
-  const double *x = REAL_RO(s_x);
-  const int npoints = Rf_isMatrix(s_x) ? Rf_ncols(s_x) : 1;
+  const double *xp = REAL_RO(x);
+  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *p_out = REAL(out);
+  double *outp = REAL(out);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (npoints > 1 && threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_chebyshev(x + i * ndim, ndim, dims, coef);
+    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp);
   }
   UNPROTECT(1);
   return out;
 }
 
-static double eval_polyharmonic(const double *x, const double *knots, const double *weights, const double *lweights,
-                                const int ndim, const int nknots, const double k) {
+static double eval_polyharmonic(const double *x, const double *knots, const double *w, const double *lw, const int ndim,
+                                const int nknots, const double k) {
   // Find squared distance to each knot
   int ki = (int)k;
-  double wsum = 0.0;
+  double sum = 0.0;
   if (k < 0) {
     for (R_xlen_t i = 0; i < nknots; i++) {
       const double *kn = &knots[i * ndim];
       double sqdist = 0.0;
       for (int j = 0; j < ndim; j++)
         sqdist += (x[j] - kn[j]) * (x[j] - kn[j]);
-      wsum += weights[i] * exp(k * sqdist);
+      sum += w[i] * exp(k * sqdist);
     }
   } else if (ki % 2 == 1) {
     for (R_xlen_t i = 0; i < nknots; i++) {
@@ -413,7 +414,7 @@ static double eval_polyharmonic(const double *x, const double *knots, const doub
         sqdist += (x[j] - kn[j]) * (x[j] - kn[j]);
       if (sqdist == 0)
         continue;
-      wsum += weights[i] * R_pow_di(sqrt(sqdist), ki);
+      sum += w[i] * R_pow_di(sqrt(sqdist), ki);
     }
   } else {
     for (R_xlen_t i = 0; i < nknots; i++) {
@@ -423,68 +424,68 @@ static double eval_polyharmonic(const double *x, const double *knots, const doub
         sqdist += (x[j] - kn[j]) * (x[j] - kn[j]);
       if (sqdist == 0)
         continue;
-      wsum += weights[i] * log(sqrt(sqdist)) * R_pow_di(sqrt(sqdist), ki);
+      sum += w[i] * log(sqrt(sqdist)) * R_pow_di(sqrt(sqdist), ki);
     }
   }
   // then the linear part, constant is the first element
-  wsum += lweights[0];
+  sum += lw[0];
   for (int i = 0; i < ndim; i++)
-    wsum += lweights[i + 1] * x[i];
-  return wsum;
+    sum += lw[i + 1] * x[i];
+  return sum;
 }
-SEXP c_eval_polyharmonic(SEXP s_x, SEXP s_knots, SEXP s_weights, SEXP s_lweights, SEXP s_k, SEXP s_threads) {
-  const double *x = REAL_RO(s_x);
-  const double *knots = REAL_RO(s_knots);
-  const double *w = REAL_RO(s_weights);
-  const double *lw = REAL_RO(s_lweights);
-  double k = Rf_asReal(s_k);
+SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP k, SEXP threads) {
+  const double *xp = REAL_RO(x);
+  const double *knotsp = REAL_RO(knots);
+  const double *wp = REAL_RO(w);
+  const double *lwp = REAL_RO(lw);
+  double kd = Rf_asReal(k);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  const int ndim = Rf_nrows(s_knots);
-  if (LENGTH(s_lweights) != ndim + 1)
+  const int ndim = Rf_nrows(knots);
+  if (LENGTH(lw) != ndim + 1)
     Rf_error("The linear weights must have length %d, one more than the number of dimensions, not %d.", ndim + 1,
-             LENGTH(s_lweights));
-  if (LENGTH(s_weights) != Rf_ncols(s_knots))
-    Rf_error("The weights must have length %d, one per knot, not %d.", Rf_ncols(s_knots), LENGTH(s_weights));
-  if (Rf_isMatrix(s_x)) {
-    if (Rf_nrows(s_x) != Rf_nrows(s_knots))
-      Rf_error("`x` must have %d rows, one per dimension, not %d.", Rf_nrows(s_knots), Rf_nrows(s_x));
+             LENGTH(lw));
+  if (LENGTH(w) != Rf_ncols(knots))
+    Rf_error("The weights must have length %d, one per knot, not %d.", Rf_ncols(knots), LENGTH(w));
+  if (Rf_isMatrix(x)) {
+    if (Rf_nrows(x) != Rf_nrows(knots))
+      Rf_error("`x` must have %d rows, one per dimension, not %d.", Rf_nrows(knots), Rf_nrows(x));
   } else {
-    if (Rf_length(s_x) != Rf_nrows(s_knots))
-      Rf_error("`x` must have length %d, one per dimension, not %d.", Rf_nrows(s_knots), Rf_length(s_x));
+    if (Rf_length(x) != Rf_nrows(knots))
+      Rf_error("`x` must have length %d, one per dimension, not %d.", Rf_nrows(knots), Rf_length(x));
   }
-  const int npoints = Rf_isMatrix(s_x) ? Rf_ncols(s_x) : 1;
+  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *p_out = REAL(out);
-  const int nknots = Rf_ncols(s_knots);
+  double *outp = REAL(out);
+  const int nknots = Rf_ncols(knots);
 
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (npoints > 1 && threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_polyharmonic(x + i * ndim, knots, w, lw, ndim, nknots, k);
+    outp[i] = eval_polyharmonic(xp + i * ndim, knotsp, wp, lwp, ndim, nknots, kd);
   }
   UNPROTECT(1);
   return out;
 }
 
 // an R-free evalongrid. Recursive
-static void eval_on_grid(void (*fun)(double *x, double *y, int nval, void *ud), double *arg, const double **grid,
-                         const int *dims, const int ndim, const int nval, double *result, void *userdata) {
+static void eval_on_grid(void (*fun)(double *point, double *y, int nval, void *ud), double *point, const double **grid,
+                         const int *dims, const int ndim, const int nval, double *out, void *userdata) {
   int last = ndim - 1;
   R_xlen_t stride = nval;
 
   if (ndim == 0) {
-    fun(arg, &result[0], nval, userdata);
+    fun(point, &out[0], nval, userdata);
     return;
   }
 
   for (int i = 0; i < last; i++)
     stride *= dims[i];
   for (int i = 0; i < dims[last]; i++) {
-    arg[last] = grid[last][i];
-    eval_on_grid(fun, arg, grid, dims, last, nval, &result[i * stride], userdata);
+    point[last] = grid[last][i];
+    eval_on_grid(fun, point, grid, dims, last, nval, &out[i * stride], userdata);
   }
 }
 
@@ -494,15 +495,15 @@ typedef struct {
   SEXP first;
 } grid_call;
 
-static void call_fun(double *x, double *y, const int nval, void *userdata) {
-  grid_call *gc = (grid_call *)userdata;
+static void call_fun(double *point, double *y, const int nval, void *userdata) {
+  grid_call *gcall = (grid_call *)userdata;
   // The first grid point was evaluated to find the length of the value, don't call the function there again
-  if (gc->first != NULL) {
-    memcpy(y, REAL_RO(gc->first), nval * sizeof(double));
-    gc->first = NULL;
+  if (gcall->first != NULL) {
+    memcpy(y, REAL_RO(gcall->first), nval * sizeof(double));
+    gcall->first = NULL;
     return;
   }
-  SEXP call = gc->call;
+  SEXP call = gcall->call;
   // Reuse the argument vector of the previous call, unless the function kept a reference to it.
   // The call holds one reference itself, so the vector is shared only if something else does too.
   SEXP arg = CADR(call);
@@ -512,32 +513,32 @@ static void call_fun(double *x, double *y, const int nval, void *userdata) {
     SETCADR(call, arg);
   }
   if (ndim > 0)
-    memcpy(REAL(arg), x, ndim * sizeof(double));
+    memcpy(REAL(arg), point, ndim * sizeof(double));
   PROTECT_INDEX ipx;
-  SEXP fv = Rf_eval(call, R_BaseEnv);
-  PROTECT_WITH_INDEX(fv, &ipx);
-  if (!Rf_isNumeric(fv))
+  SEXP val = Rf_eval(call, R_BaseEnv);
+  PROTECT_WITH_INDEX(val, &ipx);
+  if (!Rf_isNumeric(val))
     Rf_error("`fun` must return a numeric value.");
-  if (LENGTH(fv) != nval)
-    Rf_error("`fun` must return a value of length %d at every grid point, not %d.", nval, LENGTH(fv));
-  REPROTECT(fv = Rf_coerceVector(fv, REALSXP), ipx);
-  memcpy(y, REAL_RO(fv), nval * sizeof(double));
+  if (LENGTH(val) != nval)
+    Rf_error("`fun` must return a value of length %d at every grid point, not %d.", nval, LENGTH(val));
+  REPROTECT(val = Rf_coerceVector(val, REALSXP), ipx);
+  memcpy(y, REAL_RO(val), nval * sizeof(double));
   UNPROTECT(1);
 }
 
-SEXP c_eval_on_grid(SEXP s_fun, SEXP s_grid) {
-  if (!Rf_isFunction(s_fun))
+SEXP c_eval_on_grid(SEXP fun, SEXP grid) {
+  if (!Rf_isFunction(fun))
     Rf_error("`fun` must be a function.");
-  const int ndim = LENGTH(s_grid);
+  const int ndim = LENGTH(grid);
   if (ndim == 0)
     Rf_error("`grid` must have at least one dimension.");
-  const double *grid[ndim];
+  const double *gridp[ndim];
   R_xlen_t ngrid = 1;
-  SEXP s_dim = PROTECT(Rf_allocVector(INTSXP, ndim));
-  int *dims = INTEGER(s_dim);
+  SEXP dim = PROTECT(Rf_allocVector(INTSXP, ndim));
+  int *dims = INTEGER(dim);
   for (int i = 0; i < ndim; i++) {
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
     if (dims[i] == 0)
       Rf_error("`grid` dimension %d must have at least one point.", i + 1);
     if (ngrid > R_XLEN_T_MAX / dims[i])
@@ -545,37 +546,37 @@ SEXP c_eval_on_grid(SEXP s_fun, SEXP s_grid) {
     ngrid *= dims[i];
   }
 
-  // Create a call to s_fun
-  SEXP s_call = PROTECT(Rf_lang2(s_fun, R_NilValue));
+  // Create a call to fun
+  SEXP call = PROTECT(Rf_lang2(fun, R_NilValue));
   // and an argument list to it
-  SEXP s_arg = PROTECT(Rf_allocVector(REALSXP, ndim));
-  SETCADR(s_call, s_arg);
+  SEXP arg = PROTECT(Rf_allocVector(REALSXP, ndim));
+  SETCADR(call, arg);
 
   // find the dimension of the result from the value at the first grid point
   for (int i = 0; i < ndim; i++)
-    REAL(s_arg)[i] = grid[i][0];
-  SEXP fv = PROTECT(Rf_eval(s_call, R_BaseEnv));
-  if (!Rf_isNumeric(fv))
+    REAL(arg)[i] = gridp[i][0];
+  SEXP val = PROTECT(Rf_eval(call, R_BaseEnv));
+  if (!Rf_isNumeric(val))
     Rf_error("`fun` must return a numeric value.");
-  const int nval = LENGTH(fv);
-  grid_call gc = {s_call, PROTECT(Rf_coerceVector(fv, REALSXP))};
+  const int nval = LENGTH(val);
+  grid_call gcall = {call, PROTECT(Rf_coerceVector(val, REALSXP))};
   if (nval > 0 && ngrid > R_XLEN_T_MAX / nval)
     Rf_error("`fun` returns too many values on `grid` to store them.");
 
   // Now, fill in the grid points one by one in a buffer, call_fun copies it into the call
   SEXP out = PROTECT(Rf_allocVector(REALSXP, ngrid * nval));
-  double *arg = (double *)R_alloc(ndim, sizeof(double));
-  eval_on_grid(call_fun, arg, grid, dims, ndim, nval, REAL(out), (void *)&gc);
+  double *point = (double *)R_alloc(ndim, sizeof(double));
+  eval_on_grid(call_fun, point, gridp, dims, ndim, nval, REAL(out), (void *)&gcall);
 
   // Set the dim-attribute
   if (nval == 1) {
-    Rf_setAttrib(out, R_DimSymbol, s_dim);
+    Rf_setAttrib(out, R_DimSymbol, dim);
   } else {
-    SEXP s_new_dim = PROTECT(Rf_allocVector(INTSXP, ndim + 1));
-    int *newdim = INTEGER(s_new_dim);
-    newdim[0] = nval;
-    memcpy(newdim + 1, dims, ndim * sizeof(int));
-    Rf_setAttrib(out, R_DimSymbol, s_new_dim);
+    SEXP new_dim = PROTECT(Rf_allocVector(INTSXP, ndim + 1));
+    int *new_dimp = INTEGER(new_dim);
+    new_dimp[0] = nval;
+    memcpy(new_dimp + 1, dims, ndim * sizeof(int));
+    Rf_setAttrib(out, R_DimSymbol, new_dim);
     UNPROTECT(1);
   }
   UNPROTECT(6);
@@ -586,23 +587,23 @@ static double eval_multilinear(const double *x, const int ndim, const int *dims,
                                const blend_type blend) {
 
   // the blended weights of the lower and upper end of the interval in each dimension
-  double wlo[ndim], wup[ndim];
-  R_xlen_t valpos = 0;
-  double ipval = 0;
+  double wlo[ndim], whi[ndim];
+  R_xlen_t hi_corner = 0;
+  double sum = 0;
   // For each dimension, find the grid interval holding x and the weight within it, and accumulate the
-  // linear position valpos of the upper corner. Points outside the grid use the outermost interval.
+  // linear position hi_corner of the upper corner. Points outside the grid use the outermost interval.
 
   R_xlen_t stride = 1;
   for (int i = 0; i < ndim; i++) {
     if (ISNAN(x[i]))
       return x[i];
-    const double *gdvec = grid[i];
+    const double *axis = grid[i];
     // upper end of the grid interval holding x[i]
-    const int gp = find_interval(gdvec, dims[i], x[i]) + 1;
-    const double weight = (x[i] - gdvec[gp - 1]) / (gdvec[gp] - gdvec[gp - 1]);
-    wup[i] = blend_fun(weight, blend);
+    const int hi = find_interval(axis, dims[i], x[i]) + 1;
+    const double weight = (x[i] - axis[hi - 1]) / (axis[hi] - axis[hi - 1]);
+    whi[i] = blend_fun(weight, blend);
     wlo[i] = blend_fun(1 - weight, blend);
-    valpos += stride * gp;
+    hi_corner += stride * hi;
     stride *= dims[i];
   }
 
@@ -612,96 +613,95 @@ static double eval_multilinear(const double *x, const int ndim, const int *dims,
     // i represents a corner. bit=1 if upper corner, 0 if lower corner.
     // We should find its weight
     // it's a product of the weights from each dimension
-    R_xlen_t vpos = valpos;
+    R_xlen_t corner = hi_corner;
     R_xlen_t stride = 1;
     double cw = 1;
-    for (int g = 0; g < ndim; g++) {
-      if ((1 << g) & i) {
-        cw *= wup[g];
+    for (int j = 0; j < ndim; j++) {
+      if ((1 << j) & i) {
+        cw *= whi[j];
       } else {
-        cw *= wlo[g];
-        vpos -= stride;
+        cw *= wlo[j];
+        corner -= stride;
       }
-      stride *= dims[g];
+      stride *= dims[j];
     }
     wsum += cw;
-    ipval += cw * val[vpos];
+    sum += cw * val[corner];
   }
-  return ipval / wsum;
+  return sum / wsum;
 }
 
-SEXP c_eval_multilinear(SEXP s_x, SEXP s_grid, SEXP s_val, SEXP s_blend, SEXP s_threads) {
-  const int ndim = LENGTH(s_grid);
-  R_xlen_t gridsize = 1;
+SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
+  const int ndim = LENGTH(grid);
+  R_xlen_t ngrid = 1;
   int dims[ndim];
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  const double *grid[ndim];
-  blend_type blend = BLEND_LINEAR;
-  if (!Rf_isReal(s_val))
+  const double *gridp[ndim];
+  blend_type btype = BLEND_LINEAR;
+  if (!Rf_isReal(val))
     Rf_error("`val` must be numeric.");
-  if (!Rf_isReal(s_x))
+  if (!Rf_isReal(x))
     Rf_error("`x` must be numeric.");
-  if (Rf_isMatrix(s_x) && Rf_nrows(s_x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(s_x));
-  if (!Rf_isMatrix(s_x) && LENGTH(s_x) != ndim)
-    Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(s_x));
+  if (Rf_isMatrix(x) && Rf_nrows(x) != ndim)
+    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+  if (!Rf_isMatrix(x) && LENGTH(x) != ndim)
+    Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
 
   for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(s_grid, i));
-    grid[i] = REAL_RO(VECTOR_ELT(s_grid, i));
-    gridsize *= dims[i];
+    dims[i] = LENGTH(VECTOR_ELT(grid, i));
+    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
+    ngrid *= dims[i];
   }
 
-  if (XLENGTH(s_val) != gridsize)
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)gridsize,
-             (long long)XLENGTH(s_val));
-  if (!Rf_isNull(s_blend))
-    blend = (blend_type)Rf_asInteger(s_blend);
-  const int npoints = Rf_isMatrix(s_x) ? Rf_ncols(s_x) : 1;
-  const double *x = REAL_RO(s_x);
+  if (XLENGTH(val) != ngrid)
+    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
+  if (!Rf_isNull(blend))
+    btype = (blend_type)Rf_asInteger(blend);
+  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
+  const double *xp = REAL_RO(x);
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *p_out = REAL(out);
-  const double *val = REAL_RO(s_val);
+  double *outp = REAL(out);
+  const double *valp = REAL_RO(val);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (npoints > 1 && threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_multilinear(x + i * ndim, ndim, dims, grid, val, blend);
+    outp[i] = eval_multilinear(xp + i * ndim, ndim, dims, gridp, valp, btype);
   }
   UNPROTECT(1);
   return out;
 }
 
-SEXP c_sq_dists(SEXP s_x1, SEXP s_x2, SEXP s_threads) {
-  // The squared distance from each column of s_x1 to each column of s_x2, with one row per column of s_x1
-  const int r1 = Rf_nrows(s_x1), c1 = Rf_ncols(s_x1), r2 = Rf_nrows(s_x2), c2 = Rf_ncols(s_x2);
-  const R_xlen_t N = (R_xlen_t)c1 * c2;
+SEXP c_sq_dists(SEXP x1, SEXP x2, SEXP threads) {
+  // The squared distance from each column of x1 to each column of x2, with one row per column of x1
+  const int r1 = Rf_nrows(x1), c1 = Rf_ncols(x1), r2 = Rf_nrows(x2), c2 = Rf_ncols(x2);
+  const R_xlen_t n = (R_xlen_t)c1 * c2;
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  SEXP out = PROTECT(Rf_allocVector(REALSXP, N));
-  double *p_out = REAL(out);
-  const double *x1 = REAL_RO(s_x1), *x2 = REAL_RO(s_x2);
+  SEXP out = PROTECT(Rf_allocVector(REALSXP, n));
+  double *outp = REAL(out);
+  const double *x1p = REAL_RO(x1), *x2p = REAL_RO(x2);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (threads > 1 && c2 > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1 && c2 > 1)
 #endif
   for (R_xlen_t j = 0; j < c2; j++) {
-    const double *x2p = x2 + j * r2;
+    const double *p2 = x2p + j * r2;
     for (R_xlen_t i = 0; i < c1; i++) {
-      const double *x1p = x1 + i * r1;
+      const double *p1 = x1p + i * r1;
       double csum = 0.0;
       for (int k = 0; k < r1; k++) {
-        csum += (x1p[k] - x2p[k]) * (x1p[k] - x2p[k]);
+        csum += (p1[k] - p2[k]) * (p1[k] - p2[k]);
       }
-      p_out[i + j * c1] = csum;
+      outp[i + j * c1] = csum;
     }
   }
-  SEXP s_new_dim = PROTECT(Rf_allocVector(INTSXP, 2));
-  INTEGER(s_new_dim)[0] = c1;
-  INTEGER(s_new_dim)[1] = c2;
-  Rf_setAttrib(out, R_DimSymbol, s_new_dim);
+  SEXP dim = PROTECT(Rf_allocVector(INTSXP, 2));
+  INTEGER(dim)[0] = c1;
+  INTEGER(dim)[1] = c2;
+  Rf_setAttrib(out, R_DimSymbol, dim);
   UNPROTECT(2);
   return out;
 }
@@ -719,9 +719,9 @@ static int grid_cell(const double v, const double lo, const double inv, const in
   return c < 0 ? 0 : (c >= m ? m - 1 : c);
 }
 
-// Whether simplex holds x. If so, vec has the barycentric coordinates of x.
+// Whether simplex holds x. If so, bary has the barycentric coordinates of x.
 static bool in_simplex(const double *x, const R_xlen_t simplex, const double *lumats, const int *pivots,
-                       const double *bbox, const int ndim, double *vec) {
+                       const double *bbox, const int ndim, double *bary) {
   // x must be in the bounding box
   const double *box = bbox + simplex * 2 * ndim;
   for (int i = 0; i < ndim; i++) {
@@ -730,31 +730,33 @@ static bool in_simplex(const double *x, const R_xlen_t simplex, const double *lu
     box += 2;
   }
   // bounding box matches. Transform to barycentric coordinates, check that they are positive.
-  int N = ndim + 1, one = 1, info;
-  memcpy(vec, x, ndim * sizeof(double));
-  vec[ndim] = 1.0;
-  F77_CALL(dgetrs)("N", &N, &one, lumats + simplex * N * N, &N, pivots + simplex * N, vec, &N, &info FCONE);
-  for (int d = 0; d < N; d++)
-    if (vec[d] < -1e-10)
+  int nvert = ndim + 1, one = 1, info;
+  memcpy(bary, x, ndim * sizeof(double));
+  bary[ndim] = 1.0;
+  F77_CALL(dgetrs)("N", &nvert, &one, lumats + simplex * nvert * nvert, &nvert, pivots + simplex * nvert, bary, &nvert,
+                   &info FCONE);
+  for (int d = 0; d < nvert; d++)
+    if (bary[d] < -1e-10)
       return false;
   return true;
 }
 
-// The blended value in a simplex with vertices tri, at barycentric coordinates vec
-static double simplex_value(const double *vec, const int *tri, const double *val, const int N, const blend_type blend) {
+// The blended value in a simplex with vertices tri, at barycentric coordinates bary
+static double simplex_value(const double *bary, const int *tri, const double *val, const int nvert,
+                            const blend_type blend) {
   if (blend == BLEND_SQUARE) {
     // the value at the vertex with the largest barycentric coordinate
     int largest = 0;
-    for (int d = 1; d < N; d++)
-      if (vec[d] > vec[largest])
+    for (int d = 1; d < nvert; d++)
+      if (bary[d] > bary[largest])
         largest = d;
     return val[tri[largest] - 1];
   }
   double sum = 0;
   double wsum = 0;
-  for (int d = 0; d < N; d++) {
+  for (int d = 0; d < nvert; d++) {
     // rounding can put a barycentric coordinate slightly outside [0, 1]; <= also turns -0.0 into 0
-    const double coord = vec[d] <= 0 ? 0 : (vec[d] >= 1 ? 1 : vec[d]);
+    const double coord = bary[d] <= 0 ? 0 : (bary[d] >= 1 ? 1 : bary[d]);
     const double w = blend_fun(coord, blend);
     if (w == 0)
       continue;
@@ -772,8 +774,8 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
     if (ISNAN(x[i]))
       return x[i];
 
-  double vec[ndim + 1];
-  int N = ndim + 1, one = 1, info;
+  int nvert = ndim + 1, one = 1, info;
+  double bary[nvert];
   // Only the simplices whose bounding box overlaps the grid cell of x can hold it. They are listed in
   // increasing order, so the first hit is the same simplex a scan of all of them finds.
   R_xlen_t cell = 0, stride = 1;
@@ -789,8 +791,8 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
     const int *cand = sg->items + sg->offsets[cell];
     const int ncand = sg->offsets[cell + 1] - sg->offsets[cell];
     for (int c = 0; c < ncand; c++) {
-      if (in_simplex(x, cand[c], lumats, pivots, bbox, ndim, vec))
-        return simplex_value(vec, dtri + (R_xlen_t)cand[c] * N, val, N, blend);
+      if (in_simplex(x, cand[c], lumats, pivots, bbox, ndim, bary))
+        return simplex_value(bary, dtri + (R_xlen_t)cand[c] * nvert, val, nvert, blend);
     }
   }
 
@@ -810,8 +812,8 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
 
     R_xlen_t nearest = -1;
     for (R_xlen_t simplex = 0; simplex < nsimplex; simplex++) {
-      for (int j = 0; j < N; j++)
-        if (dtri[simplex * N + j] == nearknot + 1) {
+      for (int j = 0; j < nvert; j++)
+        if (dtri[simplex * nvert + j] == nearknot + 1) {
           nearest = simplex;
           break;
         }
@@ -821,62 +823,62 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
 
     if (nearest == -1)
       return NA_REAL;
-    const double *lumat = lumats + nearest * N * N;
-    const int *pivot = pivots + nearest * N;
-    const int *tri = dtri + nearest * (ndim + 1);
-    memcpy(vec, x, ndim * sizeof(double));
-    vec[ndim] = 1.0;
-    F77_CALL(dgetrs)("N", &N, &one, lumat, &N, pivot, vec, &N, &info FCONE);
+    const double *lumat = lumats + nearest * nvert * nvert;
+    const int *pivot = pivots + nearest * nvert;
+    const int *tri = dtri + nearest * nvert;
+    memcpy(bary, x, ndim * sizeof(double));
+    bary[ndim] = 1.0;
+    F77_CALL(dgetrs)("N", &nvert, &one, lumat, &nvert, pivot, bary, &nvert, &info FCONE);
     double sum = 0;
-    for (int d = 0; d <= ndim; d++)
-      sum += vec[d] * val[tri[d] - 1];
+    for (int d = 0; d < nvert; d++)
+      sum += bary[d] * val[tri[d] - 1];
     return sum;
   }
   return NA_REAL;
 }
 
-SEXP c_eval_simplexlinear(SEXP s_x, SEXP s_knots, SEXP s_dtri, SEXP s_simplices, SEXP s_val, SEXP s_epol, SEXP s_blend,
-                          SEXP s_threads) {
-  const int *dtri = INTEGER_RO(s_dtri);
-  const int nsimplex = Rf_ncols(s_dtri);
-  const double *lumats = REAL_RO(VECTOR_ELT(s_simplices, 0));
-  const int *pivots = INTEGER_RO(VECTOR_ELT(s_simplices, 1));
-  const double *bboxmat = REAL_RO(VECTOR_ELT(s_simplices, 2));
-  const double *x = REAL_RO(s_x);
-  const int ndim = Rf_nrows(s_knots);
-  const int npoints = Rf_ncols(s_x);
-  if (Rf_nrows(s_x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(s_x));
-  const int nknots = Rf_ncols(s_knots);
-  if (XLENGTH(s_val) != nknots)
-    Rf_error("`val` must have one value per knot (%d), not %lld.", nknots, (long long)XLENGTH(s_val));
-  const double *knots = REAL_RO(s_knots);
-  const double *val = REAL_RO(s_val);
+SEXP c_eval_simplexlinear(SEXP x, SEXP knots, SEXP dtri, SEXP simplices, SEXP val, SEXP epol, SEXP blend,
+                          SEXP threads) {
+  const int *dtrip = INTEGER_RO(dtri);
+  const int nsimplex = Rf_ncols(dtri);
+  const double *lumats = REAL_RO(VECTOR_ELT(simplices, 0));
+  const int *pivots = INTEGER_RO(VECTOR_ELT(simplices, 1));
+  const double *bbox = REAL_RO(VECTOR_ELT(simplices, 2));
+  const double *xp = REAL_RO(x);
+  const int ndim = Rf_nrows(knots);
+  const int npoints = Rf_ncols(x);
+  if (Rf_nrows(x) != ndim)
+    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+  const int nknots = Rf_ncols(knots);
+  if (XLENGTH(val) != nknots)
+    Rf_error("`val` must have one value per knot (%d), not %lld.", nknots, (long long)XLENGTH(val));
+  const double *knotsp = REAL_RO(knots);
+  const double *valp = REAL_RO(val);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  SEXP out = PROTECT(Rf_allocVector(REALSXP, Rf_ncols(s_x)));
-  double *p_out = REAL(out);
-  bool epol = Rf_asLogical(s_epol);
-  blend_type blend = BLEND_LINEAR;
-  if (!Rf_isNull(s_blend))
-    blend = (blend_type)Rf_asInteger(s_blend);
-  const double *bounds = REAL_RO(VECTOR_ELT(s_simplices, 3));
-  const simplex_grid grid = {
+  SEXP out = PROTECT(Rf_allocVector(REALSXP, Rf_ncols(x)));
+  double *outp = REAL(out);
+  bool use_epol = Rf_asLogical(epol);
+  blend_type btype = BLEND_LINEAR;
+  if (!Rf_isNull(blend))
+    btype = (blend_type)Rf_asInteger(blend);
+  const double *bounds = REAL_RO(VECTOR_ELT(simplices, 3));
+  const simplex_grid sg = {
       .lo = bounds,
       .hi = bounds + ndim,
       .inv = bounds + 2 * ndim,
-      .m = Rf_asInteger(VECTOR_ELT(s_simplices, 4)),
-      .offsets = INTEGER_RO(VECTOR_ELT(s_simplices, 5)),
-      .items = INTEGER_RO(VECTOR_ELT(s_simplices, 6)),
+      .m = Rf_asInteger(VECTOR_ELT(simplices, 4)),
+      .offsets = INTEGER_RO(VECTOR_ELT(simplices, 5)),
+      .items = INTEGER_RO(VECTOR_ELT(simplices, 6)),
   };
 
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(guided) if (threads > 1 && npoints > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(guided) if (nthreads > 1 && npoints > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    p_out[i] = eval_simplexlinear(x + i * ndim, knots, dtri, lumats, pivots, bboxmat, epol, val, ndim, nsimplex, nknots,
-                                  blend, &grid);
+    outp[i] = eval_simplexlinear(xp + i * ndim, knotsp, dtrip, lumats, pivots, bbox, use_epol, valp, ndim, nsimplex,
+                                 nknots, btype, &sg);
   }
   UNPROTECT(1);
   return out;
@@ -918,17 +920,17 @@ static bool next_cell(int *cc, const int *c0, const int *c1, const int ndim) {
 
 // Index the simplices by a uniform grid over the knots. Fills in elements 3 to 6 of out: the bounds, the
 // cells per dimension, and the offsets and items of the cell lists.
-static void build_simplex_grid(SEXP out, const double *bboxmat, const int ndim, const int nsimplex) {
+static void build_simplex_grid(SEXP out, const double *bbox, const int ndim, const int nsimplex) {
   // the bounds of the grid, and the number of cells per unit length in each dimension
-  SEXP s_bounds = Rf_allocVector(REALSXP, 3 * ndim);
-  SET_VECTOR_ELT(out, 3, s_bounds);
-  double *lo = REAL(s_bounds), *hi = lo + ndim, *inv = lo + 2 * ndim;
+  SEXP bounds = Rf_allocVector(REALSXP, 3 * ndim);
+  SET_VECTOR_ELT(out, 3, bounds);
+  double *lo = REAL(bounds), *hi = lo + ndim, *inv = lo + 2 * ndim;
   for (int j = 0; j < ndim; j++) {
     lo[j] = INFINITY;
     hi[j] = -INFINITY;
   }
   for (R_xlen_t s = 0; s < nsimplex; s++) {
-    const double *box = bboxmat + s * 2 * ndim;
+    const double *box = bbox + s * 2 * ndim;
     for (int j = 0; j < ndim; j++) {
       if (box[2 * j] < lo[j])
         lo[j] = box[2 * j];
@@ -951,7 +953,7 @@ static void build_simplex_grid(SEXP out, const double *bboxmat, const int ndim, 
       inv[j] = hi[j] > lo[j] ? m / (hi[j] - lo[j]) : 0.0;
     nitems = 0;
     for (R_xlen_t s = 0; s < nsimplex && nitems <= maxitems; s++)
-      nitems += box_cells(bboxmat + s * 2 * ndim, lo, inv, m, ndim, c0, c1);
+      nitems += box_cells(bbox + s * 2 * ndim, lo, inv, m, ndim, c0, c1);
     if (m == 1 || nitems <= maxitems)
       break;
   }
@@ -960,87 +962,87 @@ static void build_simplex_grid(SEXP out, const double *bboxmat, const int ndim, 
     ncells *= m;
   SET_VECTOR_ELT(out, 4, Rf_ScalarInteger(m));
 
-  SEXP s_offsets = Rf_allocVector(INTSXP, ncells + 1);
-  SET_VECTOR_ELT(out, 5, s_offsets);
-  SEXP s_items = Rf_allocVector(INTSXP, nitems);
-  SET_VECTOR_ELT(out, 6, s_items);
-  int *offsets = INTEGER(s_offsets), *items = INTEGER(s_items);
+  SEXP offsets = Rf_allocVector(INTSXP, ncells + 1);
+  SET_VECTOR_ELT(out, 5, offsets);
+  SEXP items = Rf_allocVector(INTSXP, nitems);
+  SET_VECTOR_ELT(out, 6, items);
+  int *offsetsp = INTEGER(offsets), *itemsp = INTEGER(items);
 
   // count the simplices of each cell
-  memset(offsets, 0, (ncells + 1) * sizeof(int));
+  memset(offsetsp, 0, (ncells + 1) * sizeof(int));
   for (R_xlen_t s = 0; s < nsimplex; s++) {
-    box_cells(bboxmat + s * 2 * ndim, lo, inv, m, ndim, c0, c1);
+    box_cells(bbox + s * 2 * ndim, lo, inv, m, ndim, c0, c1);
     memcpy(cc, c0, ndim * sizeof(int));
     do {
-      offsets[cell_index(cc, m, ndim) + 1]++;
+      offsetsp[cell_index(cc, m, ndim) + 1]++;
     } while (next_cell(cc, c0, c1, ndim));
   }
   for (R_xlen_t i = 0; i < ncells; i++)
-    offsets[i + 1] += offsets[i];
+    offsetsp[i + 1] += offsetsp[i];
 
   // fill in the simplices in increasing order, next[i] is the free position in the list of cell i
   int *next = (int *)R_alloc(ncells, sizeof(int));
-  memcpy(next, offsets, ncells * sizeof(int));
+  memcpy(next, offsetsp, ncells * sizeof(int));
   for (R_xlen_t s = 0; s < nsimplex; s++) {
-    box_cells(bboxmat + s * 2 * ndim, lo, inv, m, ndim, c0, c1);
+    box_cells(bbox + s * 2 * ndim, lo, inv, m, ndim, c0, c1);
     memcpy(cc, c0, ndim * sizeof(int));
     do {
-      items[next[cell_index(cc, m, ndim)]++] = (int)s;
+      itemsp[next[cell_index(cc, m, ndim)]++] = (int)s;
     } while (next_cell(cc, c0, c1, ndim));
   }
 }
 
-SEXP c_make_simplexlinear(SEXP s_dtri, SEXP s_knots, SEXP s_threads) {
+SEXP c_make_simplexlinear(SEXP dtri, SEXP knots, SEXP threads) {
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
-  const int *dtri = INTEGER_RO(s_dtri);
-  const double *knots = REAL_RO(s_knots);
-  const int ndim = Rf_nrows(s_knots);
-  const int nsimplex = Rf_ncols(s_dtri);
-  int N = ndim + 1;
+  const int *dtrip = INTEGER_RO(dtri);
+  const double *knotsp = REAL_RO(knots);
+  const int ndim = Rf_nrows(knots);
+  const int nsimplex = Rf_ncols(dtri);
+  int nvert = ndim + 1;
   // The LU factors, pivots and bounding boxes of the simplices, then the grid that indexes them
   SEXP out = PROTECT(Rf_allocVector(VECSXP, 7));
   // Allocate everything before parallel for
-  SET_VECTOR_ELT(out, 0, Rf_allocVector(REALSXP, (R_xlen_t)nsimplex * N * N));
-  SET_VECTOR_ELT(out, 1, Rf_allocVector(INTSXP, (R_xlen_t)nsimplex * N));
+  SET_VECTOR_ELT(out, 0, Rf_allocVector(REALSXP, (R_xlen_t)nsimplex * nvert * nvert));
+  SET_VECTOR_ELT(out, 1, Rf_allocVector(INTSXP, (R_xlen_t)nsimplex * nvert));
   SET_VECTOR_ELT(out, 2, Rf_allocMatrix(REALSXP, 2 * ndim, nsimplex));
   double *lumats = REAL(VECTOR_ELT(out, 0));
   int *pivots = INTEGER(VECTOR_ELT(out, 1));
-  double *bboxmat = REAL(VECTOR_ELT(out, 2));
+  double *bbox = REAL(VECTOR_ELT(out, 2));
 
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (threads > 1 && nsimplex > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1 && nsimplex > 1)
 #endif
   for (R_xlen_t simplex = 0; simplex < nsimplex; simplex++) {
-    const int *tri = dtri + simplex * (ndim + 1);
-    int *pivot = pivots + simplex * N;
-    for (int j = 0; j < N; j++)
+    const int *tri = dtrip + simplex * nvert;
+    int *pivot = pivots + simplex * nvert;
+    for (int j = 0; j < nvert; j++)
       pivot[j] = j + 1;
-    double *lumat = lumats + simplex * N * N;
+    double *lumat = lumats + simplex * nvert * nvert;
     int info;
-    double *m = bboxmat + simplex * 2 * ndim;
+    double *box = bbox + simplex * 2 * ndim;
     for (int j = 0; j < ndim; j++) {
-      m[2 * j] = INFINITY;
-      m[2 * j + 1] = -INFINITY;
+      box[2 * j] = INFINITY;
+      box[2 * j + 1] = -INFINITY;
     }
     // Copy all vertices into mat, with a final row of ones to LU-factorize
     // Preparation for transforming into barycentric coordinates
-    for (int v = 0; v <= ndim; v++) {
-      const double *knot = knots + (tri[v] - 1) * ndim;
+    for (int v = 0; v < nvert; v++) {
+      const double *knot = knotsp + (tri[v] - 1) * ndim;
       for (int j = 0; j < ndim; j++) {
-        lumat[v * (ndim + 1) + j] = knot[j];
-        if (knot[j] < m[2 * j])
-          m[2 * j] = knot[j];
-        if (knot[j] > m[2 * j + 1])
-          m[2 * j + 1] = knot[j];
+        lumat[v * nvert + j] = knot[j];
+        if (knot[j] < box[2 * j])
+          box[2 * j] = knot[j];
+        if (knot[j] > box[2 * j + 1])
+          box[2 * j + 1] = knot[j];
       }
-      lumat[v * (ndim + 1) + ndim] = 1.0;
+      lumat[v * nvert + ndim] = 1.0;
     }
-    F77_CALL(dgetrf)(&N, &N, lumat, &N, pivot, &info);
+    F77_CALL(dgetrf)(&nvert, &nvert, lumat, &nvert, pivot, &info);
   }
 
-  build_simplex_grid(out, bboxmat, ndim, nsimplex);
+  build_simplex_grid(out, bbox, ndim, nsimplex);
 
   UNPROTECT(1);
   return out;
@@ -1055,59 +1057,59 @@ SEXP c_has_fftw(void) {
 }
 
 // inplace to save memory, do repeated multiplication instead of pow(). It's faster.
-SEXP c_rbf_kernel(SEXP s_x, SEXP s_k, SEXP s_threads) {
-  double k = Rf_asReal(s_k);
-  double *x = REAL(s_x);
-  const R_xlen_t n = XLENGTH(s_x);
+SEXP c_rbf_kernel(SEXP x, SEXP k, SEXP threads) {
+  double kd = Rf_asReal(k);
+  double *xp = REAL(x);
+  const R_xlen_t n = XLENGTH(x);
 #ifdef _OPENMP
-  int threads = Rf_asInteger(s_threads);
+  int nthreads = Rf_asInteger(threads);
 #endif
   double *y;
   SEXP out;
-  if (MAYBE_REFERENCED(s_x)) {
+  if (MAYBE_REFERENCED(x)) {
     out = PROTECT(Rf_allocVector(REALSXP, n));
-    Rf_setAttrib(out, R_DimSymbol, Rf_getAttrib(s_x, R_DimSymbol));
+    Rf_setAttrib(out, R_DimSymbol, Rf_getAttrib(x, R_DimSymbol));
     y = REAL(out);
   } else {
-    out = s_x;
-    y = x;
+    out = x;
+    y = xp;
   }
 
-  if (k < 0) {
+  if (kd < 0) {
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
     for (R_xlen_t i = 0; i < n; i++)
-      y[i] = exp(k * x[i]);
+      y[i] = exp(kd * xp[i]);
   } else {
-    int ki = Rf_asInteger(s_k);
+    int ki = Rf_asInteger(k);
     if (ki % 2 == 1) {
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
       for (R_xlen_t i = 0; i < n; i++) {
         // it's the sqrt(x) to ki'th power
-        if (x[i] <= 0.0) {
+        if (xp[i] <= 0.0) {
           y[i] = 0.0;
           continue;
         }
-        y[i] = R_pow_di(sqrt(x[i]), ki);
+        y[i] = R_pow_di(sqrt(xp[i]), ki);
       }
     } else {
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads) schedule(static) if (threads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
       for (R_xlen_t i = 0; i < n; i++) {
         // it's sqrt(x) to ki'th power, multiplied by 0.5 log(x)
-        if (x[i] <= 0.0) {
+        if (xp[i] <= 0.0) {
           y[i] = 0.0;
           continue;
         }
-        y[i] = 0.5 * log(x[i]) * R_pow_di(sqrt(x[i]), ki);
+        y[i] = 0.5 * log(xp[i]) * R_pow_di(sqrt(xp[i]), ki);
       }
     }
   }
-  if (y != x)
+  if (y != xp)
     UNPROTECT(1);
   return out;
 }

@@ -49,12 +49,12 @@ typedef enum {
   BLEND_MEAN = 5
 } blend_type;
 
-// Index i of the grid interval [xt[i], xt[i + 1]) that holds x, clamped to 0 .. n - 2.
-static inline int find_interval(const double *xt, const int n, const double x) {
+// Index i of the grid interval [axis[i], axis[i + 1]) that holds x, clamped to 0 .. n - 2.
+static inline int find_interval(const double *axis, const int n, const double x) {
   int lo = 0, hi = n - 1;
   while (hi - lo > 1) {
     const int mid = (lo + hi) / 2;
-    if (x >= xt[mid])
+    if (x >= axis[mid])
       lo = mid;
     else
       hi = mid;
