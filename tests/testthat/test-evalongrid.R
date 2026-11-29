@@ -11,6 +11,12 @@ test_that("evalongrid() evaluates on a supplied grid", {
   expect_equal(evalongrid(sum, grid = grid), outer(grid[[1]], grid[[2]], `+`), ignore_attr = TRUE)
 })
 
+test_that("evalongrid() stores vector results in grid order across singleton axes", {
+  grid <- list(c(2, 1), 7, c(-1, 3, 5), c(10, 20))
+  expected <- array(grid_points(grid), dim = c(length(grid), lengths(grid)))
+  expect_equal(evalongrid(identity, grid = grid), expected)
+})
+
 test_that("evalongrid() accepts functions returning integer or logical values", {
   expect_equal(evalongrid(\(x) 1L, 4), array(1, 4))
   expect_equal(evalongrid(\(x) x > 0, 3), array(c(1, 0, 0), 3))
@@ -58,6 +64,16 @@ test_that("evalongrid() calls the function once at each grid point", {
   }
   expect_equal(evalongrid(f, grid = list(1:3, 1:2)), matrix(1:6, 3L))
   expect_equal(calls, 6)
+})
+
+test_that("evalongrid() visits every point when the callback returns no values", {
+  calls <- 0L
+  f <- function(x) {
+    calls <<- calls + 1L
+    numeric()
+  }
+  expect_equal(evalongrid(f, grid = list(1:3, 1:2)), array(numeric(), c(0L, 3L, 2L)))
+  expect_identical(calls, 6L)
 })
 
 test_that("evalongrid() does not overwrite an argument that the function kept", {

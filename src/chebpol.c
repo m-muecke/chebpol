@@ -1,4 +1,5 @@
 #include "chebpol.h"
+#include <R_ext/Utils.h>
 #ifdef HAVE_FFTW
 #include <fftw3.h>
 #endif
@@ -469,69 +470,15 @@ SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP center, SEXP 
   return out;
 }
 
-// an R-free evalongrid. Recursive
-static void eval_on_grid(void (*fun)(double *point, double *y, int nval, void *ud), double *point, const double **grid,
-                         const int *dims, const int ndim, const int nval, double *out, void *userdata) {
-  int last = ndim - 1;
-  R_xlen_t stride = nval;
-
-  if (ndim == 0) {
-    fun(point, &out[0], nval, userdata);
-    return;
-  }
-
-  for (int i = 0; i < last; i++)
-    stride *= dims[i];
-  for (int i = 0; i < dims[last]; i++) {
-    point[last] = grid[last][i];
-    eval_on_grid(fun, point, grid, dims, last, nval, &out[i * stride], userdata);
-  }
-}
-
-// The call to the R function, and its value at the first grid point until the traversal has used it
-typedef struct {
-  SEXP call;
-  SEXP first;
-} grid_call;
-
-static void call_fun(double *point, double *y, const int nval, void *userdata) {
-  grid_call *gcall = (grid_call *)userdata;
-  // The first grid point was evaluated to find the length of the value, don't call the function there again
-  if (gcall->first != NULL) {
-    memcpy(y, REAL_RO(gcall->first), nval * sizeof(double));
-    gcall->first = NULL;
-    return;
-  }
-  SEXP call = gcall->call;
-  // Reuse the argument vector of the previous call, unless the function kept a reference to it.
-  // The call holds one reference itself, so the vector is shared only if something else does too.
-  SEXP arg = CADR(call);
-  const R_xlen_t ndim = XLENGTH(arg);
-  if (MAYBE_SHARED(arg)) {
-    arg = Rf_allocVector(REALSXP, ndim);
-    SETCADR(call, arg);
-  }
-  if (ndim > 0)
-    memcpy(REAL(arg), point, ndim * sizeof(double));
-  PROTECT_INDEX ipx;
-  SEXP val = Rf_eval(call, R_BaseEnv);
-  PROTECT_WITH_INDEX(val, &ipx);
-  if (!Rf_isNumeric(val))
-    Rf_error("`fun` must return a numeric value.");
-  if (LENGTH(val) != nval)
-    Rf_error("`fun` must return a value of length %d at every grid point, not %d.", nval, LENGTH(val));
-  REPROTECT(val = Rf_coerceVector(val, REALSXP), ipx);
-  memcpy(y, REAL_RO(val), nval * sizeof(double));
-  UNPROTECT(1);
-}
-
 SEXP c_eval_on_grid(SEXP fun, SEXP grid) {
   if (!Rf_isFunction(fun))
     Rf_error("`fun` must be a function.");
   const int ndim = LENGTH(grid);
   if (ndim == 0)
     Rf_error("`grid` must have at least one dimension.");
-  const double *gridp[ndim];
+  const double **gridp = (const double **)R_alloc(ndim, sizeof(double *));
+  int *index = (int *)R_alloc(ndim, sizeof(int));
+  double *point = (double *)R_alloc(ndim, sizeof(double));
   R_xlen_t ngrid = 1;
   SEXP dim = PROTECT(Rf_allocVector(INTSXP, ndim));
   int *dims = INTEGER(dim);
@@ -543,29 +490,60 @@ SEXP c_eval_on_grid(SEXP fun, SEXP grid) {
     if (ngrid > R_XLEN_T_MAX / dims[i])
       Rf_error("`grid` has too many points.");
     ngrid *= dims[i];
+    index[i] = 0;
+    point[i] = gridp[i][0];
   }
 
-  // Create a call to fun
   SEXP call = PROTECT(Rf_lang2(fun, R_NilValue));
-  // and an argument list to it
-  SEXP arg = PROTECT(Rf_allocVector(REALSXP, ndim));
-  SETCADR(call, arg);
+  SETCADR(call, Rf_allocVector(REALSXP, ndim));
+  SEXP out = R_NilValue;
+  PROTECT_INDEX out_index;
+  PROTECT_WITH_INDEX(out, &out_index);
+  double *outp = NULL;
+  int nval = 0;
+  for (R_xlen_t i = 0; i < ngrid; i++) {
+    if (i % 1024 == 0)
+      R_CheckUserInterrupt();
 
-  // find the dimension of the result from the value at the first grid point
-  for (int i = 0; i < ndim; i++)
-    REAL(arg)[i] = gridp[i][0];
-  SEXP val = PROTECT(Rf_eval(call, R_BaseEnv));
-  if (!Rf_isNumeric(val))
-    Rf_error("`fun` must return a numeric value.");
-  const int nval = LENGTH(val);
-  grid_call gcall = {call, PROTECT(Rf_coerceVector(val, REALSXP))};
-  if (nval > 0 && ngrid > R_XLEN_T_MAX / nval)
-    Rf_error("`fun` returns too many values on `grid` to store them.");
+    // The call holds one reference to its argument. Replace it if the callback kept another.
+    SEXP arg = CADR(call);
+    if (MAYBE_SHARED(arg)) {
+      arg = Rf_allocVector(REALSXP, ndim);
+      SETCADR(call, arg);
+    }
+    memcpy(REAL(arg), point, ndim * sizeof(double));
 
-  // Now, fill in the grid points one by one in a buffer, call_fun copies it into the call
-  SEXP out = PROTECT(Rf_allocVector(REALSXP, ngrid * nval));
-  double *point = (double *)R_alloc(ndim, sizeof(double));
-  eval_on_grid(call_fun, point, gridp, dims, ndim, nval, REAL(out), (void *)&gcall);
+    SEXP val = R_NilValue;
+    PROTECT_INDEX val_index;
+    PROTECT_WITH_INDEX(val = Rf_eval(call, R_BaseEnv), &val_index);
+    if (!Rf_isNumeric(val))
+      Rf_error("`fun` must return a numeric value.");
+    const int len = LENGTH(val);
+    if (i == 0) {
+      nval = len;
+      if (nval > 0 && ngrid > R_XLEN_T_MAX / nval)
+        Rf_error("`fun` returns too many values on `grid` to store them.");
+      REPROTECT(out = Rf_allocVector(REALSXP, ngrid * nval), out_index);
+      outp = REAL(out);
+    } else if (len != nval) {
+      Rf_error("`fun` must return a value of length %d at every grid point, not %d.", nval, len);
+    }
+    if (nval > 0) {
+      REPROTECT(val = Rf_coerceVector(val, REALSXP), val_index);
+      memcpy(outp + i * nval, REAL_RO(val), nval * sizeof(double));
+    }
+    UNPROTECT(1);
+
+    // Advance the first axis fastest, carrying into the next axis when one wraps.
+    for (int axis = 0; axis < ndim; axis++) {
+      const bool wrap = ++index[axis] == dims[axis];
+      if (wrap)
+        index[axis] = 0;
+      point[axis] = gridp[axis][index[axis]];
+      if (!wrap)
+        break;
+    }
+  }
 
   // Set the dim-attribute
   if (nval == 1) {
@@ -578,7 +556,7 @@ SEXP c_eval_on_grid(SEXP fun, SEXP grid) {
     Rf_setAttrib(out, R_DimSymbol, new_dim);
     UNPROTECT(1);
   }
-  UNPROTECT(6);
+  UNPROTECT(3);
   return out;
 }
 
