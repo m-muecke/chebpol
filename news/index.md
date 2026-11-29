@@ -322,11 +322,9 @@
   memory. Fitting that many knots still needs enough memory for the
   matrix, about 17 GB at 46,341 knots.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
-  `method = "polyharmonic"` now fits knots on a line or plane, such as a
-  single knot or knots sharing a coordinate, and knots with a large
-  offset or with coordinates on very different scales. Previously these
-  returned `NaN` or fell back to an inaccurate least squares fit with a
-  warning.
+  `method = "polyharmonic"` now fits knots on a line or plane and is
+  more accurate when coordinates have large offsets or very different
+  scales.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "polyharmonic"` now fits a spline with a single knot.
   Previously it failed with “invalid ‘nrow’ value”.
