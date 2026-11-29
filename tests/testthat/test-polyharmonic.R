@@ -6,10 +6,23 @@ test_that("polyharmonic splines reproduce values at the knots", {
   expect_equal(phs(knots), apply(knots, 2, f))
 })
 
-test_that("c_sq_dists gives the squared distances between the columns of two matrices", {
-  x1 <- cbind(c(0, 0), c(1, 0))
-  x2 <- cbind(c(0, 0), c(3, 0), c(0, 5))
-  expect_equal(.Call(c_sq_dists, x1, x2, 1L), rbind(c(0, 9, 25), c(1, 4, 26)))
+test_that("polyharmonic fitting and evaluation use the same kernel at known distances", {
+  knots <- rbind(c(0, 3, 0, 0), c(0, 4, 4, 0)) / 4
+  distances <- rbind(c(0, 5, 4, 0), c(5, 0, 3, 5), c(4, 3, 0, 4), c(0, 5, 4, 0)) / 4
+  weights <- c(1, -2, 3, 4)
+  ks <- c(-0.75, -1e20, 2, 3)
+  kernels <- list(
+    exp(ks[1L] * distances^2),
+    exp(ks[2L] * distances^2),
+    distances^2 * log(replace(distances, distances == 0, 1)),
+    distances^3
+  )
+  for (i in seq_along(ks)) {
+    k <- ks[[i]]
+    expect_equal(.Call(c_polyharmonic_kernel_matrix, knots, k, 2L), kernels[[i]])
+    predicted <- .Call(c_eval_polyharmonic, knots, knots, weights, numeric(3), numeric(2), k, 2L)
+    expect_equal(predicted, drop(kernels[[i]] %*% weights))
+  }
 })
 
 test_that("polyharmonic splines approximate a smooth function", {
@@ -82,6 +95,7 @@ test_that("ipol() errors on an invalid polyharmonic k", {
     ipol(f, knots = knots, k = NA, method = "polyharmonic")
     ipol(f, knots = knots, k = -Inf, method = "polyharmonic")
     ipol(f, knots = knots, k = c(2, 3), method = "polyharmonic")
+    ipol(f, knots = knots, k = 1e10, method = "polyharmonic")
     ipol(f, knots = knots, k = 2.5, method = "polyharmonic")
   })
 })

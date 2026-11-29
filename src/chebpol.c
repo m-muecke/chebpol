@@ -393,39 +393,57 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
   return out;
 }
 
+static inline double squared_distance(const double *x, const double *y, const int ndim) {
+  double sqdist = 0.0;
+  for (int i = 0; i < ndim; i++) {
+    const double delta = x[i] - y[i];
+    sqdist += delta * delta;
+  }
+  return sqdist;
+}
+
+static inline double polyharmonic_kernel(const double sqdist, const double k) {
+  if (k < 0)
+    return exp(k * sqdist);
+  if (sqdist == 0)
+    return 0.0;
+  const int ki = (int)k;
+  const double power = R_pow_di(sqrt(sqdist), ki);
+  return ki % 2 == 1 ? power : 0.5 * log(sqdist) * power;
+}
+
+SEXP c_polyharmonic_kernel_matrix(SEXP knots, SEXP k, SEXP threads) {
+  const int ndim = Rf_nrows(knots), nknots = Rf_ncols(knots);
+  const double *knotsp = REAL_RO(knots);
+  const double kd = Rf_asReal(k);
+  SEXP out = PROTECT(Rf_allocMatrix(REALSXP, nknots, nknots));
+  double *outp = REAL(out);
+#ifdef _OPENMP
+  int nthreads = Rf_asInteger(threads);
+#pragma omp parallel for num_threads(nthreads) schedule(guided) if (nknots > 1 && nthreads > 1)
+#endif
+  for (R_xlen_t j = 0; j < nknots; j++) {
+    const double *knot = knotsp + j * ndim;
+    double *col = outp + j * nknots;
+    // Each knot pair contributes the same value to both halves of the matrix.
+    for (R_xlen_t i = 0; i < j; i++) {
+      const double sqdist = squared_distance(knotsp + i * ndim, knot, ndim);
+      const double value = polyharmonic_kernel(sqdist, kd);
+      col[i] = value;
+      outp[i * nknots + j] = value;
+    }
+    col[j] = polyharmonic_kernel(0.0, kd);
+  }
+  UNPROTECT(1);
+  return out;
+}
+
 static double eval_polyharmonic(const double *x, const double *knots, const double *w, const double *lw,
                                 const double *center, const int ndim, const int nknots, const double k) {
-  // Find squared distance to each knot
-  int ki = (int)k;
   double sum = 0.0;
-  if (k < 0) {
-    for (R_xlen_t i = 0; i < nknots; i++) {
-      const double *kn = &knots[i * ndim];
-      double sqdist = 0.0;
-      for (int j = 0; j < ndim; j++)
-        sqdist += (x[j] - kn[j]) * (x[j] - kn[j]);
-      sum += w[i] * exp(k * sqdist);
-    }
-  } else if (ki % 2 == 1) {
-    for (R_xlen_t i = 0; i < nknots; i++) {
-      const double *kn = &knots[i * ndim];
-      double sqdist = 0.0;
-      for (int j = 0; j < ndim; j++)
-        sqdist += (x[j] - kn[j]) * (x[j] - kn[j]);
-      if (sqdist == 0)
-        continue;
-      sum += w[i] * R_pow_di(sqrt(sqdist), ki);
-    }
-  } else {
-    for (R_xlen_t i = 0; i < nknots; i++) {
-      const double *kn = &knots[i * ndim];
-      double sqdist = 0.0;
-      for (int j = 0; j < ndim; j++)
-        sqdist += (x[j] - kn[j]) * (x[j] - kn[j]);
-      if (sqdist == 0)
-        continue;
-      sum += w[i] * log(sqrt(sqdist)) * R_pow_di(sqrt(sqdist), ki);
-    }
+  for (R_xlen_t i = 0; i < nknots; i++) {
+    const double sqdist = squared_distance(x, knots + i * ndim, ndim);
+    sum += w[i] * polyharmonic_kernel(sqdist, k);
   }
   sum += lw[0];
   for (int i = 0; i < ndim; i++)
@@ -438,26 +456,25 @@ SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP center, SEXP 
   const double *wp = REAL_RO(w);
   const double *lwp = REAL_RO(lw);
   const double *centerp = REAL_RO(center);
-  double kd = Rf_asReal(k);
+  const double kd = Rf_asReal(k);
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
 #endif
-  const int ndim = Rf_nrows(knots);
+  const int ndim = Rf_nrows(knots), nknots = Rf_ncols(knots);
   if (XLENGTH(lw) != (R_xlen_t)ndim + 1 || XLENGTH(center) != ndim)
-    Rf_error("The affine term needs one intercept, %d slopes, and %d center coordinates.", ndim, ndim);
-  if (LENGTH(w) != Rf_ncols(knots))
-    Rf_error("The weights must have length %d, one per knot, not %d.", Rf_ncols(knots), LENGTH(w));
+    Rf_error("The linear term needs one intercept, %d slopes, and %d center coordinates.", ndim, ndim);
+  if (LENGTH(w) != nknots)
+    Rf_error("The weights must have length %d, one per knot, not %d.", nknots, LENGTH(w));
   if (Rf_isMatrix(x)) {
-    if (Rf_nrows(x) != Rf_nrows(knots))
-      Rf_error("`x` must have %d rows, one per dimension, not %d.", Rf_nrows(knots), Rf_nrows(x));
+    if (Rf_nrows(x) != ndim)
+      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
   } else {
-    if (Rf_length(x) != Rf_nrows(knots))
-      Rf_error("`x` must have length %d, one per dimension, not %d.", Rf_nrows(knots), Rf_length(x));
+    if (LENGTH(x) != ndim)
+      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
   }
   const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
-  const int nknots = Rf_ncols(knots);
 
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
@@ -647,38 +664,6 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
   return out;
 }
 
-SEXP c_sq_dists(SEXP x1, SEXP x2, SEXP threads) {
-  // The squared distance from each column of x1 to each column of x2, with one row per column of x1
-  const int r1 = Rf_nrows(x1), c1 = Rf_ncols(x1), r2 = Rf_nrows(x2), c2 = Rf_ncols(x2);
-  const R_xlen_t n = (R_xlen_t)c1 * c2;
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
-  SEXP out = PROTECT(Rf_allocVector(REALSXP, n));
-  double *outp = REAL(out);
-  const double *x1p = REAL_RO(x1), *x2p = REAL_RO(x2);
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1 && c2 > 1)
-#endif
-  for (R_xlen_t j = 0; j < c2; j++) {
-    const double *p2 = x2p + j * r2;
-    for (R_xlen_t i = 0; i < c1; i++) {
-      const double *p1 = x1p + i * r1;
-      double csum = 0.0;
-      for (int k = 0; k < r1; k++) {
-        csum += (p1[k] - p2[k]) * (p1[k] - p2[k]);
-      }
-      outp[i + j * c1] = csum;
-    }
-  }
-  SEXP dim = PROTECT(Rf_allocVector(INTSXP, 2));
-  INTEGER(dim)[0] = c1;
-  INTEGER(dim)[1] = c2;
-  Rf_setAttrib(out, R_DimSymbol, dim);
-  UNPROTECT(2);
-  return out;
-}
-
 // A uniform grid over the knots. Cell i lists the simplices items[offsets[i]] .. items[offsets[i + 1] - 1]
 // whose bounding box overlaps it.
 typedef struct {
@@ -774,9 +759,7 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
     double mindist = INFINITY;
     int nearknot = 0;
     for (int k = 0; k < nknots; k++) {
-      double dist = 0.0;
-      for (int i = 0; i < ndim; i++)
-        dist += (x[i] - knots[(R_xlen_t)k * ndim + i]) * (x[i] - knots[(R_xlen_t)k * ndim + i]);
+      const double dist = squared_distance(x, knots + (R_xlen_t)k * ndim, ndim);
       if (dist < mindist) {
         mindist = dist;
         nearknot = k;
@@ -1035,62 +1018,4 @@ SEXP c_has_openmp(void) {
 #else
   return Rf_ScalarLogical(FALSE);
 #endif
-}
-
-// inplace to save memory, do repeated multiplication instead of pow(). It's faster.
-SEXP c_rbf_kernel(SEXP x, SEXP k, SEXP threads) {
-  double kd = Rf_asReal(k);
-  double *xp = REAL(x);
-  const R_xlen_t n = XLENGTH(x);
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
-  double *y;
-  SEXP out;
-  if (MAYBE_REFERENCED(x)) {
-    out = PROTECT(Rf_allocVector(REALSXP, n));
-    Rf_setAttrib(out, R_DimSymbol, Rf_getAttrib(x, R_DimSymbol));
-    y = REAL(out);
-  } else {
-    out = x;
-    y = xp;
-  }
-
-  if (kd < 0) {
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
-#endif
-    for (R_xlen_t i = 0; i < n; i++)
-      y[i] = exp(kd * xp[i]);
-  } else {
-    int ki = Rf_asInteger(k);
-    if (ki % 2 == 1) {
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
-#endif
-      for (R_xlen_t i = 0; i < n; i++) {
-        // it's the sqrt(x) to ki'th power
-        if (xp[i] <= 0.0) {
-          y[i] = 0.0;
-          continue;
-        }
-        y[i] = R_pow_di(sqrt(xp[i]), ki);
-      }
-    } else {
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
-#endif
-      for (R_xlen_t i = 0; i < n; i++) {
-        // it's sqrt(x) to ki'th power, multiplied by 0.5 log(x)
-        if (xp[i] <= 0.0) {
-          y[i] = 0.0;
-          continue;
-        }
-        y[i] = 0.5 * log(xp[i]) * R_pow_di(sqrt(xp[i]), ki);
-      }
-    }
-  }
-  if (y != xp)
-    UNPROTECT(1);
-  return out;
 }

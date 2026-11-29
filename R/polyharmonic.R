@@ -19,7 +19,7 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
   }
   domain <- knots_domain(knots)
   spans <- vapply(domain, diff, numeric(1L), USE.NAMES = FALSE)
-  if (!is_number(k) || k == 0) {
+  if (!is_number(k) || k == 0 || k > .Machine$integer.max) {
     stop("`k` must be a positive whole number or a negative number.")
   }
   if (k > 0) {
@@ -65,8 +65,7 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
   }
 
   threads <- getOption("chebpol.threads")
-  # The distance matrix is unreferenced, so c_rbf_kernel transforms it in place
-  A <- .Call(c_rbf_kernel, .Call(c_sq_dists, knots, knots, threads), k, threads)
+  A <- .Call(c_polyharmonic_kernel_matrix, knots, k, threads)
   # fit the linear term in the directions the centered knots span, so that knots on a line or plane and large
   # offsets give a regular, well-conditioned system
   center <- rowMeans(knots)
@@ -78,7 +77,7 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
   flat <- pmax(1e-10 * pmin(s$d[1L], size), max(dim(knots)) * .Machine$double.eps * size)
   spread <- s$d > flat
   U <- s$u[, spread, drop = FALSE]
-  # orthonormal rows on the scale of the distance matrix keep the system well scaled whatever the spread
+  # orthonormal rows on the scale of the kernel matrix keep the system well scaled whatever the spread
   balance <- norm(A, "F")
   if (balance == 0) {
     balance <- 1
@@ -90,7 +89,7 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
   mat[seq_len(n_knots), seq_len(n_knots)] <- A
   mat[n_knots + seq_len(n_lin), seq_len(n_knots)] <- B
   mat[seq_len(n_knots), n_knots + seq_len(n_lin)] <- t(B)
-  # free the distance matrix before solve() makes its own copy of mat
+  # free the kernel matrix before solve() makes its own copy of mat
   rm(A, B)
   rhs <- c(val, rep(0, n_lin))
   sol <- tryCatch(solve(mat, rhs), error = \(e) NULL)
