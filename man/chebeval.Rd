@@ -15,7 +15,8 @@ A vector without a \code{dim} attribute is treated as one-dimensional.}
 \item{intervals}{A list of minimum and maximum values. One for each dimension of the hypercube.}
 
 \item{threads}{An integer. In case \code{x} is a matrix of column vectors, use this number of threads
-in parallel to evaluate.}
+in parallel to evaluate. It has no effect unless chebpol was built with OpenMP, see
+\code{\link[=has_openmp]{has_openmp()}}.}
 }
 \value{
 A numeric. The interpolated value.

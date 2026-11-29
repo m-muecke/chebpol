@@ -3,18 +3,21 @@
 \name{has_fftw}
 \alias{has_fftw}
 \alias{has_gsl}
+\alias{has_openmp}
 \title{Check which optional libraries chebpol was built with}
 \usage{
 has_fftw()
 
 has_gsl()
+
+has_openmp()
 }
 \value{
-\code{TRUE} if chebpol was built with the library, otherwise \code{FALSE}.
+\code{TRUE} if chebpol was built with the library or with OpenMP, otherwise \code{FALSE}.
 }
 \description{
-chebpol can be compiled with or without two optional C libraries, each of which enables part of
-the package:
+chebpol can be compiled with or without two optional C libraries and OpenMP, each of which enables
+part of the package:
 }
 \details{
 \itemize{
@@ -24,14 +27,18 @@ polynomials: a 100x100x100 approximation is possible, but not a one-dimensional 
 \item GSL solves for the degree of the stalker splines on a non-uniform grid. Without it, \code{ipol()}
 with \code{method = "stalker"} uses degree 2 there and warns, and \code{method = "oldstalker"} with
 \code{k = NA} stops with an error.
+\item OpenMP evaluates several points in parallel. Without it, chebpol runs on one thread, whatever
+the \code{threads} argument or the \code{chebpol.threads} option say.
 }
 
 When chebpol is installed from source on Linux or macOS, FFTW and GSL are used if pkg-config
 finds them. To build without one, set the environment variable \code{CHEBPOL_DISABLE_FFTW} or
 \code{CHEBPOL_DISABLE_GSL} to a non-empty value before installing, or pass \code{--disable-fftw} or
-\code{--disable-gsl} in \code{configure.args}.
+\code{--disable-gsl} in \code{configure.args}. OpenMP is used if R compiles packages with it, which the CRAN
+build of R for macOS does not do by default.
 }
 \examples{
 has_fftw()
 has_gsl()
+has_openmp()
 }

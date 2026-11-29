@@ -14,7 +14,8 @@
 #' @param x The argument of the function. A function of more than one variable takes a vector. `x`
 #'   can also be a matrix of column vectors.
 #' @param threads The number of threads to use for evaluation. All interpolants created by chebpol
-#'   are parallelized. If given a matrix argument `x`, the vectors can be evaluated in parallel.
+#'   are parallelized. If given a matrix argument `x`, the vectors can be evaluated in parallel. It
+#'   has no effect unless chebpol was built with OpenMP, see [has_openmp()].
 #' @param ... Extra arguments, which only some methods take:
 #'   * `blend`: for `"stalker"`, `"hstalker"`, `"oldstalker"`, `"multilinear"` and
 #'     `"simplexlinear"`. The blending function described in `vignette("stalker")`, one of

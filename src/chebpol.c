@@ -1055,6 +1055,14 @@ SEXP c_has_fftw(void) {
 #endif
 }
 
+SEXP c_has_openmp(void) {
+#ifdef _OPENMP
+  return Rf_ScalarLogical(TRUE);
+#else
+  return Rf_ScalarLogical(FALSE);
+#endif
+}
+
 // inplace to save memory, do repeated multiplication instead of pow(). It's faster.
 SEXP c_rbf_kernel(SEXP x, SEXP k, SEXP threads) {
   double kd = Rf_asReal(k);

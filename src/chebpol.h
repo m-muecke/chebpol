@@ -39,6 +39,7 @@ SEXP c_make_stalker(SEXP, SEXP);
 SEXP c_eval_stalker(SEXP, SEXP, SEXP, SEXP);
 SEXP c_make_simplexlinear(SEXP, SEXP, SEXP);
 SEXP c_has_gsl(void);
+SEXP c_has_openmp(void);
 
 typedef enum {
   BLEND_LINEAR = 0,

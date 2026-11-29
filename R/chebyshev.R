@@ -89,7 +89,8 @@ chebcoef <- function(val, dct = FALSE) {
 #'   A vector without a `dim` attribute is treated as one-dimensional.
 #' @param intervals A list of minimum and maximum values. One for each dimension of the hypercube.
 #' @param threads An integer. In case `x` is a matrix of column vectors, use this number of threads
-#'   in parallel to evaluate.
+#'   in parallel to evaluate. It has no effect unless chebpol was built with OpenMP, see
+#'   [has_openmp()].
 #' @return A numeric. The interpolated value.
 #' @family Chebyshev tools
 #' @export

@@ -8,7 +8,8 @@
 can also be a matrix of column vectors.}
 
 \item{threads}{The number of threads to use for evaluation. All interpolants created by chebpol
-are parallelized. If given a matrix argument \code{x}, the vectors can be evaluated in parallel.}
+are parallelized. If given a matrix argument \code{x}, the vectors can be evaluated in parallel. It
+has no effect unless chebpol was built with OpenMP, see \code{\link[=has_openmp]{has_openmp()}}.}
 
 \item{...}{Extra arguments, which only some methods take:
 \itemize{
