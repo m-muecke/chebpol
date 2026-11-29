@@ -16,7 +16,7 @@ test_that("every method returns a chebpol_interpolant that records its method", 
   for (ip in ips) {
     expect_s3_class(ip, "chebpol_interpolant")
   }
-  expect_equal(vapply(ips, \(ip) attr(ip, "method"), ""), names(ips), ignore_attr = TRUE)
+  expect_equal(vapply(ips, \(ip) attr(ip, "method"), character(1L)), names(ips), ignore_attr = TRUE)
 })
 
 test_that("an interpolant created with a blend keeps its class and attributes", {
