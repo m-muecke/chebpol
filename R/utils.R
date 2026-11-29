@@ -14,8 +14,11 @@ knots_domain <- function(knots) {
   domain
 }
 
-# `sys.call(-1L)` would name a helper when `as_points()` is forced lazily inside it
 as_points <- function(x, n_dim, call = sys.call(sys.parent())) {
+  if (!is.numeric(x) && !is.logical(x)) {
+    msg <- sprintf("`x` must be a numeric vector or matrix, not a %s.", class(x)[1L])
+    stop(errorCondition(msg, call = call))
+  }
   if (is.integer(x) || is.logical(x)) {
     storage.mode(x) <- "double"
   }

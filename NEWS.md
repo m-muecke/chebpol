@@ -89,6 +89,7 @@
 * `ipol()` interpolants created with `method = "simplexlinear"` now stop with an error when `epol` is not `TRUE` or `FALSE`. Previously `epol = NA` extrapolated as if it were `TRUE`.
 * `ipol()` interpolants created with `method = "stalker"`, `"hstalker"` or `"simplexlinear"` now stop with an error when given a matrix with the wrong number of rows. Previously they returned values silently, and could read past the end of the input.
 * `ipol()` interpolants created with `method = "oldstalker"` now report both ranks when given input of the wrong dimension.
+* `ipol()` interpolants now stop with a clear error when the input is not numeric.
 
 ## Documentation
 

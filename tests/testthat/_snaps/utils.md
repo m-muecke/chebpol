@@ -29,3 +29,26 @@
       Error in `uni()`:
       ! `x` must have 3 rows, one per dimension, not 2.
 
+# interpolants error when the input is not numeric
+
+    Code
+      ml(c("0.1", "0.2"))
+    Condition
+      Error in `ml()`:
+      ! `x` must be a numeric vector or matrix, not a character.
+    Code
+      ml(data.frame(x = 0.1, y = 0.2))
+    Condition
+      Error in `ml()`:
+      ! `x` must be a numeric vector or matrix, not a data.frame.
+    Code
+      ml(list(0.1, 0.2))
+    Condition
+      Error in `ml()`:
+      ! `x` must be a numeric vector or matrix, not a list.
+    Code
+      ml(factor(c(0, 1)))
+    Condition
+      Error in `ml()`:
+      ! `x` must be a numeric vector or matrix, not a factor.
+

@@ -24,6 +24,17 @@ test_that("interpolants error when the input length does not fit the number of v
   })
 })
 
+test_that("interpolants error when the input is not numeric", {
+  grid <- list(c(0, 1), c(0, 1))
+  ml <- ipol(evalongrid(sum, grid = grid), grid = grid, method = "multilinear")
+  expect_snapshot(error = TRUE, {
+    ml(c("0.1", "0.2"))
+    ml(data.frame(x = 0.1, y = 0.2))
+    ml(list(0.1, 0.2))
+    ml(factor(c(0, 1)))
+  })
+})
+
 test_that("crate() keeps only the named objects in the environment of a function", {
   a <- 1
   unused <- 2
