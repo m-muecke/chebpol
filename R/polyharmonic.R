@@ -108,11 +108,11 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
   w <- sol[seq_len(n_knots)]
   basis_coef <- balance * sol[n_knots + seq_len(n_lin)]
   lin <- drop(U %*% (basis_coef[-1L] / s$d[spread]))
-  # Store the intercept at the center, followed by the slopes and the center.
-  lw <- c(basis_coef[1L] / sqrt(n_knots), lin, center)
+  lw <- c(basis_coef[1L] / sqrt(n_knots), lin)
   fun <- function(x, threads = getOption("chebpol.threads")) {
     x <- as_points(x, n_dim)
-    .Call(c_eval_polyharmonic, normfun(x), knots, w, lw, k, threads)
+    .Call(c_eval_polyharmonic, normfun(x), knots, w, lw, center, k, threads)
   }
-  new_interpolant(crate(fun, normfun, knots, w, lw, k, n_dim), method = "polyharmonic", arity = n_dim, domain = domain)
+  fun <- crate(fun, normfun, knots, w, lw, center, k, n_dim)
+  new_interpolant(fun, method = "polyharmonic", arity = n_dim, domain = domain)
 }

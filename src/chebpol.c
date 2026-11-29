@@ -427,33 +427,24 @@ static double eval_polyharmonic(const double *x, const double *knots, const doub
       sum += w[i] * log(sqrt(sqdist)) * R_pow_di(sqrt(sqdist), ki);
     }
   }
-  // Older saved interpolants store the affine term in the original coordinates.
   sum += lw[0];
-  if (center == NULL) {
-    for (int i = 0; i < ndim; i++)
-      sum += lw[i + 1] * x[i];
-  } else {
-    for (int i = 0; i < ndim; i++)
-      sum += lw[i + 1] * (x[i] - center[i]);
-  }
+  for (int i = 0; i < ndim; i++)
+    sum += lw[i + 1] * (x[i] - center[i]);
   return sum;
 }
-SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP k, SEXP threads) {
+SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP center, SEXP k, SEXP threads) {
   const double *xp = REAL_RO(x);
   const double *knotsp = REAL_RO(knots);
   const double *wp = REAL_RO(w);
   const double *lwp = REAL_RO(lw);
+  const double *centerp = REAL_RO(center);
   double kd = Rf_asReal(k);
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
 #endif
   const int ndim = Rf_nrows(knots);
-  const R_xlen_t nweights = (R_xlen_t)ndim + 1;
-  const double *center = NULL;
-  if (XLENGTH(lw) == nweights + ndim)
-    center = lwp + nweights;
-  else if (XLENGTH(lw) != nweights)
-    Rf_error("The affine term must contain an intercept and one slope per dimension, with an optional center.");
+  if (XLENGTH(lw) != (R_xlen_t)ndim + 1 || XLENGTH(center) != ndim)
+    Rf_error("The affine term needs one intercept, %d slopes, and %d center coordinates.", ndim, ndim);
   if (LENGTH(w) != Rf_ncols(knots))
     Rf_error("The weights must have length %d, one per knot, not %d.", Rf_ncols(knots), LENGTH(w));
   if (Rf_isMatrix(x)) {
@@ -472,7 +463,7 @@ SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP k, SEXP threa
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_polyharmonic(xp + i * ndim, knotsp, wp, lwp, center, ndim, nknots, kd);
+    outp[i] = eval_polyharmonic(xp + i * ndim, knotsp, wp, lwp, centerp, ndim, nknots, kd);
   }
   UNPROTECT(1);
   return out;

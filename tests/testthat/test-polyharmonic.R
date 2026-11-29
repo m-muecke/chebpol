@@ -192,12 +192,6 @@ test_that("polyharmonic interpolation reproduces an affine function at large off
   }
 })
 
-test_that("polyharmonic interpolation still evaluates uncentered weights from older fits", {
-  knots <- matrix(c(0, 1), nrow = 1L)
-  x <- matrix(c(-1, 2), nrow = 1L)
-  expect_equal(.Call(c_eval_polyharmonic, x, knots, c(0, 0), c(3, 2), 3L, 1L), c(1, 7))
-})
-
 test_that("polyharmonic interpolation off a line of knots does not depend on the order of the coordinates", {
   withr::local_seed(1)
   t <- runif(20)

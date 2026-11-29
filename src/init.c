@@ -14,7 +14,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"c_has_fftw", (DL_FUNC)&c_has_fftw, 0},
     {"c_sq_dists", (DL_FUNC)&c_sq_dists, 3},
     {"c_rbf_kernel", (DL_FUNC)&c_rbf_kernel, 3},
-    {"c_eval_polyharmonic", (DL_FUNC)&c_eval_polyharmonic, 6},
+    {"c_eval_polyharmonic", (DL_FUNC)&c_eval_polyharmonic, 7},
     {"c_eval_simplexlinear", (DL_FUNC)&c_eval_simplexlinear, 8},
     {"c_eval_oldstalker", (DL_FUNC)&c_eval_oldstalker, 5},
     {"c_make_hstalker", (DL_FUNC)&c_make_hstalker, 2},

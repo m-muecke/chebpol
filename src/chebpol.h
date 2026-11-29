@@ -30,7 +30,7 @@ SEXP c_eval_on_grid(SEXP, SEXP);
 SEXP c_has_fftw(void);
 SEXP c_sq_dists(SEXP, SEXP, SEXP);
 SEXP c_rbf_kernel(SEXP, SEXP, SEXP);
-SEXP c_eval_polyharmonic(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP c_eval_polyharmonic(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP c_eval_simplexlinear(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP c_eval_oldstalker(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP c_make_hstalker(SEXP, SEXP);
