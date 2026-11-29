@@ -26,8 +26,8 @@ as_intervals <- function(intervals, n_dim, what = "val", call = sys.call(sys.par
     msg <- sprintf("`intervals` must be a list of %d `c(lower, upper)` pairs, one per dimension of `%s`.", n_dim, what)
     stop(errorCondition(msg, call = call))
   }
-  bounds <- matrix(unlist(intervals, use.names = FALSE), nrow = 2L)
-  if (!is.numeric(bounds) || !all(is.finite(bounds)) || any(bounds[1L, ] == bounds[2L, ])) {
+  bounds <- unlist(intervals, use.names = FALSE)
+  if (!is.numeric(bounds) || !all(is.finite(bounds)) || any(vapply(intervals, \(x) x[1L] == x[2L], logical(1L)))) {
     stop(errorCondition("Each pair in `intervals` must be two different finite numbers.", call = call))
   }
   intervals
