@@ -298,6 +298,10 @@
   a vector, as `method = "polyharmonic"` does. Previously it failed with
   “argument is of length zero”.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "simplexlinear"` now stops with an error when the knots
+  can’t be triangulated, e.g. three knots on a line in two dimensions.
+  Previously it returned an interpolant that was `NA` everywhere.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "polyharmonic"` accepts `normalize` as a vector `c(a, b)` or
   a two-column matrix again. Both forms failed with “the condition has
   length \> 1” on R \>= 4.2, and the knots were never transformed, so

@@ -171,6 +171,8 @@
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "simplexlinear"</code> now accepts one-dimensional knots given as a vector, as <code>method = "polyharmonic"</code> does. Previously it failed with “argument is of length zero”.</li>
 <li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "simplexlinear"</code> now stops with an error when the knots can’t be triangulated, e.g. three knots on a line in two dimensions. Previously it returned an interpolant that was <code>NA</code> everywhere.</li>
+<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> accepts <code>normalize</code> as a vector <code>c(a, b)</code> or a two-column matrix again. Both forms failed with “the condition has length &gt; 1” on R &gt;= 4.2, and the knots were never transformed, so the fit did not match the evaluation.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "polyharmonic"</code> now report the range of the knots in their <code>domain</code> attribute. With normalization it was the range after scaling, <code>[0, 1]</code>.</li>
