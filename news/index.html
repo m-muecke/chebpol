@@ -115,6 +115,8 @@
 <li>
 <code><a href="../reference/chebeval.html">chebeval()</a></code> now errors when <code>coef</code> is empty. Previously it could crash R.</li>
 <li>
+<code><a href="../reference/chebknots.html">chebknots()</a></code>, <code><a href="../reference/chebeval.html">chebeval()</a></code> and <code><a href="../reference/ipol.html">ipol()</a></code> now stop with an error when a pair in <code>intervals</code> is not two different finite numbers. Previously <code>intervals = c(1, 1)</code> gave <code>NaN</code>.</li>
+<li>
 <code><a href="../reference/chebknots.html">chebknots()</a></code>, <code><a href="../reference/evalongrid.html">evalongrid()</a></code> and <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "chebyshev"</code> now stop with an error when <code>dims</code> is not whole numbers, or when <code>intervals</code> is not a list with one <code>c(lower, upper)</code> pair per dimension. Previously <code>dims = 2.5</code> gave two knots that are not Chebyshev knots, so <code><a href="../reference/ipol.html">ipol()</a></code> silently returned a wrong interpolant, and a list of <code>intervals</code> of the wrong length was silently recycled or gave an unrelated error.</li>
 <li>Loading chebpol no longer overwrites the <code>chebpol.threads</code> option when it is already set, for example in <code>.Rprofile</code>. The <code>CHEBPOL_THREADS</code> environment variable is only used when the option is unset.</li>
 <li>

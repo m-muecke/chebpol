@@ -159,6 +159,11 @@
 - [`chebeval()`](https://m-muecke.github.io/chebpol/reference/chebeval.md)
   now errors when `coef` is empty. Previously it could crash R.
 - [`chebknots()`](https://m-muecke.github.io/chebpol/reference/chebknots.md),
+  [`chebeval()`](https://m-muecke.github.io/chebpol/reference/chebeval.md)
+  and [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  now stop with an error when a pair in `intervals` is not two different
+  finite numbers. Previously `intervals = c(1, 1)` gave `NaN`.
+- [`chebknots()`](https://m-muecke.github.io/chebpol/reference/chebknots.md),
   [`evalongrid()`](https://m-muecke.github.io/chebpol/reference/evalongrid.md)
   and [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   with `method = "chebyshev"` now stop with an error when `dims` is not
