@@ -170,6 +170,34 @@ test_that("polyharmonic interpolation handles a large offset without normalizati
   expect_equal(ph(between), apply(between, 2L, f), tolerance = 1e-6)
 })
 
+test_that("shifting polyharmonic knots preserves fitted and interpolated values", {
+  knots <- 0:3
+  val <- knots^2
+  offset <- 1e12
+  points <- seq(0, 3, by = 0.25)
+  reference <- ipol(val, knots = knots, normalize = FALSE, method = "polyharmonic")
+  shifted <- ipol(val, knots = knots + offset, normalize = FALSE, method = "polyharmonic")
+  expect_equal(shifted(knots + offset), val, tolerance = 1e-12)
+  expect_equal(shifted(points + offset), reference(points), tolerance = 1e-12)
+})
+
+test_that("polyharmonic interpolation reproduces an affine function at large offsets", {
+  knots <- rbind(c(0, 1, 0, 1, 0.5), c(0, 0, 1, 1, 0.5))
+  points <- rbind(c(0.125, 0.75, 0.25), c(0.25, 0.125, 0.875))
+  offsets <- c(1e12, -1e12)
+  f <- function(x) 1 + 0.3 * x[1L, ] - 0.7 * x[2L, ]
+  for (normalize in list(FALSE, TRUE, cbind(c(0.5, 2), c(0, 0)))) {
+    ph <- ipol(f(knots), knots = knots + offsets, normalize = normalize, method = "polyharmonic")
+    expect_equal(ph(points + offsets), f(points), tolerance = 1e-12)
+  }
+})
+
+test_that("polyharmonic interpolation still evaluates uncentered weights from older fits", {
+  knots <- matrix(c(0, 1), nrow = 1L)
+  x <- matrix(c(-1, 2), nrow = 1L)
+  expect_equal(.Call(c_eval_polyharmonic, x, knots, c(0, 0), c(3, 2), 3L, 1L), c(1, 7))
+})
+
 test_that("polyharmonic interpolation off a line of knots does not depend on the order of the coordinates", {
   withr::local_seed(1)
   t <- runif(20)

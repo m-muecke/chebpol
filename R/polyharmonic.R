@@ -69,8 +69,8 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
   A <- .Call(c_rbf_kernel, .Call(c_sq_dists, knots, knots, threads), k, threads)
   # fit the linear term in the directions the centered knots span, so that knots on a line or plane and large
   # offsets give a regular, well-conditioned system
-  mu <- rowMeans(knots)
-  centered <- knots - mu
+  center <- rowMeans(knots)
+  centered <- knots - center
   s <- svd(centered)
   # a direction is flat when the knots spread less along it than 1e-10 of their largest spread or than the rounding
   # of the coordinates it combines, so that a coordinate on a much smaller scale than the others still counts
@@ -108,7 +108,8 @@ ipol_polyharmonic <- function(val, knots, k = 2, normalize = NA, nowarn = FALSE,
   w <- sol[seq_len(n_knots)]
   basis_coef <- balance * sol[n_knots + seq_len(n_lin)]
   lin <- drop(U %*% (basis_coef[-1L] / s$d[spread]))
-  lw <- c(basis_coef[1L] / sqrt(n_knots) - sum(lin * mu), lin)
+  # Store the intercept at the center, followed by the slopes and the center.
+  lw <- c(basis_coef[1L] / sqrt(n_knots), lin, center)
   fun <- function(x, threads = getOption("chebpol.threads")) {
     x <- as_points(x, n_dim)
     .Call(c_eval_polyharmonic, normfun(x), knots, w, lw, k, threads)

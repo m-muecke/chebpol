@@ -393,8 +393,8 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
   return out;
 }
 
-static double eval_polyharmonic(const double *x, const double *knots, const double *w, const double *lw, const int ndim,
-                                const int nknots, const double k) {
+static double eval_polyharmonic(const double *x, const double *knots, const double *w, const double *lw,
+                                const double *center, const int ndim, const int nknots, const double k) {
   // Find squared distance to each knot
   int ki = (int)k;
   double sum = 0.0;
@@ -427,10 +427,15 @@ static double eval_polyharmonic(const double *x, const double *knots, const doub
       sum += w[i] * log(sqrt(sqdist)) * R_pow_di(sqrt(sqdist), ki);
     }
   }
-  // then the linear part, constant is the first element
+  // Older saved interpolants store the affine term in the original coordinates.
   sum += lw[0];
-  for (int i = 0; i < ndim; i++)
-    sum += lw[i + 1] * x[i];
+  if (center == NULL) {
+    for (int i = 0; i < ndim; i++)
+      sum += lw[i + 1] * x[i];
+  } else {
+    for (int i = 0; i < ndim; i++)
+      sum += lw[i + 1] * (x[i] - center[i]);
+  }
   return sum;
 }
 SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP k, SEXP threads) {
@@ -443,9 +448,12 @@ SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP k, SEXP threa
   int nthreads = Rf_asInteger(threads);
 #endif
   const int ndim = Rf_nrows(knots);
-  if (LENGTH(lw) != ndim + 1)
-    Rf_error("The linear weights must have length %d, one more than the number of dimensions, not %d.", ndim + 1,
-             LENGTH(lw));
+  const R_xlen_t nweights = (R_xlen_t)ndim + 1;
+  const double *center = NULL;
+  if (XLENGTH(lw) == nweights + ndim)
+    center = lwp + nweights;
+  else if (XLENGTH(lw) != nweights)
+    Rf_error("The affine term must contain an intercept and one slope per dimension, with an optional center.");
   if (LENGTH(w) != Rf_ncols(knots))
     Rf_error("The weights must have length %d, one per knot, not %d.", Rf_ncols(knots), LENGTH(w));
   if (Rf_isMatrix(x)) {
@@ -464,7 +472,7 @@ SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP k, SEXP threa
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_polyharmonic(xp + i * ndim, knotsp, wp, lwp, ndim, nknots, kd);
+    outp[i] = eval_polyharmonic(xp + i * ndim, knotsp, wp, lwp, center, ndim, nknots, kd);
   }
   UNPROTECT(1);
   return out;
