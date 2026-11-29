@@ -1,5 +1,4 @@
 #include "chebpol.h"
-#include <R_ext/Utils.h>
 #ifdef HAVE_FFTW
 #include <fftw3.h>
 #endif
@@ -502,9 +501,6 @@ SEXP c_eval_on_grid(SEXP fun, SEXP grid) {
   double *outp = NULL;
   int nval = 0;
   for (R_xlen_t i = 0; i < ngrid; i++) {
-    if (i % 1024 == 0)
-      R_CheckUserInterrupt();
-
     // The call holds one reference to its argument. Replace it if the callback kept another.
     SEXP arg = CADR(call);
     if (MAYBE_SHARED(arg)) {
@@ -513,9 +509,9 @@ SEXP c_eval_on_grid(SEXP fun, SEXP grid) {
     }
     memcpy(REAL(arg), point, ndim * sizeof(double));
 
-    SEXP val = R_NilValue;
     PROTECT_INDEX val_index;
-    PROTECT_WITH_INDEX(val = Rf_eval(call, R_BaseEnv), &val_index);
+    SEXP val = Rf_eval(call, R_BaseEnv);
+    PROTECT_WITH_INDEX(val, &val_index);
     if (!Rf_isNumeric(val))
       Rf_error("`fun` must return a numeric value.");
     const int len = LENGTH(val);
