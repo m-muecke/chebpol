@@ -35,6 +35,13 @@ test_that("interpolants error when the input is not numeric", {
   })
 })
 
+test_that("as_double() converts integers and logicals and keeps their attributes", {
+  expect_identical(as_double(matrix(1:4, 2)), matrix(c(1, 2, 3, 4), 2))
+  expect_identical(as_double(c(TRUE, FALSE)), c(1, 0))
+  expect_identical(as_double("a"), "a")
+  expect_null(as_double(NULL))
+})
+
 test_that("crate() keeps only the named objects in the environment of a function", {
   a <- 1
   unused <- 2

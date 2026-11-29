@@ -73,10 +73,7 @@ chebcoef <- function(val, dct = FALSE) {
   if (!is_flag(dct)) {
     stop("`dct` must be `TRUE` or `FALSE`.")
   }
-  val <- as.array(val)
-  if (is.integer(val) || is.logical(val)) {
-    storage.mode(val) <- "double"
-  }
+  val <- as_double(as.array(val))
   .Call(c_chebyshev_coef, val, dct, getOption("chebpol.threads"))
 }
 
@@ -115,12 +112,8 @@ chebcoef <- function(val, dct = FALSE) {
 #' lines(s, f(s))
 #' lines(s, ch2(s), col = "green")
 chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.threads")) {
-  if (is.integer(x) || is.logical(x)) {
-    storage.mode(x) <- "double"
-  }
-  if (is.integer(coef) || is.logical(coef)) {
-    storage.mode(coef) <- "double"
-  }
+  x <- as_double(x)
+  coef <- as_double(coef)
   if (is.null(dim(coef))) {
     dim(coef) <- length(coef)
   }

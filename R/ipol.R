@@ -126,12 +126,8 @@ ipol <- function(
   if (!is.function(val) && !is.numeric(val) && !is.logical(val)) {
     stop(sprintf("`val` must be numeric values or a function, not a %s.", class(val)[1L]))
   }
-  if (is.integer(val) || is.logical(val)) {
-    storage.mode(val) <- "double"
-  }
-  if (is.integer(knots)) {
-    storage.mode(knots) <- "double"
-  }
+  val <- as_double(val)
+  knots <- as_double(knots)
   # a single dimension may be given as a bare vector
   if (!is.null(grid) && !is.list(grid)) {
     grid <- list(grid)

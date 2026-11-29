@@ -11,9 +11,7 @@ ipol_simplexlinear <- function(val, knots, ..., blend = NULL) {
   if (length(val) != ncol(knots)) {
     stop(sprintf("`val` must have one value per knot (%d), not %d.", ncol(knots), length(val)))
   }
-  if (is.integer(val) || is.logical(val)) {
-    storage.mode(val) <- "double"
-  }
+  val <- as_double(val)
   dtri <- t(geometry::delaunayn(t(knots), options = "Qt Pp"))
   if (length(dtri) == 0L) {
     stop("Can't triangulate `knots` for method = \"simplexlinear\".")

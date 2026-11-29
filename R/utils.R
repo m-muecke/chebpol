@@ -8,6 +8,13 @@ crate <- function(.fn, ..., .parent = topenv(parent.frame())) {
   .fn
 }
 
+as_double <- function(x) {
+  if (is.integer(x) || is.logical(x)) {
+    storage.mode(x) <- "double"
+  }
+  x
+}
+
 knots_domain <- function(knots) {
   domain <- lapply(seq_len(nrow(knots)), \(i) range(knots[i, ]))
   names(domain) <- rownames(knots)
@@ -19,9 +26,7 @@ as_points <- function(x, n_dim, call = sys.call(sys.parent())) {
     msg <- sprintf("`x` must be a numeric vector or matrix, not a %s.", class(x)[1L])
     stop(errorCondition(msg, call = call))
   }
-  if (is.integer(x) || is.logical(x)) {
-    storage.mode(x) <- "double"
-  }
+  x <- as_double(x)
   if (is.matrix(x)) {
     if (nrow(x) != n_dim) {
       msg <- sprintf("`x` must have %d rows, one per dimension, not %d.", n_dim, nrow(x))
