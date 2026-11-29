@@ -31,8 +31,8 @@ ipol_uniform <- function(val, dims = NULL, intervals = NULL, ...) {
     map <- crate(function(x) uniform_to_chebyshev(x, dims), dims)
   } else {
     # precompute interval mid points and inverse lengths
-    mid <- vapply(intervals, mean, NA_real_)
-    scale <- vapply(intervals, \(x) 2 / diff(x), NA_real_)
+    mid <- vapply(intervals, mean, numeric(1L))
+    scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
     map <- crate(function(x) uniform_to_chebyshev(scale * (x - mid), dims), scale, mid, dims)
   }
   fun <- function(x, threads = getOption("chebpol.threads")) {

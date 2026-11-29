@@ -3,7 +3,7 @@
 }
 
 crate <- function(.fn, ..., .parent = topenv(parent.frame())) {
-  nms <- vapply(as.list(substitute(list(...)))[-1L], as.character, "")
+  nms <- vapply(as.list(substitute(list(...)))[-1L], as.character, character(1L))
   environment(.fn) <- list2env(stats::setNames(list(...), nms), parent = .parent)
   .fn
 }
@@ -27,7 +27,7 @@ as_intervals <- function(intervals, n_dim, what = "val", call = sys.call(sys.par
     stop(errorCondition(msg, call = call))
   }
   bounds <- unlist(intervals, use.names = FALSE)
-  if (!is.numeric(bounds) || !all(is.finite(bounds)) || any(vapply(intervals, \(x) x[1L] == x[2L], NA))) {
+  if (!is.numeric(bounds) || !all(is.finite(bounds)) || any(vapply(intervals, \(x) x[1L] == x[2L], logical(1L)))) {
     stop(errorCondition("Each pair in `intervals` must be two different finite numbers.", call = call))
   }
   intervals

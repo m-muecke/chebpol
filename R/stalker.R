@@ -7,7 +7,7 @@ oldstalker_precomp <- function(dmin, dplus, degree) {
 }
 
 ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
-  if (any(vapply(grid, is.unsorted, NA))) {
+  if (any(vapply(grid, is.unsorted, logical(1L)))) {
     if (!is.function(val)) {
       stop("`grid` must be increasing for method = \"oldstalker\".")
     }
@@ -23,7 +23,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
 
   default_degree <- rep_len(as.numeric(degree), length(grid))
   # relative to the extent of the grid, so that it does not depend on its scale
-  uniform <- vapply(grid, \(x) all(abs(diff(x, differences = 2L)) < 1e-8 * diff(range(x))), NA)
+  uniform <- vapply(grid, \(x) all(abs(diff(x, differences = 2L)) < 1e-8 * diff(range(x))), logical(1L))
   # precompute distance between grid points
   dmin <- lapply(grid, \(x) c(NaN, diff(x)))
   dplus <- lapply(dmin, \(x) c(x[-1L], NaN))
@@ -54,7 +54,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
 }
 
 ipol_stalker <- function(val, grid, ..., blend = NULL, method = "stalker") {
-  if (any(vapply(grid, is.unsorted, NA))) {
+  if (any(vapply(grid, is.unsorted, logical(1L)))) {
     if (!is.function(val)) {
       stop(sprintf("`grid` must be increasing for method = \"%s\".", method))
     }
