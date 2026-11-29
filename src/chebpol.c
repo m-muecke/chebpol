@@ -677,6 +677,15 @@ static int grid_cell(const double v, const double lo, const double inv, const in
   return c < 0 ? 0 : (c >= m ? m - 1 : c);
 }
 
+static void barycentric(const double *x, const R_xlen_t simplex, const double *lumats, const int *pivots,
+                        const int ndim, double *bary) {
+  int nvert = ndim + 1, one = 1, info;
+  memcpy(bary, x, ndim * sizeof(double));
+  bary[ndim] = 1.0;
+  F77_CALL(dgetrs)("N", &nvert, &one, lumats + simplex * nvert * nvert, &nvert, pivots + simplex * nvert, bary, &nvert,
+                   &info FCONE);
+}
+
 // Whether simplex holds x. If so, bary has the barycentric coordinates of x.
 static bool in_simplex(const double *x, const R_xlen_t simplex, const double *lumats, const int *pivots,
                        const double *bbox, const int ndim, double *bary) {
@@ -688,12 +697,8 @@ static bool in_simplex(const double *x, const R_xlen_t simplex, const double *lu
     box += 2;
   }
   // bounding box matches. Transform to barycentric coordinates, check that they are positive.
-  int nvert = ndim + 1, one = 1, info;
-  memcpy(bary, x, ndim * sizeof(double));
-  bary[ndim] = 1.0;
-  F77_CALL(dgetrs)("N", &nvert, &one, lumats + simplex * nvert * nvert, &nvert, pivots + simplex * nvert, bary, &nvert,
-                   &info FCONE);
-  for (int d = 0; d < nvert; d++)
+  barycentric(x, simplex, lumats, pivots, ndim, bary);
+  for (int d = 0; d <= ndim; d++)
     if (bary[d] < -1e-10)
       return false;
   return true;
@@ -732,7 +737,7 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
     if (ISNAN(x[i]))
       return x[i];
 
-  int nvert = ndim + 1, one = 1, info;
+  const int nvert = ndim + 1;
   double bary[nvert];
   // Only the simplices whose bounding box overlaps the grid cell of x can hold it. They are listed in
   // increasing order, so the first hit is the same simplex a scan of all of them finds.
@@ -779,12 +784,8 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
 
     if (nearest == -1)
       return NA_REAL;
-    const double *lumat = lumats + nearest * nvert * nvert;
-    const int *pivot = pivots + nearest * nvert;
     const int *tri = dtri + nearest * nvert;
-    memcpy(bary, x, ndim * sizeof(double));
-    bary[ndim] = 1.0;
-    F77_CALL(dgetrs)("N", &nvert, &one, lumat, &nvert, pivot, bary, &nvert, &info FCONE);
+    barycentric(x, nearest, lumats, pivots, ndim, bary);
     double sum = 0;
     for (int d = 0; d < nvert; d++)
       sum += bary[d] * val[tri[d] - 1];
