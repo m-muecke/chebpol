@@ -17,8 +17,8 @@ assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.paren
   }
   if (any(lengths(grid) < min_points)) {
     msg <- sprintf(
-      "Each `grid` dimension must have at least %s points for method = \"%s\".",
-      c("one", "two")[min_points],
+      "Each `grid` dimension must have at least %s for method = \"%s\".",
+      c("one point", "two points")[min_points],
       method
     )
     stop(errorCondition(msg, call = call))

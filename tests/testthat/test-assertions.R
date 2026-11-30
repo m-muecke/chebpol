@@ -13,6 +13,7 @@ test_that("ipol() checks the grid of the grid methods", {
   expect_snapshot(error = TRUE, {
     ipol(sum, method = "fh")
     ipol(sum, grid = list(1), method = "multilinear")
+    ipol(sum, grid = list(numeric()), method = "fh")
     ipol(sum, grid = c(0, 2, 1), method = "general")
   })
 })
