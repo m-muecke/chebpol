@@ -1,3 +1,36 @@
+# assert_flag() and assert_numeric() return their input invisibly and name the argument in the error
+
+    Code
+      f(NA)
+    Condition
+      Error in `f()`:
+      ! `dct` must be `TRUE` or `FALSE`.
+    Code
+      f(c(TRUE, FALSE))
+    Condition
+      Error in `f()`:
+      ! `dct` must be `TRUE` or `FALSE`.
+    Code
+      f(1)
+    Condition
+      Error in `f()`:
+      ! `dct` must be `TRUE` or `FALSE`.
+    Code
+      g("a")
+    Condition
+      Error in `g()`:
+      ! `coef` must be a numeric vector or array, not a character vector.
+    Code
+      g(list(1))
+    Condition
+      Error in `g()`:
+      ! `coef` must be a numeric vector or array, not a list.
+    Code
+      assert_numeric(NULL, var_name = "x")
+    Condition
+      Error:
+      ! `x` must be a numeric vector or matrix, not a NULL.
+
 # assert_length() returns its input invisibly and names the argument in the error
 
     Code

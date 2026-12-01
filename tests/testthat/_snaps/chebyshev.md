@@ -44,6 +44,29 @@
       Error in `chebcoef()`:
       ! `dct` must be `TRUE` or `FALSE`.
 
+# chebcoef() and chebeval() error on input that is not numeric
+
+    Code
+      chebcoef("a")
+    Condition
+      Error in `chebcoef()`:
+      ! `val` must be a numeric vector or array, not a character vector.
+    Code
+      chebeval("a", coef)
+    Condition
+      Error in `chebeval()`:
+      ! `x` must be a numeric vector or matrix, not a character vector.
+    Code
+      chebeval(0.5, "a")
+    Condition
+      Error in `chebeval()`:
+      ! `coef` must be a numeric vector or array, not a character vector.
+    Code
+      chebeval(0.5, list(1, 2))
+    Condition
+      Error in `chebeval()`:
+      ! `coef` must be a numeric vector or array, not a list.
+
 # ipol() errors on malformed Chebyshev intervals
 
     Code

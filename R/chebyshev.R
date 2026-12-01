@@ -75,9 +75,8 @@ chebknots <- function(dims, intervals = NULL) {
 #' a <- array(rnorm(24), dim = c(2, 3, 4))
 #' chebcoef(a)
 chebcoef <- function(val, dct = FALSE) {
-  if (!is_flag(dct)) {
-    stop("`dct` must be `TRUE` or `FALSE`.")
-  }
+  assert_numeric(val, what = "vector or array")
+  assert_flag(dct)
   val <- as_double(as.array(val))
   .Call(c_chebyshev_coef, val, dct, getOption("chebpol.threads"))
 }
@@ -117,6 +116,8 @@ chebcoef <- function(val, dct = FALSE) {
 #' lines(s, f(s))
 #' lines(s, ch2(s), col = "green")
 chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.threads")) {
+  assert_numeric(x)
+  assert_numeric(coef, what = "vector or array")
   x <- as_double(x)
   coef <- as_double(as.array(coef))
   intervals <- as_intervals(intervals, length(dim(coef)), what = "coef")

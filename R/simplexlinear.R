@@ -19,9 +19,7 @@ ipol_simplexlinear <- function(val, knots, ..., blend = NULL) {
   default_blend <- match.arg(blend, blends)
   fun <- function(x, threads = getOption("chebpol.threads"), epol = FALSE, blend = default_blend) {
     x <- as_points(x, n_dim)
-    if (!is_flag(epol)) {
-      stop("`epol` must be `TRUE` or `FALSE`.")
-    }
+    assert_flag(epol)
     blend <- blend_types[[match.arg(blend, blends)]]
     .Call(c_eval_simplexlinear, x, knots, dtri, simplices, val, epol, blend, threads)
   }

@@ -17,6 +17,22 @@ test_that("obj_type() describes atomic vectors by type and shape and other objec
   expect_identical(obj_type(NULL), "NULL")
 })
 
+test_that("assert_flag() and assert_numeric() return their input invisibly and name the argument in the error", {
+  expect_identical(expect_invisible(assert_flag(TRUE)), TRUE)
+  expect_identical(expect_invisible(assert_numeric(1:3)), 1:3)
+  expect_identical(assert_numeric(c(TRUE, FALSE)), c(TRUE, FALSE))
+  f <- function(dct) assert_flag(dct)
+  g <- function(coef) assert_numeric(coef, what = "vector or array")
+  expect_snapshot(error = TRUE, {
+    f(NA)
+    f(c(TRUE, FALSE))
+    f(1)
+    g("a")
+    g(list(1))
+    assert_numeric(NULL, var_name = "x")
+  })
+})
+
 test_that("assert_length() returns its input invisibly and names the argument in the error", {
   expect_identical(expect_invisible(assert_length(1:6, 6, what = "grid point")), 1:6)
   f <- function(val) assert_length(val, 4, what = "knot")

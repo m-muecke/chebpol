@@ -20,29 +20,30 @@ obj_type <- function(x) {
   paste(typeof(x), if (is.matrix(x)) "matrix" else "vector")
 }
 
+assert_flag <- function(x, var_name = deparse1(substitute(x)), call = sys.call(sys.parent())) {
+  if (!is_flag(x)) {
+    stopf("`%s` must be `TRUE` or `FALSE`.", var_name, call = call)
+  }
+  invisible(x)
+}
+
+assert_numeric <- function(
+  x,
+  what = "vector or matrix",
+  var_name = deparse1(substitute(x)),
+  call = sys.call(sys.parent())
+) {
+  if (!is.numeric(x) && !is.logical(x)) {
+    stopf("`%s` must be a numeric %s, not a %s.", var_name, what, obj_type(x), call = call)
+  }
+  invisible(x)
+}
+
 assert_length <- function(x, len, what, var_name = deparse1(substitute(x)), call = sys.call(sys.parent())) {
   if (length(x) != len) {
     stopf("`%s` must have one value per %s (%d), not %d.", var_name, what, len, length(x), call = call)
   }
   invisible(x)
-}
-
-as_grid <- function(grid, call = sys.call(sys.parent())) {
-  if (is.null(grid)) {
-    return()
-  }
-  # a single dimension may be given as a bare vector
-  if (!is.list(grid)) {
-    grid <- list(grid)
-  }
-  if (length(grid) == 0L) {
-    stopf("`grid` must have at least one dimension.", call = call)
-  }
-  ok <- vapply(grid, \(x) is.numeric(x) || is.logical(x), logical(1L))
-  if (!all(ok)) {
-    stopf("Each `grid` dimension must be a numeric vector, not a %s.", obj_type(grid[[which.min(ok)]]), call = call)
-  }
-  lapply(grid, as.numeric)
 }
 
 assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.parent())) {
@@ -62,6 +63,24 @@ assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.paren
     stopf("Each `grid` dimension must be strictly increasing or strictly decreasing.", call = call)
   }
   invisible(grid)
+}
+
+as_grid <- function(grid, call = sys.call(sys.parent())) {
+  if (is.null(grid)) {
+    return()
+  }
+  # a single dimension may be given as a bare vector
+  if (!is.list(grid)) {
+    grid <- list(grid)
+  }
+  if (length(grid) == 0L) {
+    stopf("`grid` must have at least one dimension.", call = call)
+  }
+  ok <- vapply(grid, \(x) is.numeric(x) || is.logical(x), logical(1L))
+  if (!all(ok)) {
+    stopf("Each `grid` dimension must be a numeric vector, not a %s.", obj_type(grid[[which.min(ok)]]), call = call)
+  }
+  lapply(grid, as.numeric)
 }
 
 as_intervals <- function(intervals, n_dim, what = "val", call = sys.call(sys.parent())) {
@@ -90,9 +109,7 @@ as_knots <- function(knots, call = sys.call(sys.parent())) {
   if (is.null(knots)) {
     return()
   }
-  if (!is.numeric(knots) && !is.logical(knots)) {
-    stopf("`knots` must be a numeric vector or matrix, not a %s.", obj_type(knots), call = call)
-  }
+  assert_numeric(knots, call = call)
   if (length(dim(knots)) > 2L) {
     stopf(
       "`knots` must be a matrix with one knot per column, not an array with %d dimensions.",
@@ -114,9 +131,7 @@ as_knots <- function(knots, call = sys.call(sys.parent())) {
 }
 
 as_points <- function(x, n_dim, call = sys.call(sys.parent())) {
-  if (!is.numeric(x) && !is.logical(x)) {
-    stopf("`x` must be a numeric vector or matrix, not a %s.", obj_type(x), call = call)
-  }
+  assert_numeric(x, call = call)
   x <- as_double(x)
   if (is.matrix(x)) {
     if (nrow(x) != n_dim) {

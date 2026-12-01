@@ -104,6 +104,16 @@ test_that("chebcoef() and chebeval() accept integer input", {
   expect_equal(chebeval(c(0.1, 0.2), values), chebeval(c(0.1, 0.2), values + 0))
 })
 
+test_that("chebcoef() and chebeval() error on input that is not numeric", {
+  coef <- chebcoef(c(1, 2, 3))
+  expect_snapshot(error = TRUE, {
+    chebcoef("a")
+    chebeval("a", coef)
+    chebeval(0.5, "a")
+    chebeval(0.5, list(1, 2))
+  })
+})
+
 test_that("chebeval() maps points into the given intervals", {
   f <- function(x) exp(-sum(x^2))
   intervals <- list(c(0, 2), c(1, 3))

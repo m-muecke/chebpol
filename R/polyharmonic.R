@@ -2,9 +2,7 @@
 # the function values there. A positive k uses the kernel r^k, times log(r) for even k, so k = 2
 # gives thin-plate splines. A negative k uses the Gaussian kernel exp(k * r^2), with sigma^2 = -1 / k.
 ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...) {
-  if (!is_flag(nowarn)) {
-    stop("`nowarn` must be `TRUE` or `FALSE`.")
-  }
+  assert_flag(nowarn)
   if (is.function(val)) {
     val <- apply(knots, 2L, val, ...)
   }
