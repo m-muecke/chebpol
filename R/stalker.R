@@ -13,6 +13,13 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
     }
     grid <- lapply(grid, sort)
   }
+  n_dim <- length(grid)
+  default_degree <- rep_len(as.numeric(degree), n_dim)
+  # relative to the extent of the grid, so that it does not depend on its scale
+  uniform <- vapply(grid, \(x) all(abs(diff(x, differences = 2L)) < 1e-8 * diff(range(x))), logical(1L))
+  if (!has_gsl() && any(is.na(default_degree) & !uniform)) {
+    stop("`k = NA` on a non-uniform grid requires chebpol built with GSL.")
+  }
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }
@@ -21,35 +28,30 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
     stopf("`val` must have one value per grid point (%d), not %d.", n, length(val))
   }
 
-  default_degree <- rep_len(as.numeric(degree), length(grid))
-  # relative to the extent of the grid, so that it does not depend on its scale
-  uniform <- vapply(grid, \(x) all(abs(diff(x, differences = 2L)) < 1e-8 * diff(range(x))), logical(1L))
   # precompute distance between grid points
   dmin <- lapply(grid, \(x) c(NaN, diff(x)))
   dplus <- lapply(dmin, \(x) c(x[-1L], NaN))
-  val <- as.numeric(val)
-  stalker <- c(list(val = val, grid = grid), oldstalker_precomp(dmin, dplus, default_degree), uniform = list(uniform))
+  stalker <- c(
+    list(val = as.numeric(val), grid = grid),
+    oldstalker_precomp(dmin, dplus, default_degree),
+    list(uniform = uniform)
+  )
 
-  if (!has_gsl() && any(is.na(default_degree) & !uniform)) {
-    stop("`k = NA` on a non-uniform grid requires chebpol built with GSL.")
-  }
-
-  n_dim <- length(grid)
   blends <- c("linear", "cubic", "sigmoid", "parodic", "square")
   default_blend <- match.arg(blend, blends)
   fun <- function(x, threads = getOption("chebpol.threads"), degree = default_degree, blend = default_blend) {
     x <- as_points(x, n_dim)
     blend <- blend_types[[match.arg(blend, blends)]]
     if (!identical(degree, default_degree)) {
-      degree <- rep_len(as.numeric(degree), length(grid))
+      degree <- rep_len(as.numeric(degree), n_dim)
       if (!has_gsl() && any(is.na(degree) & !uniform)) {
         stop("`degree = NA` on a non-uniform grid requires chebpol built with GSL.")
       }
-      stalker <- c(list(val = val, grid = grid), oldstalker_precomp(dmin, dplus, degree), uniform = list(uniform))
+      stalker[c("inv_det", "pmin", "pplus")] <- oldstalker_precomp(dmin, dplus, degree)
     }
     .Call(c_eval_oldstalker, x, stalker, degree, blend, as.integer(threads))
   }
-  fun <- crate(fun, default_degree, grid, val, uniform, dmin, dplus, stalker, n_dim, blends, default_blend)
+  fun <- crate(fun, default_degree, uniform, dmin, dplus, stalker, n_dim, blends, default_blend)
   new_interpolant(fun, method = "oldstalker", arity = n_dim, domain = lapply(grid, range))
 }
 
