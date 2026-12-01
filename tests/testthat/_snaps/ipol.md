@@ -98,7 +98,7 @@
       ipol("sum", grid = grid, method = "fh")
     Condition
       Error in `ipol()`:
-      ! `val` must be numeric values or a function, not a character.
+      ! `val` must be numeric values or a function, not a character vector.
     Code
       ipol(as.list(1:6), grid = grid, method = "multilinear")
     Condition

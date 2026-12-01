@@ -124,7 +124,7 @@ ipol <- function(
 ) {
   method <- match.arg(method)
   if (!is.function(val) && !is.numeric(val) && !is.logical(val)) {
-    stopf("`val` must be numeric values or a function, not a %s.", class(val)[1L])
+    stopf("`val` must be numeric values or a function, not a %s.", obj_type(val))
   }
   val <- as_double(val)
   # a single dimension may be given as a bare vector

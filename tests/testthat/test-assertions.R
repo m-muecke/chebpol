@@ -9,11 +9,70 @@ test_that("is_whole() accepts whole numbers from a lower bound", {
   expect_all_false(vapply(list(0, -1), is_whole, logical(1L), lower = 1))
 })
 
+test_that("obj_type() describes atomic vectors by type and shape and other objects by class", {
+  expect_identical(obj_type("a"), "character vector")
+  expect_identical(obj_type(matrix("a")), "character matrix")
+  expect_identical(obj_type(array("a", c(1, 1, 1))), "character array")
+  expect_identical(obj_type(list(1)), "list")
+  expect_identical(obj_type(factor("a")), "factor")
+  expect_identical(obj_type(NULL), "NULL")
+})
+
 test_that("ipol() checks the grid of the grid methods", {
   expect_snapshot(error = TRUE, {
     ipol(sum, method = "fh")
     ipol(sum, grid = list(1), method = "multilinear")
     ipol(sum, grid = list(numeric()), method = "fh")
     ipol(sum, grid = c(0, 2, 1), method = "general")
+  })
+})
+
+test_that("assert_grid() returns the grid invisibly", {
+  grid <- list(c(0, 1), c(2, 1))
+  expect_identical(expect_invisible(assert_grid(grid, "fh")), grid)
+})
+
+test_that("as_knots() returns a double matrix with one knot per column", {
+  expect_identical(as_knots(1:3), matrix(c(1, 2, 3), 1L))
+  expect_identical(as_knots(array(c(0, 1))), matrix(c(0, 1), 1L))
+  knots <- rbind(a = c(0L, 1L), b = c(2L, 3L))
+  expect_identical(as_knots(knots), knots + 0)
+  expect_null(as_knots(NULL))
+})
+
+test_that("interpolants accept a point, a matrix, or a vector of several points", {
+  grid <- list(c(0, 1, 2), c(0, 1))
+  ml <- ipol(evalongrid(sum, grid = grid), grid = grid, method = "multilinear")
+  m <- rbind(c(0.5, 1.5, 2), c(0.2, 0.4, 1))
+  expect_equal(ml(c(0.5, 0.2)), 0.7)
+  expect_equal(ml(m), colSums(m))
+  expect_equal(ml(c(1L, 1L)), 2)
+  expect_snapshot(out <- ml(c(m)))
+  expect_equal(out, colSums(m))
+  ml1 <- ipol(c(0, 2, 4), grid = list(c(0, 1, 2)), method = "multilinear")
+  expect_equal(ml1(c(0.5, 1.5)), c(1, 3))
+})
+
+test_that("interpolants error when the input length does not fit the number of variables", {
+  grid <- list(c(0, 1), c(0, 1), c(0, 1))
+  ml <- ipol(evalongrid(sum, grid = grid), grid = grid, method = "multilinear")
+  gen <- ipol(evalongrid(sum, grid = grid), grid = grid, method = "general")
+  uni <- ipol(sum, dims = c(2, 2, 2), method = "uniform")
+  expect_snapshot(error = TRUE, {
+    ml(c(0.1, 0.2))
+    gen(c(0.1, 0.2))
+    gen(matrix(0, 2, 4))
+    uni(matrix(0, 2, 4))
+  })
+})
+
+test_that("interpolants error when the input is not numeric", {
+  grid <- list(c(0, 1), c(0, 1))
+  ml <- ipol(evalongrid(sum, grid = grid), grid = grid, method = "multilinear")
+  expect_snapshot(error = TRUE, {
+    ml(c("0.1", "0.2"))
+    ml(data.frame(x = 0.1, y = 0.2))
+    ml(list(0.1, 0.2))
+    ml(factor(c(0, 1)))
   })
 })
