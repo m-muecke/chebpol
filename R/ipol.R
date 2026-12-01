@@ -160,7 +160,11 @@ ipol <- function(
       assert_grid(grid, method)
       k <- k %||% pmin(4L, lengths(grid) - 1L)
       if (!length(k) %in% c(1L, length(grid))) {
-        stopf("`k` must have length 1 or %d, not %d.", length(grid), length(k))
+        stopf(
+          "`k` must have length 1%s, not %d.",
+          if (length(grid) > 1L) sprintf(" or %d", length(grid)) else "",
+          length(k)
+        )
       }
       k <- rep_len(k, length(grid))
       if (!is_whole(k) || any(k < 0 | k > lengths(grid) - 1L)) {

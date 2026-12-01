@@ -28,6 +28,11 @@
     Condition
       Error in `ipol()`:
       ! `k` must have length 1 or 3, not 2.
+    Code
+      ipol(sum, grid = grid[1L], method = "fh", k = c(1, 2))
+    Condition
+      Error in `ipol()`:
+      ! `k` must have length 1, not 2.
 
 # ipol() errors when the values do not match the Floater-Hormann grid
 

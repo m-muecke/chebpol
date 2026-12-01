@@ -68,6 +68,7 @@ test_that("ipol() errors when the Floater-Hormann degree does not match the grid
   grid <- rep(list(seq(0, 1, length.out = 6)), 3L)
   expect_snapshot(error = TRUE, {
     ipol(sum, grid = grid, method = "fh", k = c(1, 2))
+    ipol(sum, grid = grid[1L], method = "fh", k = c(1, 2))
   })
 })
 
