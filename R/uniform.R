@@ -5,7 +5,7 @@
 
 uniform_to_chebyshev <- function(x, n) sinpi(0.5 * x * (1 - n) / n)
 
-ipol_uniform <- function(val, dims = NULL, intervals = NULL, ...) {
+ipol_uniform <- function(val, dims, intervals, ...) {
   if (is.function(val)) {
     intervals <- as_intervals(intervals, length(dims))
     grid <- if (is.null(intervals)) {

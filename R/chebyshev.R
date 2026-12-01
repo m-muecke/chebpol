@@ -120,7 +120,7 @@ chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.thr
   .Call(c_eval_chebyshev, (x - mid) * scale, coef, threads)
 }
 
-ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
+ipol_chebyshev <- function(val, dims, intervals, ...) {
   if (is.function(val)) {
     val <- evalongrid(val, dims, intervals, ...)
     if (length(dim(val)) != length(dims)) {
