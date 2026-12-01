@@ -1,7 +1,3 @@
-is_flag <- function(x) {
-  is.logical(x) && length(x) == 1L && !is.na(x)
-}
-
 is_number <- function(x) {
   is.numeric(x) && length(x) == 1L && is.finite(x)
 }
@@ -24,30 +20,22 @@ obj_type <- function(x) {
   paste(if (grepl("^[aeiou]", type)) "an" else "a", type)
 }
 
-assert_flag <- function(x, var_name = deparse1(substitute(x)), call = sys.call(sys.parent())) {
-  if (!is_flag(x)) {
-    stopf("`%s` must be `TRUE` or `FALSE`.", var_name, call = call)
+assert_flag <- function(x, call = sys.call(sys.parent())) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    stopf("`%s` must be `TRUE` or `FALSE`.", deparse1(substitute(x)), call = call)
   }
-  invisible(x)
 }
 
-assert_numeric <- function(
-  x,
-  what = "vector or matrix",
-  var_name = deparse1(substitute(x)),
-  call = sys.call(sys.parent())
-) {
+assert_numeric <- function(x, what = "vector or matrix", call = sys.call(sys.parent())) {
   if (!is.numeric(x) && !is.logical(x)) {
-    stopf("`%s` must be a numeric %s, not %s.", var_name, what, obj_type(x), call = call)
+    stopf("`%s` must be a numeric %s, not %s.", deparse1(substitute(x)), what, obj_type(x), call = call)
   }
-  invisible(x)
 }
 
-assert_length <- function(x, len, what, var_name = deparse1(substitute(x)), call = sys.call(sys.parent())) {
-  if (length(x) != len) {
-    stopf("`%s` must have one value per %s (%.0f), not %.0f.", var_name, what, len, length(x), call = call)
+assert_length <- function(x, n, what, call = sys.call(sys.parent())) {
+  if (length(x) != n) {
+    stopf("`%s` must have one value per %s (%.0f), not %.0f.", deparse1(substitute(x)), what, n, length(x), call = call)
   }
-  invisible(x)
 }
 
 assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.parent())) {
@@ -66,7 +54,6 @@ assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.paren
   if (any(unsorted)) {
     stopf("Each `grid` dimension must be strictly increasing or strictly decreasing.", call = call)
   }
-  invisible(grid)
 }
 
 as_grid <- function(grid, call = sys.call(sys.parent())) {

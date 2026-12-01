@@ -18,31 +18,30 @@ test_that("obj_type() describes atomic vectors by type and shape and other objec
   expect_identical(obj_type(NULL), "`NULL`")
 })
 
-test_that("assert_flag() and assert_numeric() return their input invisibly and name the argument in the error", {
-  expect_identical(expect_invisible(assert_flag(TRUE)), TRUE)
-  expect_identical(expect_invisible(assert_numeric(1:3)), 1:3)
-  expect_identical(assert_numeric(c(TRUE, FALSE)), c(TRUE, FALSE))
+test_that("assert_flag() and assert_numeric() name the argument in the error", {
+  expect_no_error(assert_flag(TRUE))
+  expect_no_error(assert_numeric(1:3))
+  expect_no_error(assert_numeric(c(TRUE, FALSE)))
   f <- function(dct) assert_flag(dct)
   g <- function(coef) assert_numeric(coef, what = "vector or array")
+  h <- function(x) assert_numeric(x)
   expect_snapshot(error = TRUE, {
     f(NA)
     f(c(TRUE, FALSE))
     f(1)
     g("a")
     g(list(1))
-    assert_numeric(NULL, var_name = "x")
+    h(NULL)
   })
 })
 
-test_that("assert_length() returns its input invisibly and names the argument in the error", {
-  expect_identical(expect_invisible(assert_length(1:6, 6, what = "grid point")), 1:6)
+test_that("assert_length() names the argument in the error", {
+  expect_no_error(assert_length(1:6, 6, what = "grid point"))
   f <- function(val) assert_length(val, 4, what = "knot")
-  g <- function(val) assert_length(val, 4, what = "knot", var_name = "values")
-  h <- function(val) assert_length(val, 8e9, what = "grid point")
+  g <- function(val) assert_length(val, 8e9, what = "grid point")
   expect_snapshot(error = TRUE, {
     f(1:6)
     g(1:6)
-    h(1:6)
   })
 })
 
@@ -61,9 +60,8 @@ test_that("ipol() checks the grid of the grid methods", {
   })
 })
 
-test_that("assert_grid() returns the grid invisibly", {
-  grid <- list(c(0, 1), c(2, 1))
-  expect_identical(expect_invisible(assert_grid(grid, "fh")), grid)
+test_that("assert_grid() accepts a strictly decreasing dimension", {
+  expect_no_error(assert_grid(list(c(0, 1), c(2, 1)), "fh"))
 })
 
 test_that("sort_grid() sorts a grid that may be sorted and errors otherwise", {

@@ -1,4 +1,4 @@
-# assert_flag() and assert_numeric() return their input invisibly and name the argument in the error
+# assert_flag() and assert_numeric() name the argument in the error
 
     Code
       f(NA)
@@ -26,12 +26,12 @@
       Error in `g()`:
       ! `coef` must be a numeric vector or array, not a list.
     Code
-      assert_numeric(NULL, var_name = "x")
+      h(NULL)
     Condition
-      Error:
+      Error in `h()`:
       ! `x` must be a numeric vector or matrix, not `NULL`.
 
-# assert_length() returns its input invisibly and names the argument in the error
+# assert_length() names the argument in the error
 
     Code
       f(1:6)
@@ -42,11 +42,6 @@
       g(1:6)
     Condition
       Error in `g()`:
-      ! `values` must have one value per knot (4), not 6.
-    Code
-      h(1:6)
-    Condition
-      Error in `h()`:
       ! `val` must have one value per grid point (8000000000), not 6.
 
 # ipol() checks the grid of the grid methods
