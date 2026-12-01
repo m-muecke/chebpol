@@ -12,7 +12,6 @@ ipol_fh <- function(val, grid, degree, ...) {
       paste(dim(val), collapse = " x ")
     )
   }
-  degree <- rep_len(as.integer(degree), length(grid))
   # calculate weights, formula 18 in Floater & Hormann, in C, parallelized
   weights <- .Call(c_fh_weights, grid, degree, getOption("chebpol.threads"))
   n_dim <- length(grid)
