@@ -12,7 +12,7 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   n_knots <- ncol(knots)
   n_dim <- nrow(knots)
   if (length(val) != n_knots) {
-    stop(sprintf("`val` must have one value per knot (%d), not %d.", n_knots, length(val)))
+    stopf("`val` must have one value per knot (%d), not %d.", n_knots, length(val))
   }
   domain <- knots_domain(knots)
   spans <- vapply(domain, diff, numeric(1L), USE.NAMES = FALSE)
@@ -21,7 +21,7 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   }
   if (k > 0) {
     if (abs(round(k) - k) > sqrt(.Machine$double.eps)) {
-      stop(sprintf("A positive `k` must be a whole number, not %s.", format(k)))
+      stopf("A positive `k` must be a whole number, not %s.", format(k))
     }
     k <- as.integer(round(k))
   }
@@ -39,11 +39,11 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
       stop("`normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.")
     }
     if (n_dim %% nrow(normalize) != 0L) {
-      stop(sprintf(
+      stopf(
         "The number of rows of `normalize` (%d) must divide the number of dimensions (%d).",
         nrow(normalize),
         n_dim
-      ))
+      )
     }
     scale <- normalize[, 1L]
     offset <- normalize[, 2L]
@@ -92,11 +92,11 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   sol <- tryCatch(solve(mat, rhs), error = \(e) NULL)
   if (is.null(sol)) {
     if (!nowarn) {
-      msg <- paste0(
-        "Can't fit the spline exactly, falling back to a least squares fit.",
-        if (normalize) "" else " Try `normalize = TRUE`."
+      warningf(
+        "Can't fit the spline exactly, falling back to a least squares fit.%s",
+        if (normalize) "" else " Try `normalize = TRUE`.",
+        call = sys.call(sys.parent())
       )
-      warning(warningCondition(msg, call = sys.call(sys.parent())))
     }
     sol <- stats::lm.fit(mat, rhs)$coefficients
     sol[is.na(sol)] <- 0

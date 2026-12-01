@@ -12,19 +12,18 @@ is_whole <- function(x, lower = 0) {
 
 assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.parent())) {
   if (is.null(grid)) {
-    msg <- sprintf("`grid` must be given for method = \"%s\".", method)
-    stop(errorCondition(msg, call = call))
+    stopf("`grid` must be given for method = \"%s\".", method, call = call)
   }
   if (any(lengths(grid) < min_points)) {
-    msg <- sprintf(
+    stopf(
       "Each `grid` dimension must have at least %s for method = \"%s\".",
       c("one point", "two points")[min_points],
-      method
+      method,
+      call = call
     )
-    stop(errorCondition(msg, call = call))
   }
   unsorted <- vapply(grid, \(x) is.unsorted(x, strictly = TRUE) && is.unsorted(-x, strictly = TRUE), logical(1L))
   if (any(unsorted)) {
-    stop(errorCondition("Each `grid` dimension must be strictly increasing or strictly decreasing.", call = call))
+    stopf("Each `grid` dimension must be strictly increasing or strictly decreasing.", call = call)
   }
 }

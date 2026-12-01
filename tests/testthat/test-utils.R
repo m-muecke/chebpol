@@ -35,6 +35,17 @@ test_that("interpolants error when the input is not numeric", {
   })
 })
 
+test_that("stopf() and warningf() format the message and report the calling function", {
+  f <- function(x) stopf("`x` must be %d, not %s.", 1L, x)
+  g <- function(x) warningf("`x` is %s.", x)
+  h <- function(x) stopf("`x` is %s.", x, call = quote(other()))
+  expect_snapshot(error = TRUE, {
+    f("a")
+    h("a")
+  })
+  expect_snapshot(g("a"))
+})
+
 test_that("as_double() converts integers and logicals and keeps their attributes", {
   expect_identical(as_double(matrix(1:4, 2)), matrix(c(1, 2, 3, 4), 2))
   expect_identical(as_double(c(TRUE, FALSE)), c(1, 0))

@@ -10,7 +10,7 @@ ipol_multilinear <- function(val, grid, ..., blend = NULL) {
   }
   n <- prod(lengths(grid))
   if (length(val) != n) {
-    stop(sprintf("`val` must have one value per grid point (%d), not %d.", n, length(val)))
+    stopf("`val` must have one value per grid point (%d), not %d.", n, length(val))
   }
   val <- as.numeric(val)
   n_dim <- length(grid)

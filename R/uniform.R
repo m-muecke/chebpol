@@ -15,7 +15,7 @@ ipol_uniform <- function(val, dims = NULL, intervals = NULL, ...) {
     }
     val <- evalongrid(val, ..., grid = grid)
     if (length(dim(val)) != length(dims)) {
-      stop(sprintf("The function `val` must return a single number, not %d values.", dim(val)[1L]))
+      stopf("The function `val` must return a single number, not %d values.", dim(val)[1L])
     }
     names(dim(val)) <- names(dims)
   }

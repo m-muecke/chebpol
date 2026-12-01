@@ -8,11 +8,11 @@ ipol_fh <- function(val, grid, degree, ...) {
   if (!is.array(val)) {
     dim(val) <- dims
   } else if (!identical(unname(dim(val)), dims)) {
-    stop(sprintf(
+    stopf(
       "`val` must have dimensions %s to match `grid`, not %s.",
       paste(dims, collapse = " x "),
       paste(dim(val), collapse = " x ")
-    ))
+    )
   }
   degree <- rep_len(as.integer(degree), length(grid))
   # calculate weights, formula 18 in Floater & Hormann, in C, parallelized

@@ -127,7 +127,7 @@ ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
   if (is.function(val)) {
     val <- evalongrid(val, dims, intervals, ...)
     if (length(dim(val)) != length(dims)) {
-      stop(sprintf("The function `val` must return a single number, not %d values.", dim(val)[1L]))
+      stopf("The function `val` must return a single number, not %d values.", dim(val)[1L])
     }
     names(dim(val)) <- names(dims)
   }
@@ -174,7 +174,7 @@ ipol_general <- function(val, grid, ...) {
     dim(val) <- length(val)
   }
   if (prod(lengths(grid)) != length(val)) {
-    stop(sprintf("`val` must have one value per grid point (%d), not %d.", prod(lengths(grid)), length(val)))
+    stopf("`val` must have one value per grid point (%d), not %d.", prod(lengths(grid)), length(val))
   }
   dim(val) <- lengths(grid)
 

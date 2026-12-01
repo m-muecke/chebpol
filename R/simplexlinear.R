@@ -6,7 +6,7 @@ ipol_simplexlinear <- function(val, knots, ..., blend = NULL) {
     val <- apply(knots, 2L, val, ...)
   }
   if (length(val) != ncol(knots)) {
-    stop(sprintf("`val` must have one value per knot (%d), not %d.", ncol(knots), length(val)))
+    stopf("`val` must have one value per knot (%d), not %d.", ncol(knots), length(val))
   }
   val <- as_double(val)
   dtri <- t(geometry::delaunayn(t(knots), options = "Qt Pp"))

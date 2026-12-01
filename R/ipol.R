@@ -124,7 +124,7 @@ ipol <- function(
 ) {
   method <- match.arg(method)
   if (!is.function(val) && !is.numeric(val) && !is.logical(val)) {
-    stop(sprintf("`val` must be numeric values or a function, not a %s.", class(val)[1L]))
+    stopf("`val` must be numeric values or a function, not a %s.", class(val)[1L])
   }
   val <- as_double(val)
   # a single dimension may be given as a bare vector
@@ -166,7 +166,7 @@ ipol <- function(
       assert_grid(grid, "fh")
       k <- k %||% pmin(4L, lengths(grid) - 1L)
       if (!length(k) %in% c(1L, length(grid))) {
-        stop(sprintf("`k` must have length 1 or %d, not %d.", length(grid), length(k)))
+        stopf("`k` must have length 1 or %d, not %d.", length(grid), length(k))
       }
       k <- rep_len(k, length(grid))
       if (!is_whole(k) || any(k > lengths(grid) - 1L)) {

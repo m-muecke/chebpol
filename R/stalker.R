@@ -18,7 +18,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
   }
   n <- prod(lengths(grid))
   if (length(val) != n) {
-    stop(sprintf("`val` must have one value per grid point (%d), not %d.", n, length(val)))
+    stopf("`val` must have one value per grid point (%d), not %d.", n, length(val))
   }
 
   default_degree <- rep_len(as.numeric(degree), length(grid))
@@ -56,7 +56,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
 ipol_stalker <- function(val, grid, ..., blend = NULL, method = "stalker") {
   if (any(vapply(grid, is.unsorted, logical(1L)))) {
     if (!is.function(val)) {
-      stop(sprintf("`grid` must be increasing for method = \"%s\".", method))
+      stopf("`grid` must be increasing for method = \"%s\".", method)
     }
     grid <- lapply(grid, sort)
   }
