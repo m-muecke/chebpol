@@ -224,6 +224,10 @@
   failed with “missing value where TRUE/FALSE needed” or gave an
   interpolant that returned `NaN`.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) now
+  stops with an error when `dims` is not whole numbers and `val` holds
+  values. Previously `dims = c(2.5, 2)` was silently truncated to
+  `c(2, 2)`.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) now
   stops with an error when `knots` is not a numeric vector or matrix, is
   empty, or contains missing or infinite values. Previously these failed
   with unrelated errors, such as “missing value where TRUE/FALSE needed”

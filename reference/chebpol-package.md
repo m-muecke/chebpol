@@ -52,14 +52,14 @@ one-dimensional grids, there is the Floater-Hormann interpolation
 `ipol(..., method = "multilinear")`. These methods work on uniform grids
 as well. There is also a `method = "stalker"` which is a shape
 preserving spline, and a variant `method = "hstalker"`. Both are
-described in a vignette. These splines in one dimension attempt to
-honour monotonicity and local extrema, in particular the `"hstalker"` is
+described in a vignette. These splines in one dimension attempt to honor
+monotonicity and local extrema, in particular the `"hstalker"` is
 positivity-preserving in the sense that it will preserve maxima and
 minima.
 
 ## Scattered data
 
-For scattered data, not necessarily organised as a Cartesian product
+For scattered data, not necessarily organized as a Cartesian product
 grid, there is a simplex linear interpolation available with
 `ipol(..., method = "simplexlinear")`, and a polyharmonic spline with
 `ipol(..., method = "polyharmonic")`.
