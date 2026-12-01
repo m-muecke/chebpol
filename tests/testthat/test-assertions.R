@@ -38,9 +38,11 @@ test_that("assert_length() returns its input invisibly and names the argument in
   expect_identical(expect_invisible(assert_length(1:6, 6, what = "grid point")), 1:6)
   f <- function(val) assert_length(val, 4, what = "knot")
   g <- function(val) assert_length(val, 4, what = "knot", var_name = "values")
+  h <- function(val) assert_length(val, 8e9, what = "grid point")
   expect_snapshot(error = TRUE, {
     f(1:6)
     g(1:6)
+    h(1:6)
   })
 })
 

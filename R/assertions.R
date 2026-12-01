@@ -45,7 +45,7 @@ assert_numeric <- function(
 
 assert_length <- function(x, len, what, var_name = deparse1(substitute(x)), call = sys.call(sys.parent())) {
   if (length(x) != len) {
-    stopf("`%s` must have one value per %s (%d), not %d.", var_name, what, len, length(x), call = call)
+    stopf("`%s` must have one value per %s (%.0f), not %.0f.", var_name, what, len, length(x), call = call)
   }
   invisible(x)
 }

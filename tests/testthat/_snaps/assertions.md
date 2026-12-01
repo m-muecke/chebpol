@@ -43,6 +43,11 @@
     Condition
       Error in `g()`:
       ! `values` must have one value per knot (4), not 6.
+    Code
+      h(1:6)
+    Condition
+      Error in `h()`:
+      ! `val` must have one value per grid point (8000000000), not 6.
 
 # ipol() checks the grid of the grid methods
 
