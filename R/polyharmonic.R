@@ -14,7 +14,6 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
     stopf("`val` must have one value per knot (%d), not %d.", n_knots, length(val))
   }
   domain <- knots_domain(knots)
-  spans <- vapply(domain, diff, numeric(1L), USE.NAMES = FALSE)
   if (!is_number(k) || k == 0 || k > .Machine$integer.max) {
     stop("`k` must be a positive whole number or a negative number.")
   }
@@ -30,13 +29,12 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   } else if (!is.matrix(normalize) && length(normalize) == 2L) {
     dim(normalize) <- c(1L, 2L)
   }
-  if (!is.matrix(normalize) && length(normalize) != 1L) {
+  flag <- !is.matrix(normalize) && length(normalize) == 1L
+  pairs <- is.matrix(normalize) && ncol(normalize) == 2L
+  if (!flag && !pairs) {
     stop("`normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.")
   }
-  if (is.matrix(normalize)) {
-    if (ncol(normalize) != 2L) {
-      stop("`normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.")
-    }
+  if (pairs) {
     if (n_dim %% nrow(normalize) != 0L) {
       stopf(
         "The number of rows of `normalize` (%d) must divide the number of dimensions (%d).",
@@ -46,19 +44,14 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
     }
     scale <- normalize[, 1L]
     offset <- normalize[, 2L]
-    normfun <- crate(function(x) scale * (x - offset), scale, offset)
-    knots <- normfun(knots)
-    normalize <- TRUE
   } else if (normalize) {
+    spans <- vapply(domain, diff, numeric(1L), USE.NAMES = FALSE)
     scale <- 1 / ifelse(spans > 0, spans, 1)
     offset <- apply(knots, 1L, min)
-    normfun <- crate(function(x) scale * (x - offset), scale, offset)
-    knots <- normfun(knots)
-    normalize <- TRUE
-  } else {
-    normfun <- identity
-    normalize <- FALSE
   }
+  normalized <- pairs || normalize
+  normfun <- if (normalized) crate(function(x) scale * (x - offset), scale, offset) else identity
+  knots <- normfun(knots)
 
   threads <- getOption("chebpol.threads")
   A <- .Call(c_polyharmonic_kernel_matrix, knots, k, threads)
@@ -93,7 +86,7 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
     if (!nowarn) {
       warningf(
         "Can't fit the spline exactly, falling back to a least squares fit.%s",
-        if (normalize) "" else " Try `normalize = TRUE`.",
+        if (normalized) "" else " Try `normalize = TRUE`.",
         call = sys.call(sys.parent())
       )
     }
