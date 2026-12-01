@@ -1,5 +1,3 @@
-# Chebyshev transformation.  I.e. coefficients for given function values in the knots.
-
 # The Chebyshev knots of order n on an interval
 chebyshev_knots_1d <- function(n, interval = NULL) {
   kn <- cospi((seq_len(n) - 0.5) / n)
@@ -135,7 +133,7 @@ ipol_chebyshev <- function(val, dims, intervals, ...) {
   nms <- names(intervals) %||% names(dim(val))
 
   if (is.null(intervals)) {
-    # it's [-1, 1] intervals, so drop transformation
+    # the points are already in [-1, 1], so they need no mapping
     fun <- function(x, threads = getOption("chebpol.threads")) {
       x <- as_points(x, n_dim)
       .Call(c_eval_chebyshev, x, coef, threads)
@@ -143,7 +141,7 @@ ipol_chebyshev <- function(val, dims, intervals, ...) {
     fun <- crate(fun, coef, n_dim)
     domain <- rep(list(c(-1, 1)), n_dim)
   } else {
-    # it's intervals, create mapping into [-1, 1]
+    # map the points from the intervals into [-1, 1]
     scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
     mid <- vapply(intervals, mean, numeric(1L))
 

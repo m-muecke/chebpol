@@ -45,13 +45,13 @@ the Floater-Hormann interpolation \code{ipol(..., method = "fh")}, and a transfo
 \code{ipol(..., method = "general")}, as well as a multilinear \code{ipol(..., method = "multilinear")}.
 These methods work on uniform grids as well. There is also a \code{method = "stalker"} which is a
 shape preserving spline, and a variant \code{method = "hstalker"}. Both are described in a vignette.
-These splines in one dimension attempt to honour monotonicity and local extrema, in particular
+These splines in one dimension attempt to honor monotonicity and local extrema, in particular
 the \code{"hstalker"} is positivity-preserving in the sense that it will preserve maxima and minima.
 }
 
 \section{Scattered data}{
 
-For scattered data, not necessarily organised as a Cartesian product grid, there is a simplex
+For scattered data, not necessarily organized as a Cartesian product grid, there is a simplex
 linear interpolation available with \code{ipol(..., method = "simplexlinear")}, and a polyharmonic
 spline with \code{ipol(..., method = "polyharmonic")}.
 }

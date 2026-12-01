@@ -1,8 +1,7 @@
+# A polyharmonic spline with a linear term. The centers are the columns of `knots`, and `val` holds
+# the function values there. A positive k uses the kernel r^k, times log(r) for even k, so k = 2
+# gives thin-plate splines. A negative k uses the Gaussian kernel exp(k * r^2), with sigma^2 = -1 / k.
 ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...) {
-  # Linear polyharmonic splines. Centres are columns in matrix knots. Function values in val.
-  # k = 2 yields thin-plate splines.
-  # k < 0 yields Gaussian kernel splines, with sigma^2 = -1 / k
-  # we compute r^2, so powers etc. are adjusted for that case
   if (!is_flag(nowarn)) {
     stop("`nowarn` must be `TRUE` or `FALSE`.")
   }

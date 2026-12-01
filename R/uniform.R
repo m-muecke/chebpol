@@ -1,8 +1,6 @@
-# we can actually find the grid-maps for uniform grids.
-# the Chebyshev knots are cos(pi * (j + 0.5) / n) for j = 0, ..., n - 1. These should
-# map into the n grid points. These have distance 2 / (n - 1), starting in -1, ending in 1
-# so they are -1 + 2 * j / (n - 1). After some manipulation, the function is:
-
+# Maps a uniform grid on [-1, 1] onto the Chebyshev knots. The n uniform grid points are
+# -1 + 2 * j / (n - 1) and the Chebyshev knots are cos(pi * (j + 0.5) / n), for j = 0, ..., n - 1.
+# Eliminating j gives:
 uniform_to_chebyshev <- function(x, n) sinpi(0.5 * x * (1 - n) / n)
 
 ipol_uniform <- function(val, dims, intervals, ...) {

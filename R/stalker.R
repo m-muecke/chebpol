@@ -1,4 +1,4 @@
-# Precompute some values used in the stalker evaluation
+# The powers of the grid spacings and the inverse determinants that the old stalker evaluation uses
 oldstalker_precomp <- function(dmin, dplus, degree) {
   powmin <- Map(`^`, dmin, degree)
   powplus <- Map(`^`, dplus, degree)

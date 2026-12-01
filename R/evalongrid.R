@@ -56,7 +56,7 @@
 #' f <- function(x) c(prod(x), sum(x^2))
 #' evalongrid(f, grid = grid)
 evalongrid <- function(fun, dims, intervals = NULL, ..., grid = NULL) {
-  # do a call to stuff which doesn't really expand the grid
+  # the C code steps through the grid points without expanding the grid
   grid <- as_grid(grid) %||% chebknots(dims, intervals)
   fun <- match.fun(fun)
   .Call(c_eval_on_grid, \(x) fun(x, ...), grid)
