@@ -350,6 +350,11 @@
   between the knots, and the other cases failed with “missing value
   where TRUE/FALSE needed” or “the condition has length \> 1”.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "polyharmonic"` now stops with an error when a positive `k`
+  is not exactly a whole number, as the other whole number arguments do.
+  Previously a `k` within about 1.5e-8 of a whole number,
+  e.g. `k = 2 + 1e-9`, was rounded.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "polyharmonic"` now stops with an error when `nowarn` is not
   `TRUE` or `FALSE`. Previously `nowarn = NA` failed with “missing value
   where TRUE/FALSE needed”, and only when the fit fell back to least

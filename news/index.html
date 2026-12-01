@@ -192,6 +192,8 @@
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> now stops with an error when <code>k</code> is zero, missing, infinite or not a single number. Previously <code>k = 0</code> silently fitted a spline with a logarithmic kernel that could be far off between the knots, and the other cases failed with “missing value where TRUE/FALSE needed” or “the condition has length &gt; 1”.</li>
 <li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> now stops with an error when a positive <code>k</code> is not exactly a whole number, as the other whole number arguments do. Previously a <code>k</code> within about 1.5e-8 of a whole number, e.g. <code>k = 2 + 1e-9</code>, was rounded.</li>
+<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> now stops with an error when <code>nowarn</code> is not <code>TRUE</code> or <code>FALSE</code>. Previously <code>nowarn = NA</code> failed with “missing value where TRUE/FALSE needed”, and only when the fit fell back to least squares.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> now stops with an error when the number of values differs from the number of knots. Previously it warned about falling back to a least squares fit and suggested <code>normalize = TRUE</code>.</li>
