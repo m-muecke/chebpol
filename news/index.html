@@ -136,6 +136,8 @@
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> now stops with an error when <code>grid</code> contains missing or infinite values, or values that are not numbers, such as strings. Previously these failed with “missing value where TRUE/FALSE needed” or gave an interpolant that returned <code>NaN</code>.</li>
 <li>
+<code><a href="../reference/ipol.html">ipol()</a></code> now stops with an error when <code>knots</code> is not a numeric vector or matrix, is empty, or contains missing or infinite values. Previously these failed with unrelated errors, such as “missing value where TRUE/FALSE needed” for a missing value or “REAL() can only be applied to a ‘numeric’, not a ‘list’” for a data frame.</li>
+<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "chebyshev"</code> or <code>"uniform"</code> now stops with an error when the function does not return a single number. Previously a function returning a vector gave an interpolant with one variable too many, treating the position in the returned vector as an extra dimension.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> now stops with an error when <code>val</code> is neither numeric values nor a function, such as a function name given as a string. Previously such input failed with unrelated errors, and a list of values was accepted by some methods.</li>

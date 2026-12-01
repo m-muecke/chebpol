@@ -217,6 +217,12 @@
   or values that are not numbers, such as strings. Previously these
   failed with “missing value where TRUE/FALSE needed” or gave an
   interpolant that returned `NaN`.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) now
+  stops with an error when `knots` is not a numeric vector or matrix, is
+  empty, or contains missing or infinite values. Previously these failed
+  with unrelated errors, such as “missing value where TRUE/FALSE needed”
+  for a missing value or “REAL() can only be applied to a ‘numeric’, not
+  a ‘list’” for a data frame.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "chebyshev"` or `"uniform"` now stops with an error when the
   function does not return a single number. Previously a function
