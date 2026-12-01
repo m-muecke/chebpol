@@ -80,7 +80,7 @@
 * `ipol()` with `method = "polyharmonic"` now fits knots on a line or plane and is more accurate when coordinates have large offsets or very different scales.
 * `ipol()` with `method = "polyharmonic"` now fits a spline with a single knot. Previously it failed with "invalid 'nrow' value".
 * `ipol()` with `method = "polyharmonic"` now stops with an error when `k` is zero, missing, infinite or not a single number. Previously `k = 0` silently fitted a spline with a logarithmic kernel that could be far off between the knots, and the other cases failed with "missing value where TRUE/FALSE needed" or "the condition has length > 1".
-* `ipol()` with `method = "polyharmonic"` now stops with an error when a positive `k` is not exactly a whole number, as the other whole number arguments do. Previously a `k` within about 1.5e-8 of a whole number, e.g. `k = 2 + 1e-9`, was rounded.
+* `ipol()` with `method = "polyharmonic"` now stops with an error for a positive `k` that is almost a whole number, e.g. `2 + 1e-9`, instead of rounding it.
 * `ipol()` with `method = "polyharmonic"` now stops with an error when `nowarn` is not `TRUE` or `FALSE`. Previously `nowarn = NA` failed with "missing value where TRUE/FALSE needed", and only when the fit fell back to least squares.
 * `ipol()` with `method = "polyharmonic"` now stops with an error when the number of values differs from the number of knots. Previously it warned about falling back to a least squares fit and suggested `normalize = TRUE`.
 * `ipol()` with `method = "stalker"`, `"hstalker"` or `"oldstalker"` now stops with an error when a grid dimension has a single point. Previously the spline read past the end of the values and the grid.
