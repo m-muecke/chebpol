@@ -208,6 +208,12 @@
   now accept functions that return integer or logical values, and stop
   with an error when the length of the returned value changes between
   grid points.
+- [`evalongrid()`](https://m-muecke.github.io/chebpol/reference/evalongrid.md)
+  and
+  [`evalongridV()`](https://m-muecke.github.io/chebpol/reference/evalongrid.md)
+  now stop with an error when `grid` is not numeric, such as strings or
+  a factor, as
+  [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) does.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with an explicit `blend` now keep their `arity`
   and `domain` attributes. Previously setting the default blend dropped
@@ -350,10 +356,9 @@
   between the knots, and the other cases failed with “missing value
   where TRUE/FALSE needed” or “the condition has length \> 1”.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
-  `method = "polyharmonic"` now stops with an error when a positive `k`
-  is not exactly a whole number, as the other whole number arguments do.
-  Previously a `k` within about 1.5e-8 of a whole number,
-  e.g. `k = 2 + 1e-9`, was rounded.
+  `method = "polyharmonic"` now stops with an error for a positive `k`
+  that is almost a whole number, e.g. `2 + 1e-9`, instead of rounding
+  it.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "polyharmonic"` now stops with an error when `nowarn` is not
   `TRUE` or `FALSE`. Previously `nowarn = NA` failed with “missing value
