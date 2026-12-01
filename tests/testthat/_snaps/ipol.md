@@ -36,6 +36,44 @@
       Error in `ipol()`:
       ! `grid` must not contain missing or infinite values.
 
+# ipol() errors on knots that are not a numeric vector or matrix of finite values
+
+    Code
+      ipol(sum, knots = c(0, NA, 1), method = "polyharmonic")
+    Condition
+      Error in `ipol()`:
+      ! `knots` must not contain missing or infinite values.
+    Code
+      ipol(sum, knots = rbind(c(0, 1, 0), c(0, 0, Inf)), method = "simplexlinear")
+    Condition
+      Error in `ipol()`:
+      ! `knots` must not contain missing or infinite values.
+    Code
+      ipol(sum, knots = matrix(c("0", "1", "2", "3"), 2L), method = "polyharmonic")
+    Condition
+      Error in `ipol()`:
+      ! `knots` must be a numeric vector or matrix, not a character matrix.
+    Code
+      ipol(sum, knots = data.frame(a = c(0, 0), b = c(1, 0), c = c(0, 1)), method = "polyharmonic")
+    Condition
+      Error in `ipol()`:
+      ! `knots` must be a numeric vector or matrix, not a data.frame.
+    Code
+      ipol(sum, knots = list(c(0, 1), c(0, 1)), method = "simplexlinear")
+    Condition
+      Error in `ipol()`:
+      ! `knots` must be a numeric vector or matrix, not a list.
+    Code
+      ipol(sum, knots = array(0, c(2L, 3L, 4L)), method = "polyharmonic")
+    Condition
+      Error in `ipol()`:
+      ! `knots` must be a matrix with one knot per column, not an array with 3 dimensions.
+    Code
+      ipol(sum, knots = matrix(0, 2L, 0L), method = "polyharmonic")
+    Condition
+      Error in `ipol()`:
+      ! `knots` must not be empty.
+
 # ipol() errors when the function does not return a single number
 
     Code

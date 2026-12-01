@@ -33,6 +33,39 @@ as_intervals <- function(intervals, n_dim, what = "val", call = sys.call(sys.par
   intervals
 }
 
+as_knots <- function(knots, call = sys.call(sys.parent())) {
+  if (is.null(knots)) {
+    return()
+  }
+  if (!is.numeric(knots) && !is.logical(knots)) {
+    what <- if (!is.atomic(knots) || is.object(knots)) {
+      class(knots)[1L]
+    } else {
+      paste(typeof(knots), if (is.matrix(knots)) "matrix" else "vector")
+    }
+    msg <- sprintf("`knots` must be a numeric vector or matrix, not a %s.", what)
+    stop(errorCondition(msg, call = call))
+  }
+  if (length(dim(knots)) > 2L) {
+    msg <- sprintf(
+      "`knots` must be a matrix with one knot per column, not an array with %d dimensions.",
+      length(dim(knots))
+    )
+    stop(errorCondition(msg, call = call))
+  }
+  if (length(knots) == 0L) {
+    stop(errorCondition("`knots` must not be empty.", call = call))
+  }
+  if (!all(is.finite(knots))) {
+    stop(errorCondition("`knots` must not contain missing or infinite values.", call = call))
+  }
+  knots <- as_double(knots)
+  if (!is.matrix(knots)) {
+    dim(knots) <- c(1L, length(knots))
+  }
+  knots
+}
+
 knots_domain <- function(knots) {
   domain <- lapply(seq_len(nrow(knots)), \(i) range(knots[i, ]))
   names(domain) <- rownames(knots)

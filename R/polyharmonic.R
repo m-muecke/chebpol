@@ -6,9 +6,6 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   if (!is_flag(nowarn)) {
     stop("`nowarn` must be `TRUE` or `FALSE`.")
   }
-  if (is.null(dim(knots))) {
-    dim(knots) <- c(1L, length(knots))
-  }
   if (is.function(val)) {
     val <- apply(knots, 2L, val, ...)
   }

@@ -100,6 +100,18 @@ test_that("ipol() errors on a grid with missing or infinite values", {
   })
 })
 
+test_that("ipol() errors on knots that are not a numeric vector or matrix of finite values", {
+  expect_snapshot(error = TRUE, {
+    ipol(sum, knots = c(0, NA, 1), method = "polyharmonic")
+    ipol(sum, knots = rbind(c(0, 1, 0), c(0, 0, Inf)), method = "simplexlinear")
+    ipol(sum, knots = matrix(c("0", "1", "2", "3"), 2L), method = "polyharmonic")
+    ipol(sum, knots = data.frame(a = c(0, 0), b = c(1, 0), c = c(0, 1)), method = "polyharmonic")
+    ipol(sum, knots = list(c(0, 1), c(0, 1)), method = "simplexlinear")
+    ipol(sum, knots = array(0, c(2L, 3L, 4L)), method = "polyharmonic")
+    ipol(sum, knots = matrix(0, 2L, 0L), method = "polyharmonic")
+  })
+})
+
 test_that("ipol() errors when the function does not return a single number", {
   expect_snapshot(error = TRUE, {
     ipol(\(x) c(x, 1), dims = 3, method = "chebyshev")

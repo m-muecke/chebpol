@@ -127,7 +127,6 @@ ipol <- function(
     stop(sprintf("`val` must be numeric values or a function, not a %s.", class(val)[1L]))
   }
   val <- as_double(val)
-  knots <- as_double(knots)
   # a single dimension may be given as a bare vector
   if (!is.null(grid) && !is.list(grid)) {
     grid <- list(grid)
@@ -160,7 +159,7 @@ ipol <- function(
       if (is.null(knots) && is.null(grid)) {
         stop("`knots` or `grid` must be given for method = \"simplexlinear\".")
       }
-      knots <- knots %||% grid_knots(grid)
+      knots <- as_knots(knots) %||% grid_knots(grid)
       ipol_simplexlinear(val, knots, ...)
     },
     fh = {
@@ -196,7 +195,7 @@ ipol <- function(
       if (is.null(knots) && is.null(grid)) {
         stop("`knots` or `grid` must be given for method = \"polyharmonic\".")
       }
-      knots <- knots %||% grid_knots(grid)
+      knots <- as_knots(knots) %||% grid_knots(grid)
       k <- k %||% 3
       ipol_polyharmonic(val, knots, k = k, ...)
     },

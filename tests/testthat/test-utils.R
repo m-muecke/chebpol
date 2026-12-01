@@ -42,6 +42,14 @@ test_that("as_double() converts integers and logicals and keeps their attributes
   expect_null(as_double(NULL))
 })
 
+test_that("as_knots() returns a double matrix with one knot per column", {
+  expect_identical(as_knots(1:3), matrix(c(1, 2, 3), 1L))
+  expect_identical(as_knots(array(c(0, 1))), matrix(c(0, 1), 1L))
+  knots <- rbind(a = c(0L, 1L), b = c(2L, 3L))
+  expect_identical(as_knots(knots), knots + 0)
+  expect_null(as_knots(NULL))
+})
+
 test_that("crate() keeps only the named objects in the environment of a function", {
   a <- 1
   unused <- 2
