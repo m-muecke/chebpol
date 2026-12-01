@@ -104,6 +104,7 @@ test_that("ipol() errors on a grid that is not numeric", {
     ipol(1:2, grid = c("a", "b"), method = "fh")
     ipol(1:3, grid = list(c("1", "2", "3")), method = "fh")
     ipol(sum, grid = list(0:2, factor(c("a", "b", "c"))), method = "fh")
+    ipol(1:2, grid = c(TRUE, FALSE), method = "fh")
   })
 })
 

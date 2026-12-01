@@ -30,6 +30,11 @@
     Condition
       Error in `h()`:
       ! `x` must be a numeric vector or matrix, not `NULL`.
+    Code
+      h(TRUE)
+    Condition
+      Error in `h()`:
+      ! `x` must be a numeric vector or matrix, not a logical vector.
 
 # assert_length() names the argument in the error
 
@@ -128,4 +133,9 @@
     Condition
       Error in `ml()`:
       ! `x` must be a numeric vector or matrix, not a factor.
+    Code
+      ml(c(TRUE, FALSE))
+    Condition
+      Error in `ml()`:
+      ! `x` must be a numeric vector or matrix, not a logical vector.
 

@@ -111,6 +111,8 @@ test_that("chebcoef() and chebeval() error on input that is not numeric", {
     chebeval("a", coef)
     chebeval(0.5, "a")
     chebeval(0.5, list(1, 2))
+    chebeval(TRUE, coef)
+    chebcoef(TRUE)
   })
 })
 

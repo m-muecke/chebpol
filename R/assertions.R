@@ -27,7 +27,7 @@ assert_flag <- function(x, call = sys.call(sys.parent())) {
 }
 
 assert_numeric <- function(x, what = "vector or matrix", call = sys.call(sys.parent())) {
-  if (!is.numeric(x) && !is.logical(x)) {
+  if (!is.numeric(x)) {
     stopf("`%s` must be a numeric %s, not %s.", deparse1(substitute(x)), what, obj_type(x), call = call)
   }
 }
@@ -67,7 +67,7 @@ as_grid <- function(grid, call = sys.call(sys.parent())) {
   if (length(grid) == 0L) {
     stopf("`grid` must have at least one dimension.", call = call)
   }
-  ok <- vapply(grid, \(x) is.numeric(x) || is.logical(x), logical(1L))
+  ok <- vapply(grid, is.numeric, logical(1L))
   if (!all(ok)) {
     stopf("Each `grid` dimension must be a numeric vector, not %s.", obj_type(grid[[which.min(ok)]]), call = call)
   }

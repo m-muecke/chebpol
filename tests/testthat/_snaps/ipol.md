@@ -46,6 +46,11 @@
     Condition
       Error in `ipol()`:
       ! Each `grid` dimension must be a numeric vector, not a factor.
+    Code
+      ipol(1:2, grid = c(TRUE, FALSE), method = "fh")
+    Condition
+      Error in `ipol()`:
+      ! Each `grid` dimension must be a numeric vector, not a logical vector.
 
 # ipol() errors when dims is not non-negative whole numbers
 

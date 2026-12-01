@@ -21,7 +21,6 @@ test_that("obj_type() describes atomic vectors by type and shape and other objec
 test_that("assert_flag() and assert_numeric() name the argument in the error", {
   expect_no_error(assert_flag(TRUE))
   expect_no_error(assert_numeric(1:3))
-  expect_no_error(assert_numeric(c(TRUE, FALSE)))
   f <- function(dct) assert_flag(dct)
   g <- function(coef) assert_numeric(coef, what = "vector or array")
   h <- function(x) assert_numeric(x)
@@ -32,6 +31,7 @@ test_that("assert_flag() and assert_numeric() name the argument in the error", {
     g("a")
     g(list(1))
     h(NULL)
+    h(TRUE)
   })
 })
 
@@ -47,7 +47,7 @@ test_that("assert_length() names the argument in the error", {
 
 test_that("as_grid() returns a list of double vectors, one per dimension", {
   expect_identical(as_grid(1:3), list(c(1, 2, 3)))
-  expect_identical(as_grid(list(x = 0:1, y = c(TRUE, FALSE))), list(x = c(0, 1), y = c(1, 0)))
+  expect_identical(as_grid(list(x = 0:1, y = c(1, 0))), list(x = c(0, 1), y = c(1, 0)))
   expect_null(as_grid(NULL))
 })
 
@@ -114,5 +114,6 @@ test_that("interpolants error when the input is not numeric", {
     ml(data.frame(x = 0.1, y = 0.2))
     ml(list(0.1, 0.2))
     ml(factor(c(0, 1)))
+    ml(c(TRUE, FALSE))
   })
 })

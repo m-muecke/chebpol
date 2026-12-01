@@ -66,6 +66,16 @@
     Condition
       Error in `chebeval()`:
       ! `coef` must be a numeric vector or array, not a list.
+    Code
+      chebeval(TRUE, coef)
+    Condition
+      Error in `chebeval()`:
+      ! `x` must be a numeric vector or matrix, not a logical vector.
+    Code
+      chebcoef(TRUE)
+    Condition
+      Error in `chebcoef()`:
+      ! `val` must be a numeric vector or array, not a logical vector.
 
 # ipol() errors on malformed Chebyshev intervals
 

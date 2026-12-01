@@ -123,6 +123,7 @@ ipol <- function(
   ...
 ) {
   method <- match.arg(method)
+  # function values may be logical, such as those of a predicate
   if (!is.function(val) && !is.numeric(val) && !is.logical(val)) {
     stopf("`val` must be numeric values or a function, not %s.", obj_type(val))
   }
