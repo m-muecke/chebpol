@@ -29,7 +29,7 @@
       assert_numeric(NULL, var_name = "x")
     Condition
       Error:
-      ! `x` must be a numeric vector or matrix, not a NULL.
+      ! `x` must be a numeric vector or matrix, not `NULL`.
 
 # assert_length() returns its input invisibly and names the argument in the error
 

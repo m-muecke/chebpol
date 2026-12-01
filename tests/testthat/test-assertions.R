@@ -9,12 +9,13 @@ test_that("is_whole() accepts whole numbers", {
 })
 
 test_that("obj_type() describes atomic vectors by type and shape and other objects by class", {
-  expect_identical(obj_type("a"), "character vector")
-  expect_identical(obj_type(matrix("a")), "character matrix")
-  expect_identical(obj_type(array("a", c(1, 1, 1))), "character array")
-  expect_identical(obj_type(list(1)), "list")
-  expect_identical(obj_type(factor("a")), "factor")
-  expect_identical(obj_type(NULL), "NULL")
+  expect_identical(obj_type("a"), "a character vector")
+  expect_identical(obj_type(matrix("a")), "a character matrix")
+  expect_identical(obj_type(array("a", c(1, 1, 1))), "a character array")
+  expect_identical(obj_type(list(1)), "a list")
+  expect_identical(obj_type(factor("a")), "a factor")
+  expect_identical(obj_type(1L), "an integer vector")
+  expect_identical(obj_type(NULL), "`NULL`")
 })
 
 test_that("assert_flag() and assert_numeric() return their input invisibly and name the argument in the error", {

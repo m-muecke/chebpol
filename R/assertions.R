@@ -11,13 +11,17 @@ is_whole <- function(x) {
 }
 
 obj_type <- function(x) {
-  if (is.null(x) || !is.atomic(x) || is.object(x)) {
-    return(class(x)[1L])
+  if (is.null(x)) {
+    return("`NULL`")
   }
-  if (length(dim(x)) > 2L) {
-    return(paste(typeof(x), "array"))
+  type <- if (!is.atomic(x) || is.object(x)) {
+    class(x)[1L]
+  } else if (length(dim(x)) > 2L) {
+    paste(typeof(x), "array")
+  } else {
+    paste(typeof(x), if (is.matrix(x)) "matrix" else "vector")
   }
-  paste(typeof(x), if (is.matrix(x)) "matrix" else "vector")
+  paste(if (grepl("^[aeiou]", type)) "an" else "a", type)
 }
 
 assert_flag <- function(x, var_name = deparse1(substitute(x)), call = sys.call(sys.parent())) {
@@ -34,7 +38,7 @@ assert_numeric <- function(
   call = sys.call(sys.parent())
 ) {
   if (!is.numeric(x) && !is.logical(x)) {
-    stopf("`%s` must be a numeric %s, not a %s.", var_name, what, obj_type(x), call = call)
+    stopf("`%s` must be a numeric %s, not %s.", var_name, what, obj_type(x), call = call)
   }
   invisible(x)
 }
@@ -78,7 +82,7 @@ as_grid <- function(grid, call = sys.call(sys.parent())) {
   }
   ok <- vapply(grid, \(x) is.numeric(x) || is.logical(x), logical(1L))
   if (!all(ok)) {
-    stopf("Each `grid` dimension must be a numeric vector, not a %s.", obj_type(grid[[which.min(ok)]]), call = call)
+    stopf("Each `grid` dimension must be a numeric vector, not %s.", obj_type(grid[[which.min(ok)]]), call = call)
   }
   lapply(grid, as.numeric)
 }

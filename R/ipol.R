@@ -124,7 +124,7 @@ ipol <- function(
 ) {
   method <- match.arg(method)
   if (!is.function(val) && !is.numeric(val) && !is.logical(val)) {
-    stopf("`val` must be numeric values or a function, not a %s.", obj_type(val))
+    stopf("`val` must be numeric values or a function, not %s.", obj_type(val))
   }
   val <- as_double(val)
   if (!is.null(dims) && (!is_whole(dims) || any(dims < 0))) {
