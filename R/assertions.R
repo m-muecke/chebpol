@@ -83,6 +83,16 @@ as_grid <- function(grid, call = sys.call(sys.parent())) {
   lapply(grid, as.numeric)
 }
 
+sort_grid <- function(grid, method, sortable, call = sys.call(sys.parent())) {
+  if (!any(vapply(grid, is.unsorted, logical(1L)))) {
+    return(grid)
+  }
+  if (!sortable) {
+    stopf("`grid` must be increasing for method = \"%s\".", method, call = call)
+  }
+  lapply(grid, sort)
+}
+
 as_intervals <- function(intervals, n_dim, what = "val", call = sys.call(sys.parent())) {
   if (is.null(intervals)) {
     return()

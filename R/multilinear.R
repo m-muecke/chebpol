@@ -1,10 +1,5 @@
 ipol_multilinear <- function(val, grid, ..., blend = NULL) {
-  if (any(vapply(grid, is.unsorted, logical(1L)))) {
-    if (!is.function(val)) {
-      stop("`grid` must be increasing for method = \"multilinear\".")
-    }
-    grid <- lapply(grid, sort)
-  }
+  grid <- sort_grid(grid, "multilinear", sortable = is.function(val))
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }

@@ -7,12 +7,7 @@ oldstalker_precomp <- function(dmin, dplus, degree) {
 }
 
 ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
-  if (any(vapply(grid, is.unsorted, logical(1L)))) {
-    if (!is.function(val)) {
-      stop("`grid` must be increasing for method = \"oldstalker\".")
-    }
-    grid <- lapply(grid, sort)
-  }
+  grid <- sort_grid(grid, "oldstalker", sortable = is.function(val))
   n_dim <- length(grid)
   default_degree <- rep_len(as.numeric(degree), n_dim)
   # relative to the extent of the grid, so that it does not depend on its scale
@@ -53,12 +48,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
 }
 
 ipol_stalker <- function(val, grid, ..., blend = NULL, method) {
-  if (any(vapply(grid, is.unsorted, logical(1L)))) {
-    if (!is.function(val)) {
-      stopf("`grid` must be increasing for method = \"%s\".", method)
-    }
-    grid <- lapply(grid, sort)
-  }
+  grid <- sort_grid(grid, method, sortable = is.function(val))
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }

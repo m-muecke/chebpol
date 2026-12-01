@@ -63,6 +63,14 @@ test_that("assert_grid() returns the grid invisibly", {
   expect_identical(expect_invisible(assert_grid(grid, "fh")), grid)
 })
 
+test_that("sort_grid() sorts a grid that may be sorted and errors otherwise", {
+  grid <- list(c(0, 1, 2), c(3, 2, 1))
+  expect_identical(sort_grid(grid[1L], "multilinear", sortable = FALSE), grid[1L])
+  expect_identical(sort_grid(grid, "multilinear", sortable = TRUE), list(c(0, 1, 2), c(1, 2, 3)))
+  f <- function(grid) sort_grid(grid, "multilinear", sortable = FALSE)
+  expect_snapshot(f(grid), error = TRUE)
+})
+
 test_that("as_knots() returns a double matrix with one knot per column", {
   expect_identical(as_knots(1:3), matrix(c(1, 2, 3), 1L))
   expect_identical(as_knots(array(c(0, 1))), matrix(c(0, 1), 1L))

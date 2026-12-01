@@ -67,6 +67,14 @@
       Error in `ipol()`:
       ! Each `grid` dimension must be strictly increasing or strictly decreasing.
 
+# sort_grid() sorts a grid that may be sorted and errors otherwise
+
+    Code
+      f(grid)
+    Condition
+      Error in `f()`:
+      ! `grid` must be increasing for method = "multilinear".
+
 # interpolants accept a point, a matrix, or a vector of several points
 
     Code
