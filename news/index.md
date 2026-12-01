@@ -220,6 +220,11 @@
   now stop with an error when `grid` is not numeric, such as strings or
   a factor, as
   [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) does.
+- [`evalongridV()`](https://m-muecke.github.io/chebpol/reference/evalongrid.md)
+  now returns doubles when the function returns integer or logical
+  values, as
+  [`evalongrid()`](https://m-muecke.github.io/chebpol/reference/evalongrid.md)
+  does.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with an explicit `blend` now keep their `arity`
   and `domain` attributes. Previously setting the default blend dropped
