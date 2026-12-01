@@ -20,10 +20,10 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
     stop("`k` must be a positive whole number or a negative number.")
   }
   if (k > 0) {
-    if (abs(round(k) - k) > sqrt(.Machine$double.eps)) {
-      stopf("A positive `k` must be a whole number, not %s.", format(k))
+    if (!is_whole(k)) {
+      stopf("A positive `k` must be a whole number, not %s.", format(k, digits = 15L))
     }
-    k <- as.integer(round(k))
+    k <- as.integer(k)
   }
 
   if (length(normalize) == 1L && is.na(normalize)) {

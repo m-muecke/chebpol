@@ -3,10 +3,9 @@ test_that("is_number() accepts a single finite number", {
   expect_all_false(vapply(list(NA_real_, Inf, c(1, 2), "1", NULL, TRUE), is_number, logical(1L)))
 })
 
-test_that("is_whole() accepts whole numbers from a lower bound", {
-  expect_all_true(vapply(list(0, c(1, 2), 3L, integer(0)), is_whole, logical(1L)))
-  expect_all_false(vapply(list(2.5, -1, NA, Inf, "1", NULL), is_whole, logical(1L)))
-  expect_all_false(vapply(list(0, -1), is_whole, logical(1L), lower = 1))
+test_that("is_whole() accepts whole numbers", {
+  expect_all_true(vapply(list(0, c(1, 2), 3L, -1, integer(0)), is_whole, logical(1L)))
+  expect_all_false(vapply(list(2.5, 2 + 1e-9, NA, Inf, "1", NULL), is_whole, logical(1L)))
 })
 
 test_that("obj_type() describes atomic vectors by type and shape and other objects by class", {

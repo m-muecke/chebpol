@@ -51,6 +51,11 @@
     Condition
       Error in `ipol_polyharmonic()`:
       ! A positive `k` must be a whole number, not 2.5.
+    Code
+      ipol(f, knots = knots, k = 2 + 1e-09, method = "polyharmonic")
+    Condition
+      Error in `ipol_polyharmonic()`:
+      ! A positive `k` must be a whole number, not 2.000000001.
 
 # ipol() errors when values and knots differ in number
 

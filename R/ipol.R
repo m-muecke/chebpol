@@ -169,7 +169,7 @@ ipol <- function(
         stopf("`k` must have length 1 or %d, not %d.", length(grid), length(k))
       }
       k <- rep_len(k, length(grid))
-      if (!is_whole(k) || any(k > lengths(grid) - 1L)) {
+      if (!is_whole(k) || any(k < 0 | k > lengths(grid) - 1L)) {
         stop("`k` must be whole numbers between 0 and one less than the number of grid points in each dimension.")
       }
       ipol_fh(val, grid, degree = k, ...)

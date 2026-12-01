@@ -6,8 +6,8 @@ is_number <- function(x) {
   is.numeric(x) && length(x) == 1L && is.finite(x)
 }
 
-is_whole <- function(x, lower = 0) {
-  is.numeric(x) && all(is.finite(x) & x == trunc(x) & x >= lower)
+is_whole <- function(x) {
+  is.numeric(x) && all(is.finite(x) & x == trunc(x))
 }
 
 obj_type <- function(x) {

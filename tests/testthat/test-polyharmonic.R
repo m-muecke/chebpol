@@ -97,6 +97,7 @@ test_that("ipol() errors on an invalid polyharmonic k", {
     ipol(f, knots = knots, k = c(2, 3), method = "polyharmonic")
     ipol(f, knots = knots, k = 1e10, method = "polyharmonic")
     ipol(f, knots = knots, k = 2.5, method = "polyharmonic")
+    ipol(f, knots = knots, k = 2 + 1e-9, method = "polyharmonic")
   })
 })
 
