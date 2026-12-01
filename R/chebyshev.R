@@ -1,3 +1,13 @@
+# Maps points from `intervals` into [-1, 1]. The per-dimension vectors recycle down the columns of a matrix of points.
+interval_map <- function(intervals) {
+  if (is.null(intervals)) {
+    return(identity)
+  }
+  mid <- vapply(intervals, mean, numeric(1L))
+  scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
+  crate(function(x) (x - mid) * scale, mid, scale)
+}
+
 # The Chebyshev knots of order n on an interval
 chebyshev_knots_1d <- function(n, interval = NULL) {
   kn <- cospi((seq_len(n) - 0.5) / n)
@@ -109,13 +119,9 @@ chebcoef <- function(val, dct = FALSE) {
 chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.threads")) {
   x <- as_double(x)
   coef <- as_double(as.array(coef))
-  if (is.null(intervals)) {
-    return(.Call(c_eval_chebyshev, x, coef, threads))
-  }
   intervals <- as_intervals(intervals, length(dim(coef)), what = "coef")
-  scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
-  mid <- vapply(intervals, mean, numeric(1L))
-  .Call(c_eval_chebyshev, (x - mid) * scale, coef, threads)
+  map <- interval_map(intervals)
+  .Call(c_eval_chebyshev, map(x), coef, threads)
 }
 
 ipol_chebyshev <- function(val, dims, intervals, ...) {
@@ -130,29 +136,13 @@ ipol_chebyshev <- function(val, dims, intervals, ...) {
   n_dim <- length(dim(val))
   intervals <- as_intervals(intervals, n_dim)
   coef <- chebcoef(val)
-  nms <- names(intervals) %||% names(dim(val))
-
-  if (is.null(intervals)) {
-    # the points are already in [-1, 1], so they need no mapping
-    fun <- function(x, threads = getOption("chebpol.threads")) {
-      x <- as_points(x, n_dim)
-      .Call(c_eval_chebyshev, x, coef, threads)
-    }
-    fun <- crate(fun, coef, n_dim)
-    domain <- rep(list(c(-1, 1)), n_dim)
-  } else {
-    # map the points from the intervals into [-1, 1]
-    scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
-    mid <- vapply(intervals, mean, numeric(1L))
-
-    fun <- function(x, threads = getOption("chebpol.threads")) {
-      x <- as_points(x, n_dim)
-      .Call(c_eval_chebyshev, (x - mid) * scale, coef, threads)
-    }
-    fun <- crate(fun, coef, mid, scale, n_dim)
-    domain <- intervals
+  map <- interval_map(intervals)
+  fun <- function(x, threads = getOption("chebpol.threads")) {
+    x <- as_points(x, n_dim)
+    .Call(c_eval_chebyshev, map(x), coef, threads)
   }
-  new_interpolant(fun, method = "chebyshev", arity = n_dim, domain = stats::setNames(domain, nms))
+  domain <- stats::setNames(intervals %||% rep(list(c(-1, 1)), n_dim), names(intervals) %||% names(dim(val)))
+  new_interpolant(crate(fun, coef, map, n_dim), method = "chebyshev", arity = n_dim, domain = domain)
 }
 
 # Interpolate on a Cartesian grid that is not a Chebyshev grid. `val` holds the function values in

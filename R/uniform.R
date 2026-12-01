@@ -22,15 +22,9 @@ ipol_uniform <- function(val, dims, intervals, ...) {
   n_dim <- length(dims)
   intervals <- as_intervals(intervals, n_dim)
   coef <- chebcoef(val)
-  # the per-dimension vectors recycle down the columns of x
-  if (is.null(intervals)) {
-    map <- crate(function(x) uniform_to_chebyshev(x, dims), dims)
-  } else {
-    # precompute interval mid points and inverse lengths
-    mid <- vapply(intervals, mean, numeric(1L))
-    scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
-    map <- crate(function(x) uniform_to_chebyshev(scale * (x - mid), dims), scale, mid, dims)
-  }
+  to_unit <- interval_map(intervals)
+  # `dims` recycles down the columns of x
+  map <- crate(function(x) uniform_to_chebyshev(to_unit(x), dims), to_unit, dims)
   fun <- function(x, threads = getOption("chebpol.threads")) {
     x <- as_points(x, n_dim)
     .Call(c_eval_chebyshev, map(x), coef, threads)
