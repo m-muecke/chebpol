@@ -19,9 +19,7 @@ ipol_uniform <- function(val, dims = NULL, intervals = NULL, ...) {
     }
     names(dim(val)) <- names(dims)
   }
-  if (is.null(dim(val))) {
-    dim(val) <- length(val)
-  }
+  val <- as.array(val)
   dims <- dim(val)
   n_dim <- length(dims)
   intervals <- as_intervals(intervals, n_dim)

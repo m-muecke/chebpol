@@ -110,10 +110,7 @@ chebcoef <- function(val, dct = FALSE) {
 #' lines(s, ch2(s), col = "green")
 chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.threads")) {
   x <- as_double(x)
-  coef <- as_double(coef)
-  if (is.null(dim(coef))) {
-    dim(coef) <- length(coef)
-  }
+  coef <- as_double(as.array(coef))
   if (is.null(intervals)) {
     return(.Call(c_eval_chebyshev, x, coef, threads))
   }
@@ -131,10 +128,7 @@ ipol_chebyshev <- function(val, dims = NULL, intervals = NULL, ...) {
     }
     names(dim(val)) <- names(dims)
   }
-  if (is.null(dim(val))) {
-    # allow for one-dimensional
-    dim(val) <- length(val)
-  }
+  val <- as.array(val)
   n_dim <- length(dim(val))
   intervals <- as_intervals(intervals, n_dim)
   coef <- chebcoef(val)
