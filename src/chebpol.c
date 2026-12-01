@@ -629,7 +629,7 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
   int nthreads = Rf_asInteger(threads);
 #endif
   const double *gridp[ndim];
-  blend_type btype = BLEND_LINEAR;
+  blend_type btype = (blend_type)Rf_asInteger(blend);
   if (!Rf_isReal(val))
     Rf_error("`val` must be numeric.");
   if (!Rf_isReal(x))
@@ -647,8 +647,6 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
 
   if (XLENGTH(val) != ngrid)
     Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
-  if (!Rf_isNull(blend))
-    btype = (blend_type)Rf_asInteger(blend);
   const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   const double *xp = REAL_RO(x);
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
@@ -817,9 +815,7 @@ SEXP c_eval_simplexlinear(SEXP x, SEXP knots, SEXP dtri, SEXP simplices, SEXP va
   SEXP out = PROTECT(Rf_allocVector(REALSXP, Rf_ncols(x)));
   double *outp = REAL(out);
   bool use_epol = Rf_asLogical(epol);
-  blend_type btype = BLEND_LINEAR;
-  if (!Rf_isNull(blend))
-    btype = (blend_type)Rf_asInteger(blend);
+  blend_type btype = (blend_type)Rf_asInteger(blend);
   const double *bounds = REAL_RO(VECTOR_ELT(simplices, 3));
   const simplex_grid sg = {
       .lo = bounds,
