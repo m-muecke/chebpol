@@ -127,6 +127,9 @@ ipol <- function(
     stopf("`val` must be numeric values or a function, not a %s.", obj_type(val))
   }
   val <- as_double(val)
+  if (!is.null(dims) && (!is_whole(dims) || any(dims < 0))) {
+    stop("`dims` must be non-negative whole numbers.")
+  }
   grid <- as_grid(grid)
   if (!all(is.finite(unlist(grid, use.names = FALSE)))) {
     stop("`grid` must not contain missing or infinite values.")

@@ -53,6 +53,7 @@
 * `evalongrid()` and `evalongridV()` now stop with an error when `grid` is not numeric, such as strings or a factor, as `ipol()` does.
 * `ipol()` interpolants created with an explicit `blend` now keep their `arity` and `domain` attributes. Previously setting the default blend dropped them.
 * `ipol()` now stops with an error when `grid` contains missing or infinite values, or values that are not numbers, such as strings. Previously these failed with "missing value where TRUE/FALSE needed" or gave an interpolant that returned `NaN`.
+* `ipol()` now stops with an error when `dims` is not whole numbers and `val` holds values. Previously `dims = c(2.5, 2)` was silently truncated to `c(2, 2)`.
 * `ipol()` now stops with an error when `knots` is not a numeric vector or matrix, is empty, or contains missing or infinite values. Previously these failed with unrelated errors, such as "missing value where TRUE/FALSE needed" for a missing value or "REAL() can only be applied to a 'numeric', not a 'list'" for a data frame.
 * `ipol()` with `method = "chebyshev"` or `"uniform"` now stops with an error when the function does not return a single number. Previously a function returning a vector gave an interpolant with one variable too many, treating the position in the returned vector as an extra dimension.
 * `ipol()` now stops with an error when `val` is neither numeric values nor a function, such as a function name given as a string. Previously such input failed with unrelated errors, and a list of values was accepted by some methods.

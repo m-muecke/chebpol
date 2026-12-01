@@ -107,6 +107,15 @@ test_that("ipol() errors on a grid that is not numeric", {
   })
 })
 
+test_that("ipol() errors when dims is not non-negative whole numbers", {
+  expect_snapshot(error = TRUE, {
+    ipol(1:4, dims = c(2.5, 2))
+    ipol(1:4, dims = c(2.5, 2), method = "uniform")
+    ipol(1:6, dims = c(-2, -3))
+    ipol(1:6, dims = "a")
+  })
+})
+
 test_that("ipol() errors on knots that are not a numeric vector or matrix of finite values", {
   expect_snapshot(error = TRUE, {
     ipol(sum, knots = c(0, NA, 1), method = "polyharmonic")

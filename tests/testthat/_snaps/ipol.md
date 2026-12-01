@@ -47,6 +47,29 @@
       Error in `ipol()`:
       ! Each `grid` dimension must be a numeric vector, not a factor.
 
+# ipol() errors when dims is not non-negative whole numbers
+
+    Code
+      ipol(1:4, dims = c(2.5, 2))
+    Condition
+      Error in `ipol()`:
+      ! `dims` must be non-negative whole numbers.
+    Code
+      ipol(1:4, dims = c(2.5, 2), method = "uniform")
+    Condition
+      Error in `ipol()`:
+      ! `dims` must be non-negative whole numbers.
+    Code
+      ipol(1:6, dims = c(-2, -3))
+    Condition
+      Error in `ipol()`:
+      ! `dims` must be non-negative whole numbers.
+    Code
+      ipol(1:6, dims = "a")
+    Condition
+      Error in `ipol()`:
+      ! `dims` must be non-negative whole numbers.
+
 # ipol() errors on knots that are not a numeric vector or matrix of finite values
 
     Code
