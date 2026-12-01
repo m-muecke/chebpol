@@ -53,7 +53,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
   new_interpolant(fun, method = "oldstalker", arity = n_dim, domain = lapply(grid, range))
 }
 
-ipol_stalker <- function(val, grid, ..., blend = NULL, method = "stalker") {
+ipol_stalker <- function(val, grid, ..., blend = NULL, method) {
   if (any(vapply(grid, is.unsorted, logical(1L)))) {
     if (!is.function(val)) {
       stopf("`grid` must be increasing for method = \"%s\".", method)

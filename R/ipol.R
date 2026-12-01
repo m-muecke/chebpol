@@ -146,7 +146,7 @@ ipol <- function(
       ipol_chebyshev(val, dims, intervals, ...)
     },
     multilinear = {
-      assert_grid(grid, "multilinear", min_points = 2L)
+      assert_grid(grid, method, min_points = 2L)
       ipol_multilinear(val, grid, ...)
     },
     simplexlinear = {
@@ -157,7 +157,7 @@ ipol <- function(
       ipol_simplexlinear(val, knots, ...)
     },
     fh = {
-      assert_grid(grid, "fh")
+      assert_grid(grid, method)
       k <- k %||% pmin(4L, lengths(grid) - 1L)
       if (!length(k) %in% c(1L, length(grid))) {
         stopf("`k` must have length 1 or %d, not %d.", length(grid), length(k))
@@ -182,7 +182,7 @@ ipol <- function(
       ipol_uniform(val, dims, intervals, ...)
     },
     general = {
-      assert_grid(grid, "general")
+      assert_grid(grid, method)
       ipol_general(val, grid, ...)
     },
     polyharmonic = {
@@ -194,17 +194,14 @@ ipol <- function(
       ipol_polyharmonic(val, knots, k = k, ...)
     },
     oldstalker = {
-      assert_grid(grid, "oldstalker", min_points = 2L)
+      assert_grid(grid, method, min_points = 2L)
       k <- k %||% 2
       ipol_oldstalker(val, grid, degree = k, ...)
     },
-    hstalker = {
-      assert_grid(grid, "hstalker", min_points = 2L)
-      ipol_stalker(val, grid, ..., method = "hstalker")
-    },
+    hstalker = ,
     stalker = {
-      assert_grid(grid, "stalker", min_points = 2L)
-      ipol_stalker(val, grid, ...)
+      assert_grid(grid, method, min_points = 2L)
+      ipol_stalker(val, grid, ..., method = method)
     }
   )
 }
