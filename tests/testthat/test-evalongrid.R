@@ -22,6 +22,12 @@ test_that("evalongrid() accepts functions returning integer or logical values", 
   expect_equal(evalongrid(\(x) x > 0, 3), array(c(1, 0, 0), 3))
 })
 
+test_that("evalongridV() returns doubles for functions returning integer or logical values", {
+  expect_identical(evalongridV(\(x) rep(1L, ncol(x)), 4), c(1, 1, 1, 1))
+  expect_identical(evalongridV(\(x) x[1, ] > 0, 3), c(1, 0, 0))
+  expect_type(evalongridV(\(x) x[1, ] > x[2, ], c(2, 3)), "double")
+})
+
 test_that("evalongrid() errors when the function value is not usable", {
   calls <- 0
   growing <- function(x) {

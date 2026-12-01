@@ -52,6 +52,7 @@
 * `evalongrid()` and `ipol()` now stop with an error when `grid` has no dimensions, e.g. `grid = list()`. Previously `ipol()` returned an interpolant without variables for several methods, and other methods failed with "'dim' cannot be of length 0".
 * `evalongrid()` and `ipol()` now accept functions that return integer or logical values, and stop with an error when the length of the returned value changes between grid points.
 * `evalongrid()` and `evalongridV()` now stop with an error when `grid` is not numeric, such as strings or a factor, as `ipol()` does.
+* `evalongridV()` now returns doubles when the function returns integer or logical values, as `evalongrid()` does.
 * `ipol()` interpolants created with an explicit `blend` now keep their `arity` and `domain` attributes. Previously setting the default blend dropped them.
 * `ipol()` now stops with an error when `grid` contains missing or infinite values, or values that are not numbers, such as strings. Previously these failed with "missing value where TRUE/FALSE needed" or gave an interpolant that returned `NaN`.
 * `ipol()` now stops with an error when `dims` is not whole numbers and `val` holds values. Previously `dims = c(2.5, 2)` was silently truncated to `c(2, 2)`.
