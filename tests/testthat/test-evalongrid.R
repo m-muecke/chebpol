@@ -43,6 +43,13 @@ test_that("evalongrid() errors on an empty grid dimension", {
   })
 })
 
+test_that("evalongrid() and evalongridV() error on a grid that is not numeric", {
+  expect_snapshot(error = TRUE, {
+    evalongrid(sum, grid = list(0:1, c("a", "b")))
+    evalongridV(colSums, grid = "a")
+  })
+})
+
 test_that("evalongrid() errors on a grid with too many points", {
   axis <- seq_len(65536)
   expect_snapshot(error = TRUE, {

@@ -17,6 +17,12 @@ test_that("obj_type() describes atomic vectors by type and shape and other objec
   expect_identical(obj_type(NULL), "NULL")
 })
 
+test_that("as_grid() returns a list of double vectors, one per dimension", {
+  expect_identical(as_grid(1:3), list(c(1, 2, 3)))
+  expect_identical(as_grid(list(x = 0:1, y = c(TRUE, FALSE))), list(x = c(0, 1), y = c(1, 0)))
+  expect_null(as_grid(NULL))
+})
+
 test_that("ipol() checks the grid of the grid methods", {
   expect_snapshot(error = TRUE, {
     ipol(sum, method = "fh")

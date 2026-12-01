@@ -127,16 +127,7 @@ ipol <- function(
     stopf("`val` must be numeric values or a function, not a %s.", obj_type(val))
   }
   val <- as_double(val)
-  # a single dimension may be given as a bare vector
-  if (!is.null(grid) && !is.list(grid)) {
-    grid <- list(grid)
-  }
-  if (!is.null(grid) && length(grid) == 0L) {
-    stop("`grid` must have at least one dimension.")
-  }
-  if (!is.null(grid)) {
-    grid <- lapply(grid, as.numeric)
-  }
+  grid <- as_grid(grid)
   if (!all(is.finite(unlist(grid, use.names = FALSE)))) {
     stop("`grid` must not contain missing or infinite values.")
   }

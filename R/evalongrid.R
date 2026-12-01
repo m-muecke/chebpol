@@ -57,21 +57,15 @@
 #' evalongrid(f, grid = grid)
 evalongrid <- function(fun, dims, intervals = NULL, ..., grid = NULL) {
   # do a call to stuff which doesn't really expand the grid
-  if (is.numeric(grid)) {
-    grid <- list(grid)
-  }
-  grid <- grid %||% chebknots(dims, intervals)
+  grid <- as_grid(grid) %||% chebknots(dims, intervals)
   fun <- match.fun(fun)
-  .Call(c_eval_on_grid, \(x) fun(x, ...), lapply(grid, as.numeric))
+  .Call(c_eval_on_grid, \(x) fun(x, ...), grid)
 }
 
 #' @rdname evalongrid
 #' @export
 evalongridV <- function(fun, dims, intervals = NULL, ..., grid = NULL) {
-  if (is.numeric(grid)) {
-    grid <- list(grid)
-  }
-  grid <- grid %||% chebknots(dims, intervals)
+  grid <- as_grid(grid) %||% chebknots(dims, intervals)
   fun <- match.fun(fun)
   structure(fun(t(expand.grid(grid)), ...), dim = if (length(grid) > 1L) lengths(grid) else NULL)
 }

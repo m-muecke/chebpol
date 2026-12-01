@@ -34,6 +34,19 @@
       Error in `evalongrid()`:
       ! `grid` must have at least one dimension.
 
+# evalongrid() and evalongridV() error on a grid that is not numeric
+
+    Code
+      evalongrid(sum, grid = list(0:1, c("a", "b")))
+    Condition
+      Error in `evalongrid()`:
+      ! Each `grid` dimension must be a numeric vector, not a character vector.
+    Code
+      evalongridV(colSums, grid = "a")
+    Condition
+      Error in `evalongridV()`:
+      ! Each `grid` dimension must be a numeric vector, not a character vector.
+
 # evalongrid() errors on a grid with too many points
 
     Code

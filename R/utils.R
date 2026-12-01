@@ -30,7 +30,7 @@ knots_domain <- function(knots) {
 }
 
 grid_knots <- function(grid) {
-  knots <- t(expand.grid(lapply(grid, as.numeric)))
+  knots <- t(expand.grid(grid))
   rownames(knots) <- names(grid)
   knots
 }

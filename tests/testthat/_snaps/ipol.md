@@ -24,17 +24,28 @@
       Error in `ipol()`:
       ! `grid` must not contain missing or infinite values.
     Code
-      ipol(1:2, grid = c("a", "b"), method = "fh")
-    Condition
-      Warning in `lapply()`:
-      NAs introduced by coercion
-      Error in `ipol()`:
-      ! `grid` must not contain missing or infinite values.
-    Code
       ipol(1:3, grid = c(0, 1, Inf), method = "multilinear")
     Condition
       Error in `ipol()`:
       ! `grid` must not contain missing or infinite values.
+
+# ipol() errors on a grid that is not numeric
+
+    Code
+      ipol(1:2, grid = c("a", "b"), method = "fh")
+    Condition
+      Error in `ipol()`:
+      ! Each `grid` dimension must be a numeric vector, not a character vector.
+    Code
+      ipol(1:3, grid = list(c("1", "2", "3")), method = "fh")
+    Condition
+      Error in `ipol()`:
+      ! Each `grid` dimension must be a numeric vector, not a character vector.
+    Code
+      ipol(sum, grid = list(0:2, factor(c("a", "b", "c"))), method = "fh")
+    Condition
+      Error in `ipol()`:
+      ! Each `grid` dimension must be a numeric vector, not a factor.
 
 # ipol() errors on knots that are not a numeric vector or matrix of finite values
 

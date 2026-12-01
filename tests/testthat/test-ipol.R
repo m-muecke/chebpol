@@ -95,8 +95,15 @@ test_that("ipol() errors on a grid with missing or infinite values", {
   expect_snapshot(error = TRUE, {
     ipol(1:3, grid = c(0, NA, 1), method = "multilinear")
     ipol(sum, grid = list(0:2, c(0, NaN, 1)), method = "fh")
-    ipol(1:2, grid = c("a", "b"), method = "fh")
     ipol(1:3, grid = c(0, 1, Inf), method = "multilinear")
+  })
+})
+
+test_that("ipol() errors on a grid that is not numeric", {
+  expect_snapshot(error = TRUE, {
+    ipol(1:2, grid = c("a", "b"), method = "fh")
+    ipol(1:3, grid = list(c("1", "2", "3")), method = "fh")
+    ipol(sum, grid = list(0:2, factor(c("a", "b", "c"))), method = "fh")
   })
 })
 

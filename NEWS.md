@@ -50,6 +50,7 @@
 * `evalongrid()` and `ipol()` now stop with an error when `grid` has more points than R can store, e.g. four dimensions of 65,536 points each. Previously the number of points overflowed and R could crash.
 * `evalongrid()` and `ipol()` now stop with an error when `grid` has no dimensions, e.g. `grid = list()`. Previously `ipol()` returned an interpolant without variables for several methods, and other methods failed with "'dim' cannot be of length 0".
 * `evalongrid()` and `ipol()` now accept functions that return integer or logical values, and stop with an error when the length of the returned value changes between grid points.
+* `evalongrid()` and `evalongridV()` now stop with an error when `grid` is not numeric, such as strings or a factor, as `ipol()` does.
 * `ipol()` interpolants created with an explicit `blend` now keep their `arity` and `domain` attributes. Previously setting the default blend dropped them.
 * `ipol()` now stops with an error when `grid` contains missing or infinite values, or values that are not numbers, such as strings. Previously these failed with "missing value where TRUE/FALSE needed" or gave an interpolant that returned `NaN`.
 * `ipol()` now stops with an error when `knots` is not a numeric vector or matrix, is empty, or contains missing or infinite values. Previously these failed with unrelated errors, such as "missing value where TRUE/FALSE needed" for a missing value or "REAL() can only be applied to a 'numeric', not a 'list'" for a data frame.

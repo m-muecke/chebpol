@@ -20,6 +20,24 @@ obj_type <- function(x) {
   paste(typeof(x), if (is.matrix(x)) "matrix" else "vector")
 }
 
+as_grid <- function(grid, call = sys.call(sys.parent())) {
+  if (is.null(grid)) {
+    return()
+  }
+  # a single dimension may be given as a bare vector
+  if (!is.list(grid)) {
+    grid <- list(grid)
+  }
+  if (length(grid) == 0L) {
+    stopf("`grid` must have at least one dimension.", call = call)
+  }
+  ok <- vapply(grid, \(x) is.numeric(x) || is.logical(x), logical(1L))
+  if (!all(ok)) {
+    stopf("Each `grid` dimension must be a numeric vector, not a %s.", obj_type(grid[[which.min(ok)]]), call = call)
+  }
+  lapply(grid, as.numeric)
+}
+
 assert_grid <- function(grid, method, min_points = 1L, call = sys.call(sys.parent())) {
   if (is.null(grid)) {
     stopf("`grid` must be given for method = \"%s\".", method, call = call)
