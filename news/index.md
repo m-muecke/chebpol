@@ -144,6 +144,12 @@
 - [`chebcoef()`](https://m-muecke.github.io/chebpol/reference/chebcoef.md)
   now stops with an error when `dct` is `NA` or not a single logical.
   Previously `dct = NA` was treated as `TRUE`.
+- [`chebcoef()`](https://m-muecke.github.io/chebpol/reference/chebcoef.md)
+  and
+  [`chebeval()`](https://m-muecke.github.io/chebpol/reference/chebeval.md)
+  now stop with an error when `val`, `x` or `coef` is not numeric.
+  Previously these failed with “REAL() can only be applied to a
+  ‘numeric’, not a ‘character’”.
 - [`chebeval()`](https://m-muecke.github.io/chebpol/reference/chebeval.md)
   and [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   with `method = "uniform"` now stop with an error when `intervals` is

@@ -109,6 +109,8 @@
 <li>
 <code><a href="../reference/chebcoef.html">chebcoef()</a></code> now stops with an error when <code>dct</code> is <code>NA</code> or not a single logical. Previously <code>dct = NA</code> was treated as <code>TRUE</code>.</li>
 <li>
+<code><a href="../reference/chebcoef.html">chebcoef()</a></code> and <code><a href="../reference/chebeval.html">chebeval()</a></code> now stop with an error when <code>val</code>, <code>x</code> or <code>coef</code> is not numeric. Previously these failed with “REAL() can only be applied to a ‘numeric’, not a ‘character’”.</li>
+<li>
 <code><a href="../reference/chebeval.html">chebeval()</a></code> and <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "uniform"</code> now stop with an error when <code>intervals</code> is not a list with one <code>c(lower, upper)</code> pair per dimension, as <code>method = "chebyshev"</code> does. Previously a list of the wrong length was silently recycled, which mapped the points wrongly or gave an interpolant that could not be evaluated.</li>
 <li>
 <code><a href="../reference/chebeval.html">chebeval()</a></code> now treats coefficients without a <code>dim</code> attribute, such as <code>c(1, 0.5, 0.25)</code> or <code>as.numeric(chebcoef(val))</code>, as one-dimensional. Previously it failed with “INTEGER() can only be applied to a ‘integer’, not a ‘NULL’”.</li>
