@@ -8,10 +8,7 @@ ipol_multilinear <- function(val, grid, ..., blend = NULL) {
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }
-  n <- prod(lengths(grid))
-  if (length(val) != n) {
-    stopf("`val` must have one value per grid point (%d), not %d.", n, length(val))
-  }
+  assert_length(val, prod(lengths(grid)), what = "grid point")
   val <- as.numeric(val)
   n_dim <- length(grid)
   blends <- c("linear", "cubic", "sigmoid", "parodic", "square")

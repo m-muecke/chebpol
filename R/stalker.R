@@ -23,10 +23,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
   if (is.function(val)) {
     val <- evalongrid(val, grid = grid, ...)
   }
-  n <- prod(lengths(grid))
-  if (length(val) != n) {
-    stopf("`val` must have one value per grid point (%d), not %d.", n, length(val))
-  }
+  assert_length(val, prod(lengths(grid)), what = "grid point")
 
   # precompute distance between grid points
   dmin <- lapply(grid, \(x) c(NaN, diff(x)))

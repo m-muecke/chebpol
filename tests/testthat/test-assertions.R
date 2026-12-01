@@ -17,6 +17,16 @@ test_that("obj_type() describes atomic vectors by type and shape and other objec
   expect_identical(obj_type(NULL), "NULL")
 })
 
+test_that("assert_length() returns its input invisibly and names the argument in the error", {
+  expect_identical(expect_invisible(assert_length(1:6, 6, what = "grid point")), 1:6)
+  f <- function(val) assert_length(val, 4, what = "knot")
+  g <- function(val) assert_length(val, 4, what = "knot", var_name = "values")
+  expect_snapshot(error = TRUE, {
+    f(1:6)
+    g(1:6)
+  })
+})
+
 test_that("as_grid() returns a list of double vectors, one per dimension", {
   expect_identical(as_grid(1:3), list(c(1, 2, 3)))
   expect_identical(as_grid(list(x = 0:1, y = c(TRUE, FALSE))), list(x = c(0, 1), y = c(1, 0)))

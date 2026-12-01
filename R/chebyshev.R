@@ -152,9 +152,7 @@ ipol_general <- function(val, grid, ...) {
   if (is.function(val)) {
     val <- evalongrid(val, ..., grid = grid)
   }
-  if (prod(lengths(grid)) != length(val)) {
-    stopf("`val` must have one value per grid point (%d), not %d.", prod(lengths(grid)), length(val))
-  }
+  assert_length(val, prod(lengths(grid)), what = "grid point")
   dim(val) <- lengths(grid)
 
   intervals <- lapply(grid, range)

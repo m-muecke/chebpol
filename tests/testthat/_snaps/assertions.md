@@ -1,3 +1,16 @@
+# assert_length() returns its input invisibly and names the argument in the error
+
+    Code
+      f(1:6)
+    Condition
+      Error in `f()`:
+      ! `val` must have one value per knot (4), not 6.
+    Code
+      g(1:6)
+    Condition
+      Error in `g()`:
+      ! `values` must have one value per knot (4), not 6.
+
 # ipol() checks the grid of the grid methods
 
     Code

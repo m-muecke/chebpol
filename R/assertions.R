@@ -20,6 +20,13 @@ obj_type <- function(x) {
   paste(typeof(x), if (is.matrix(x)) "matrix" else "vector")
 }
 
+assert_length <- function(x, len, what, var_name = deparse1(substitute(x)), call = sys.call(sys.parent())) {
+  if (length(x) != len) {
+    stopf("`%s` must have one value per %s (%d), not %d.", var_name, what, len, length(x), call = call)
+  }
+  invisible(x)
+}
+
 as_grid <- function(grid, call = sys.call(sys.parent())) {
   if (is.null(grid)) {
     return()
