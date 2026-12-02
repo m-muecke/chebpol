@@ -24,7 +24,12 @@
 #' The degree is given by `k`, which defaults to 2, either one value for all dimensions or one value
 #' per dimension. With `k = NA` the degree is chosen from the data, as with `"stalker"`.
 #'
-#' The method `"polyharmonic"` needs the arguments `knots` and `k`. In addition it can take the
+#' The method `"polyharmonic"` needs the argument `knots`. The argument `k` selects the radial basis
+#' function of the distance `r` to a knot, and defaults to 3. A positive whole number gives the
+#' polyharmonic kernel, `r^k` for odd `k` and `r^k * log(r)` for even `k`, so `k = 2` is the thin
+#' plate spline. A negative number gives the Gaussian kernel `exp(k * r^2)`.
+#'
+#' The method `"polyharmonic"` can also take the
 #' logical argument `normalize` for normalizing the knots to the unit hypercube. The default is
 #' `NA`, which uses normalization if any of the knots are outside the unit hypercube. `normalize`
 #' can also be a vector `c(a, b)`, or a matrix with columns `a` and `b` and one row per dimension,
@@ -52,7 +57,9 @@
 #' @param grid A list. Each element is a vector of ordered grid points for a dimension. These need
 #'   not be Chebyshev knots, nor evenly spaced.
 #' @param knots A matrix. Each column is a point in an M-dimensional space.
-#' @param k A numeric vector. Additional value, used with some methods.
+#' @param k A numeric vector. A parameter whose meaning depends on the method: the degree of the
+#'   blending polynomials for `"fh"`, the kernel for `"polyharmonic"`, and the degree of the spline
+#'   for `"oldstalker"`. The other methods do not use it. See Details.
 #' @param method A string. The interpolation method to use, one of `"chebyshev"` (the default),
 #'   `"multilinear"`, `"fh"`, `"uniform"`, `"general"`, `"polyharmonic"`, `"simplexlinear"`,
 #'   `"hstalker"`, `"stalker"` and `"oldstalker"`. See Details for the arguments each one needs.

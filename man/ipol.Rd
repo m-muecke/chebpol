@@ -32,7 +32,9 @@ not be Chebyshev knots, nor evenly spaced.}
 
 \item{knots}{A matrix. Each column is a point in an M-dimensional space.}
 
-\item{k}{A numeric vector. Additional value, used with some methods.}
+\item{k}{A numeric vector. A parameter whose meaning depends on the method: the degree of the
+blending polynomials for \code{"fh"}, the kernel for \code{"polyharmonic"}, and the degree of the spline
+for \code{"oldstalker"}. The other methods do not use it. See Details.}
 
 \item{method}{A string. The interpolation method to use, one of \code{"chebyshev"} (the default),
 \code{"multilinear"}, \code{"fh"}, \code{"uniform"}, \code{"general"}, \code{"polyharmonic"}, \code{"simplexlinear"},
@@ -72,7 +74,12 @@ The method \code{"oldstalker"} is an older implementation of the stalker spline 
 The degree is given by \code{k}, which defaults to 2, either one value for all dimensions or one value
 per dimension. With \code{k = NA} the degree is chosen from the data, as with \code{"stalker"}.
 
-The method \code{"polyharmonic"} needs the arguments \code{knots} and \code{k}. In addition it can take the
+The method \code{"polyharmonic"} needs the argument \code{knots}. The argument \code{k} selects the radial basis
+function of the distance \code{r} to a knot, and defaults to 3. A positive whole number gives the
+polyharmonic kernel, \code{r^k} for odd \code{k} and \code{r^k * log(r)} for even \code{k}, so \code{k = 2} is the thin
+plate spline. A negative number gives the Gaussian kernel \code{exp(k * r^2)}.
+
+The method \code{"polyharmonic"} can also take the
 logical argument \code{normalize} for normalizing the knots to the unit hypercube. The default is
 \code{NA}, which uses normalization if any of the knots are outside the unit hypercube. \code{normalize}
 can also be a vector \code{c(a, b)}, or a matrix with columns \code{a} and \code{b} and one row per dimension,

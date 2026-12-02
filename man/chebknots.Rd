@@ -13,7 +13,9 @@ Chebyshev polynomial of degree \code{n - 1}.}
 \item{intervals}{A list of vectors of length 2. The lower and upper bounds of the hypercube.}
 }
 \value{
-An array of dimension \code{dims}. The Chebyshev grid points.
+A list with one numeric vector per dimension, named like \code{dims}. Each vector holds the
+Chebyshev knots of that dimension. Their Cartesian product, as in \code{expand.grid()}, is the
+Chebyshev grid.
 }
 \description{
 Create a Chebyshev grid on a hypercube.

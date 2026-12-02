@@ -28,7 +28,9 @@ chebyshev_knots_1d <- function(n, interval = NULL) {
 #' @param dims The number of grid points in each dimension. A dimension with `n` points gives a
 #'   Chebyshev polynomial of degree `n - 1`.
 #' @param intervals A list of vectors of length 2. The lower and upper bounds of the hypercube.
-#' @return An array of dimension `dims`. The Chebyshev grid points.
+#' @return A list with one numeric vector per dimension, named like `dims`. Each vector holds the
+#'   Chebyshev knots of that dimension. Their Cartesian product, as in `expand.grid()`, is the
+#'   Chebyshev grid.
 #' @family Chebyshev tools
 #' @export
 #' @examples
