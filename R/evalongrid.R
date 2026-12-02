@@ -67,5 +67,8 @@ evalongrid <- function(fun, dims, intervals = NULL, ..., grid = NULL) {
 evalongridV <- function(fun, dims, intervals = NULL, ..., grid = NULL) {
   grid <- as_grid(grid) %||% chebknots(dims, intervals)
   fun <- match.fun(fun)
-  structure(as_double(fun(t(expand.grid(grid)), ...)), dim = if (length(grid) > 1L) lengths(grid) else NULL)
+  structure(
+    as_double(fun(t(expand.grid(grid, KEEP.OUT.ATTRS = FALSE)), ...)),
+    dim = if (length(grid) > 1L) lengths(grid) else NULL
+  )
 }
