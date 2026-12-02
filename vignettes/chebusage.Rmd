@@ -287,10 +287,10 @@ coefficients can also be calculated by a (possibly multidimensional)
 Fast Fourier Transform (FFT). This is much faster than solving a large
 linear system which is the pedestrian approach for finding polynomial
 interpolants. **chebpol** uses the FFT from the software package
-FFTW, if it was available during compilation. Otherwise a slower
+FFTW [@FJ05], if it was available during compilation. Otherwise a slower
 matrix method is used. Creation with FFT typically takes of the order
 $O(n^r\log n)$. The evaluation of Chebyshev interpolants is not
-particularly fast, **chebpol** uses the Clenshaw algorithm,
+particularly fast, **chebpol** uses the Clenshaw algorithm [@Clenshaw55],
 which is a variant of Horner’s method for evaluating polynomials. It typically
 goes in time $n$ for each dimension, but they must be combined,
 so $O(n^r)$.
@@ -316,8 +316,8 @@ Evaluation is faster, of the order $O(Kr)$ (or $O(rn^r)$).
 
 Creation of the simplex linear interpolation requires calculation of
 the Delaunay triangulation of the knots. This is usually quite fast,
-using the `qhull` library (<http://www.qhull.org>) available through package
-**geometry**. Evaluation requires finding the enclosing simplex of
+using the Quickhull algorithm [@BDH96] of the `qhull` library
+(<http://www.qhull.org>) available through package **geometry**. Evaluation requires finding the enclosing simplex of
 the point. The simplices are indexed by a grid over the knots, so only
 those whose bounding box overlaps the grid cell of the point are examined, by
 verifying that the barycentric coordinates of the point are in $[0,1]$. In up to

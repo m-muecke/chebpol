@@ -185,7 +185,7 @@ cat("arg:", tp, "true:", f(tp), "ch:", ch(tp), "uc:", uc(tp), "\n")
 In some applications not even uniformly spaced grids are feasible. In this case
 we do something similar as in the uniformly spaced case.
 We have grid points $\{y_i\}_{i=1..n}$ in ascending or descending order.
-We then use `splinefun` in package **stats** with `method = "hyman"`
+We then use `splinefun` in package **stats** with `method = "hyman"` [@Hyman83]
 to create a monotone function $g$ from the grid points
 $\{y_i\}_{i=1..n}$ to the Chebyshev knots $\{x_i^n\}_{i=1..n}$. Otherwise, the same
 method as for uniform grids are used.
