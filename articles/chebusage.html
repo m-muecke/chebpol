@@ -348,14 +348,14 @@ coefficients can also be calculated by a (possibly multidimensional)
 Fast Fourier Transform (FFT). This is much faster than solving a large
 linear system which is the pedestrian approach for finding polynomial
 interpolants. <strong>chebpol</strong> uses the FFT from the software
-package FFTW, if it was available during compilation. Otherwise a slower
-matrix method is used. Creation with FFT typically takes of the order
-<span class="math inline">\(O(n^r\log n)\)</span>. The evaluation of
-Chebyshev interpolants is not particularly fast,
-<strong>chebpol</strong> uses the Clenshaw algorithm, which is a variant
-of Horner’s method for evaluating polynomials. It typically goes in time
-<span class="math inline">\(n\)</span> for each dimension, but they must
-be combined, so <span class="math inline">\(O(n^r)\)</span>.</p>
+package FFTW <span class="citation">(Frigo and Johnson 2005)</span>, if
+it was available during compilation. Otherwise a slower matrix method is
+used. Creation with FFT typically takes of the order <span class="math inline">\(O(n^r\log n)\)</span>. The evaluation of Chebyshev
+interpolants is not particularly fast, <strong>chebpol</strong> uses the
+Clenshaw algorithm <span class="citation">(Clenshaw 1955)</span>, which
+is a variant of Horner’s method for evaluating polynomials. It typically
+goes in time <span class="math inline">\(n\)</span> for each dimension,
+but they must be combined, so <span class="math inline">\(O(n^r)\)</span>.</p>
 <p>The multilinear interpolation is the fastest in
 <strong>chebpol</strong>. Creating the interpolant takes little time at
 all, the grid and function values are saved, <em>as is</em>, that’s all.
@@ -375,15 +375,16 @@ requires calculating some weights which amounts to solving a dense <span class="
 methods). Evaluation is faster, of the order <span class="math inline">\(O(Kr)\)</span> (or <span class="math inline">\(O(rn^r)\)</span>).</p>
 <p>Creation of the simplex linear interpolation requires calculation of
 the Delaunay triangulation of the knots. This is usually quite fast,
-using the <code>qhull</code> library (<a href="http://www.qhull.org" class="external-link uri">http://www.qhull.org</a>) available through package
-<strong>geometry</strong>. Evaluation requires finding the enclosing
-simplex of the point. The simplices are indexed by a grid over the
-knots, so only those whose bounding box overlaps the grid cell of the
-point are examined, by verifying that the barycentric coordinates of the
-point are in <span class="math inline">\([0,1]\)</span>. In up to three
-dimensions the time per point does not grow with the number of knots. In
-higher dimensions the grid helps less, and both creation and evaluation
-are markedly slower due to exceedingly high numbers of simplices.</p>
+using the Quickhull algorithm <span class="citation">(Barber et al.
+1996)</span> of the <code>qhull</code> library (<a href="http://www.qhull.org" class="external-link uri">http://www.qhull.org</a>)
+available through package <strong>geometry</strong>. Evaluation requires
+finding the enclosing simplex of the point. The simplices are indexed by
+a grid over the knots, so only those whose bounding box overlaps the
+grid cell of the point are examined, by verifying that the barycentric
+coordinates of the point are in <span class="math inline">\([0,1]\)</span>. In up to three dimensions the time
+per point does not grow with the number of knots. In higher dimensions
+the grid helps less, and both creation and evaluation are markedly
+slower due to exceedingly high numbers of simplices.</p>
 <p>To alleviate speed problems, parts of <strong>chebpol</strong> has
 been parallelized with OpenMP. The number of threads is taken from
 <code>getOption("chebpol.threads")</code> which is initialized from the
@@ -416,25 +417,40 @@ faster with <code>ph2(m)</code> than with
 <span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1e6</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.012   0.002   0.014</span></span></code></pre>
+<span><span class="co">##   0.008   0.001   0.008</span></span></code></pre>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">a</span>, threads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.091   0.003   0.027</span></span></code></pre>
+<span><span class="co">##   0.076   0.000   0.021</span></span></code></pre>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-BDH96" class="csl-entry">
+Barber, C. Bradford, David P. Dobkin, and Hannu Huhdanpaa. 1996.
+<span>“The Quickhull Algorithm for Convex Hulls.”</span> <em>ACM
+Transactions on Mathematical Software</em> 22 (4): 469–83. <a href="https://doi.org/10.1145/235815.235821" class="external-link">https://doi.org/10.1145/235815.235821</a>.
+</div>
+<div id="ref-Clenshaw55" class="csl-entry">
+Clenshaw, C. W. 1955. <span>“A Note on the Summation of
+<span>C</span>hebyshev Series.”</span> <em>Mathematics of
+Computation</em> 9 (51): 118–20. <a href="https://doi.org/10.1090/S0025-5718-1955-0071856-0" class="external-link">https://doi.org/10.1090/S0025-5718-1955-0071856-0</a>.
+</div>
 <div id="ref-FH07" class="csl-entry">
 Floater, Michael S., and Kai Hormann. 2007. <span>“Barycentric Rational
 Interpolation with No Poles and High Rates of Approximation.”</span>
 <em>Numerische Mathematik</em> 107 (2): 315–31. <a href="https://doi.org/10.1007/s00211-007-0093-y" class="external-link">https://doi.org/10.1007/s00211-007-0093-y</a>.
 </div>
+<div id="ref-FJ05" class="csl-entry">
+Frigo, Matteo, and Steven G. Johnson. 2005. <span>“The Design and
+Implementation of <span>FFTW3</span>.”</span> <em>Proceedings of the
+IEEE</em> 93 (2): 216–31. <a href="https://doi.org/10.1109/JPROC.2004.840301" class="external-link">https://doi.org/10.1109/JPROC.2004.840301</a>.
+</div>
 <div id="ref-HL12" class="csl-entry">
 Hangelbroek, Thomas, and Jeremy Levesley. 2013. <span>“On the Density of
 Polyharmonic Splines.”</span> <em>Journal of Approximation Theory</em>
-167: 94–108. https://doi.org/<a href="https://doi.org/10.1016/j.jat.2012.11.008" class="external-link">https://doi.org/10.1016/j.jat.2012.11.008</a>.
+167: 94–108. <a href="https://doi.org/10.1016/j.jat.2012.11.008" class="external-link">https://doi.org/10.1016/j.jat.2012.11.008</a>.
 </div>
 </div>
 </div>

@@ -189,8 +189,8 @@ cat("arg:", tp, "true:", f(tp), "ch:", ch(tp), "uc:", uc(tp), "\n")
 In some applications not even uniformly spaced grids are feasible. In
 this case we do something similar as in the uniformly spaced case. We
 have grid points \\\\y_i\\\_{i=1..n}\\ in ascending or descending order.
-We then use `splinefun` in package **stats** with `method = "hyman"` to
-create a monotone function \\g\\ from the grid points
+We then use `splinefun` in package **stats** with `method = "hyman"`
+(Hyman 1983) to create a monotone function \\g\\ from the grid points
 \\\\y_i\\\_{i=1..n}\\ to the Chebyshev knots \\\\x_i^n\\\_{i=1..n}\\.
 Otherwise, the same method as for uniform grids are used.
 
@@ -406,7 +406,7 @@ and evaluates the \\P(x)\\ directly.
 
 ## References
 
-Berrut, J., and L. Trefethen. 2004. “Barycentric Lagrange
+Berrut, Jean-Paul, and Lloyd N. Trefethen. 2004. “Barycentric Lagrange
 Interpolation.” *SIAM Review* 46 (3): 501–17.
 <https://doi.org/10.1137/S0036144502417715>.
 
@@ -417,7 +417,11 @@ Interpolation with No Poles and High Rates of Approximation.”
 
 Hangelbroek, Thomas, and Jeremy Levesley. 2013. “On the Density of
 Polyharmonic Splines.” *Journal of Approximation Theory* 167: 94–108.
-https://doi.org/<https://doi.org/10.1016/j.jat.2012.11.008>.
+<https://doi.org/10.1016/j.jat.2012.11.008>.
+
+Hyman, James M. 1983. “Accurate Monotonicity Preserving Cubic
+Interpolation.” *SIAM Journal on Scientific and Statistical Computing* 4
+(4): 645–54. <https://doi.org/10.1137/0904045>.
 
 Rabut, Christophe. 1992. “Elementary m-Harmonic Cardinal B-Splines.”
 *Numerical Algorithms* 2 (1): 39–61.

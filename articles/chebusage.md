@@ -311,13 +311,14 @@ interpolation, due to certain analytical facts. The Chebyshev
 coefficients can also be calculated by a (possibly multidimensional)
 Fast Fourier Transform (FFT). This is much faster than solving a large
 linear system which is the pedestrian approach for finding polynomial
-interpolants. **chebpol** uses the FFT from the software package FFTW,
-if it was available during compilation. Otherwise a slower matrix method
-is used. Creation with FFT typically takes of the order \\O(n^r\log
-n)\\. The evaluation of Chebyshev interpolants is not particularly fast,
-**chebpol** uses the Clenshaw algorithm, which is a variant of Horner’s
-method for evaluating polynomials. It typically goes in time \\n\\ for
-each dimension, but they must be combined, so \\O(n^r)\\.
+interpolants. **chebpol** uses the FFT from the software package FFTW
+(Frigo and Johnson 2005), if it was available during compilation.
+Otherwise a slower matrix method is used. Creation with FFT typically
+takes of the order \\O(n^r\log n)\\. The evaluation of Chebyshev
+interpolants is not particularly fast, **chebpol** uses the Clenshaw
+algorithm (Clenshaw 1955), which is a variant of Horner’s method for
+evaluating polynomials. It typically goes in time \\n\\ for each
+dimension, but they must be combined, so \\O(n^r)\\.
 
 The multilinear interpolation is the fastest in **chebpol**. Creating
 the interpolant takes little time at all, the grid and function values
@@ -343,10 +344,11 @@ grid methods). Evaluation is faster, of the order \\O(Kr)\\ (or
 
 Creation of the simplex linear interpolation requires calculation of the
 Delaunay triangulation of the knots. This is usually quite fast, using
-the `qhull` library (<http://www.qhull.org>) available through package
-**geometry**. Evaluation requires finding the enclosing simplex of the
-point. The simplices are indexed by a grid over the knots, so only those
-whose bounding box overlaps the grid cell of the point are examined, by
+the Quickhull algorithm (Barber et al. 1996) of the `qhull` library
+(<http://www.qhull.org>) available through package **geometry**.
+Evaluation requires finding the enclosing simplex of the point. The
+simplices are indexed by a grid over the knots, so only those whose
+bounding box overlaps the grid cell of the point are examined, by
 verifying that the barycentric coordinates of the point are in
 \\\[0,1\]\\. In up to three dimensions the time per point does not grow
 with the number of knots. In higher dimensions the grid helps less, and
@@ -397,7 +399,7 @@ system.time(sin(a))
 ```
 
     ##    user  system elapsed 
-    ##   0.012   0.002   0.014
+    ##   0.008   0.001   0.008
 
 ``` r
 
@@ -405,15 +407,27 @@ system.time(f(a, threads = 8))
 ```
 
     ##    user  system elapsed 
-    ##   0.091   0.003   0.027
+    ##   0.076   0.000   0.021
 
 ## References
+
+Barber, C. Bradford, David P. Dobkin, and Hannu Huhdanpaa. 1996. “The
+Quickhull Algorithm for Convex Hulls.” *ACM Transactions on Mathematical
+Software* 22 (4): 469–83. <https://doi.org/10.1145/235815.235821>.
+
+Clenshaw, C. W. 1955. “A Note on the Summation of Chebyshev Series.”
+*Mathematics of Computation* 9 (51): 118–20.
+<https://doi.org/10.1090/S0025-5718-1955-0071856-0>.
 
 Floater, Michael S., and Kai Hormann. 2007. “Barycentric Rational
 Interpolation with No Poles and High Rates of Approximation.”
 *Numerische Mathematik* 107 (2): 315–31.
 <https://doi.org/10.1007/s00211-007-0093-y>.
 
+Frigo, Matteo, and Steven G. Johnson. 2005. “The Design and
+Implementation of FFTW3.” *Proceedings of the IEEE* 93 (2): 216–31.
+<https://doi.org/10.1109/JPROC.2004.840301>.
+
 Hangelbroek, Thomas, and Jeremy Levesley. 2013. “On the Density of
 Polyharmonic Splines.” *Journal of Approximation Theory* 167: 94–108.
-https://doi.org/<https://doi.org/10.1016/j.jat.2012.11.008>.
+<https://doi.org/10.1016/j.jat.2012.11.008>.

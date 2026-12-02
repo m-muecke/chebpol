@@ -260,11 +260,9 @@ point:</p>
 this case we do something similar as in the uniformly spaced case. We
 have grid points <span class="math inline">\(\{y_i\}_{i=1..n}\)</span>
 in ascending or descending order. We then use <code>splinefun</code> in
-package <strong>stats</strong> with <code>method = "hyman"</code> to
-create a monotone function <span class="math inline">\(g\)</span> from
-the grid points <span class="math inline">\(\{y_i\}_{i=1..n}\)</span> to
-the Chebyshev knots <span class="math inline">\(\{x_i^n\}_{i=1..n}\)</span>. Otherwise, the same
-method as for uniform grids are used.</p>
+package <strong>stats</strong> with <code>method = "hyman"</code> <span class="citation">(Hyman 1983)</span> to create a monotone function <span class="math inline">\(g\)</span> from the grid points <span class="math inline">\(\{y_i\}_{i=1..n}\)</span> to the Chebyshev knots
+<span class="math inline">\(\{x_i^n\}_{i=1..n}\)</span>. Otherwise, the
+same method as for uniform grids are used.</p>
 <p>The method <code>"general"</code> performs this procedure. In the
 multivariate case, it is assumed that the grid in each dimension is
 arbitrary, but the multi-dimensional grid is still a Cartesian product
@@ -461,8 +459,9 @@ directly.</p>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-BT04" class="csl-entry">
-Berrut, J., and L. Trefethen. 2004. <span>“<span>Barycentric Lagrange
-Interpolation</span>.”</span> <em>SIAM Review</em> 46 (3): 501–17. <a href="https://doi.org/10.1137/S0036144502417715" class="external-link">https://doi.org/10.1137/S0036144502417715</a>.
+Berrut, Jean-Paul, and Lloyd N. Trefethen. 2004. <span>“Barycentric
+<span>L</span>agrange Interpolation.”</span> <em>SIAM Review</em> 46
+(3): 501–17. <a href="https://doi.org/10.1137/S0036144502417715" class="external-link">https://doi.org/10.1137/S0036144502417715</a>.
 </div>
 <div id="ref-FH07" class="csl-entry">
 Floater, Michael S., and Kai Hormann. 2007. <span>“Barycentric Rational
@@ -472,7 +471,12 @@ Interpolation with No Poles and High Rates of Approximation.”</span>
 <div id="ref-HL12" class="csl-entry">
 Hangelbroek, Thomas, and Jeremy Levesley. 2013. <span>“On the Density of
 Polyharmonic Splines.”</span> <em>Journal of Approximation Theory</em>
-167: 94–108. https://doi.org/<a href="https://doi.org/10.1016/j.jat.2012.11.008" class="external-link">https://doi.org/10.1016/j.jat.2012.11.008</a>.
+167: 94–108. <a href="https://doi.org/10.1016/j.jat.2012.11.008" class="external-link">https://doi.org/10.1016/j.jat.2012.11.008</a>.
+</div>
+<div id="ref-Hyman83" class="csl-entry">
+Hyman, James M. 1983. <span>“Accurate Monotonicity Preserving Cubic
+Interpolation.”</span> <em>SIAM Journal on Scientific and Statistical
+Computing</em> 4 (4): 645–54. <a href="https://doi.org/10.1137/0904045" class="external-link">https://doi.org/10.1137/0904045</a>.
 </div>
 <div id="ref-Rabut92" class="csl-entry">
 Rabut, Christophe. 1992. <span>“Elementary m-Harmonic Cardinal
