@@ -58,6 +58,10 @@
 - chebpol can be built without FFTW or GSL by setting the environment
   variable `CHEBPOL_DISABLE_FFTW` or `CHEBPOL_DISABLE_GSL` before
   installing, as an alternative to `--configure-args`.
+- [`evalongridV()`](https://m-muecke.github.io/chebpol/reference/evalongrid.md)
+  and [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  methods that convert a grid to knots now build the point matrix faster
+  on grids with long axes.
 - New
   [`has_openmp()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md)
   reports whether chebpol was built with OpenMP. Without it, `threads`
