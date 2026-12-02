@@ -317,7 +317,8 @@ Evaluation is faster, of the order $O(Kr)$ (or $O(rn^r)$).
 Creation of the simplex linear interpolation requires calculation of
 the Delaunay triangulation of the knots. This is usually quite fast,
 using the Quickhull algorithm [@BDH96] of the `qhull` library
-(<http://www.qhull.org>) available through package **geometry**. Evaluation requires finding the enclosing simplex of
+(<http://www.qhull.org>) available through package [**geometry**](https://CRAN.R-project.org/package=geometry).
+Evaluation requires finding the enclosing simplex of
 the point. The simplices are indexed by a grid over the knots, so only
 those whose bounding box overlaps the grid cell of the point are examined, by
 verifying that the barycentric coordinates of the point are in $[0,1]$. In up to
@@ -345,7 +346,7 @@ that even if one has a function available in R, it might be faster to
 use an interpolant since it’s automatically parallelized.
 Even if one does not have more than one CPU, it is worthwhile to use
 the matrix interface if more than one point is to be evaluated (such
-as in the vector interface of package **cubature**), it is a lot
+as in the vector interface of package [**cubature**](https://CRAN.R-project.org/package=cubature)), it is a lot
 faster with `ph2(m)` than with `apply(m, 2, ph2)`.
 
 ```{r fast}

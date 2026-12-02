@@ -90,7 +90,7 @@ knot, so it becomes slow beyond a few thousand knots.
 
 The method \code{"simplexlinear"} needs the argument \code{knots}. It creates a Delaunay triangulation from
 the knots, and does linear interpolation in each simplex by weighting the vertex values with the
-barycentric coordinates.
+barycentric coordinates. The triangulation needs the \CRANpkg{geometry} package.
 
 If knots are required, but the \code{grid} argument is given, knots are constructed as
 \code{t(expand.grid(grid))}.
