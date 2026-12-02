@@ -22,7 +22,11 @@ chebknots(dims, intervals = NULL)
 
 ## Value
 
-An array of dimension `dims`. The Chebyshev grid points.
+A list with one numeric vector per dimension, named like `dims`. Each
+vector holds the Chebyshev knots of that dimension. Their Cartesian
+product, as in
+[`expand.grid()`](https://rdrr.io/r/base/expand.grid.html), is the
+Chebyshev grid.
 
 ## Details
 

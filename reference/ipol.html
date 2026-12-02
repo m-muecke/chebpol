@@ -100,7 +100,9 @@ not be Chebyshev knots, nor evenly spaced.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
-<dd><p>A numeric vector. Additional value, used with some methods.</p></dd>
+<dd><p>A numeric vector. A parameter whose meaning depends on the method: the degree of the
+blending polynomials for <code>"fh"</code>, the kernel for <code>"polyharmonic"</code>, and the degree of the spline
+for <code>"oldstalker"</code>. The other methods do not use it. See Details.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -139,7 +141,11 @@ one value for all dimensions or one value per dimension.</p>
 <p>The method <code>"oldstalker"</code> is an older implementation of the stalker spline with a fixed degree.
 The degree is given by <code>k</code>, which defaults to 2, either one value for all dimensions or one value
 per dimension. With <code>k = NA</code> the degree is chosen from the data, as with <code>"stalker"</code>.</p>
-<p>The method <code>"polyharmonic"</code> needs the arguments <code>knots</code> and <code>k</code>. In addition it can take the
+<p>The method <code>"polyharmonic"</code> needs the argument <code>knots</code>. The argument <code>k</code> selects the radial basis
+function of the distance <code>r</code> to a knot, and defaults to 3. A positive whole number gives the
+polyharmonic kernel, <code>r^k</code> for odd <code>k</code> and <code>r^k * log(r)</code> for even <code>k</code>, so <code>k = 2</code> is the thin
+plate spline. A negative number gives the Gaussian kernel <code>exp(k * r^2)</code>.</p>
+<p>The method <code>"polyharmonic"</code> can also take the
 logical argument <code>normalize</code> for normalizing the knots to the unit hypercube. The default is
 <code>NA</code>, which uses normalization if any of the knots are outside the unit hypercube. <code>normalize</code>
 can also be a vector <code>c(a, b)</code>, or a matrix with columns <code>a</code> and <code>b</code> and one row per dimension,
