@@ -345,15 +345,15 @@ grid methods). Evaluation is faster, of the order \\O(Kr)\\ (or
 Creation of the simplex linear interpolation requires calculation of the
 Delaunay triangulation of the knots. This is usually quite fast, using
 the Quickhull algorithm (Barber et al. 1996) of the `qhull` library
-(<http://www.qhull.org>) available through package **geometry**.
-Evaluation requires finding the enclosing simplex of the point. The
-simplices are indexed by a grid over the knots, so only those whose
-bounding box overlaps the grid cell of the point are examined, by
-verifying that the barycentric coordinates of the point are in
-\\\[0,1\]\\. In up to three dimensions the time per point does not grow
-with the number of knots. In higher dimensions the grid helps less, and
-both creation and evaluation are markedly slower due to exceedingly high
-numbers of simplices.
+(<http://www.qhull.org>) available through package
+[**geometry**](https://CRAN.R-project.org/package=geometry). Evaluation
+requires finding the enclosing simplex of the point. The simplices are
+indexed by a grid over the knots, so only those whose bounding box
+overlaps the grid cell of the point are examined, by verifying that the
+barycentric coordinates of the point are in \\\[0,1\]\\. In up to three
+dimensions the time per point does not grow with the number of knots. In
+higher dimensions the grid helps less, and both creation and evaluation
+are markedly slower due to exceedingly high numbers of simplices.
 
 To alleviate speed problems, parts of **chebpol** has been parallelized
 with OpenMP. The number of threads is taken from
@@ -388,8 +388,9 @@ This means that even if one has a function available in R, it might be
 faster to use an interpolant since it’s automatically parallelized. Even
 if one does not have more than one CPU, it is worthwhile to use the
 matrix interface if more than one point is to be evaluated (such as in
-the vector interface of package **cubature**), it is a lot faster with
-`ph2(m)` than with `apply(m, 2, ph2)`.
+the vector interface of package
+[**cubature**](https://CRAN.R-project.org/package=cubature)), it is a
+lot faster with `ph2(m)` than with `apply(m, 2, ph2)`.
 
 ``` r
 
@@ -399,7 +400,7 @@ system.time(sin(a))
 ```
 
     ##    user  system elapsed 
-    ##   0.008   0.001   0.008
+    ##   0.008   0.001   0.009
 
 ``` r
 
@@ -407,7 +408,7 @@ system.time(f(a, threads = 8))
 ```
 
     ##    user  system elapsed 
-    ##   0.076   0.000   0.021
+    ##   0.073   0.004   0.021
 
 ## References
 

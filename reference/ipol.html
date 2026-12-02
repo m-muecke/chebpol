@@ -155,7 +155,7 @@ squares fallback method is used. Fitting solves a dense linear system with one r
 knot, so it becomes slow beyond a few thousand knots.</p>
 <p>The method <code>"simplexlinear"</code> needs the argument <code>knots</code>. It creates a Delaunay triangulation from
 the knots, and does linear interpolation in each simplex by weighting the vertex values with the
-barycentric coordinates.</p>
+barycentric coordinates. The triangulation needs the <a href="https://CRAN.R-project.org/package=geometry" class="external-link"><span class="pkg">geometry</span></a> package.</p>
 <p>If knots are required, but the <code>grid</code> argument is given, knots are constructed as
 <code>t(expand.grid(grid))</code>.</p>
 <p>There are also some usage examples and more in <code><a href="../articles/chebpol.html">vignette("chebpol")</a></code> and <code><a href="../articles/chebusage.html">vignette("chebusage")</a></code>.</p>

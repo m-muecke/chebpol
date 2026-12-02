@@ -127,7 +127,8 @@ becomes slow beyond a few thousand knots.
 The method `"simplexlinear"` needs the argument `knots`. It creates a
 Delaunay triangulation from the knots, and does linear interpolation in
 each simplex by weighting the vertex values with the barycentric
-coordinates.
+coordinates. The triangulation needs the
+[geometry](https://CRAN.R-project.org/package=geometry) package.
 
 If knots are required, but the `grid` argument is given, knots are
 constructed as `t(expand.grid(grid))`.

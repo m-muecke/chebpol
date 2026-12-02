@@ -377,11 +377,11 @@ methods). Evaluation is faster, of the order <span class="math inline">\(O(Kr)\)
 the Delaunay triangulation of the knots. This is usually quite fast,
 using the Quickhull algorithm <span class="citation">(Barber et al.
 1996)</span> of the <code>qhull</code> library (<a href="http://www.qhull.org" class="external-link uri">http://www.qhull.org</a>)
-available through package <strong>geometry</strong>. Evaluation requires
-finding the enclosing simplex of the point. The simplices are indexed by
-a grid over the knots, so only those whose bounding box overlaps the
-grid cell of the point are examined, by verifying that the barycentric
-coordinates of the point are in <span class="math inline">\([0,1]\)</span>. In up to three dimensions the time
+available through package <a href="https://CRAN.R-project.org/package=geometry" class="external-link"><strong>geometry</strong></a>.
+Evaluation requires finding the enclosing simplex of the point. The
+simplices are indexed by a grid over the knots, so only those whose
+bounding box overlaps the grid cell of the point are examined, by
+verifying that the barycentric coordinates of the point are in <span class="math inline">\([0,1]\)</span>. In up to three dimensions the time
 per point does not grow with the number of knots. In higher dimensions
 the grid helps less, and both creation and evaluation are markedly
 slower due to exceedingly high numbers of simplices.</p>
@@ -409,19 +409,19 @@ vectors, and may calculate values in parallel:</p>
 be faster to use an interpolant since it’s automatically parallelized.
 Even if one does not have more than one CPU, it is worthwhile to use the
 matrix interface if more than one point is to be evaluated (such as in
-the vector interface of package <strong>cubature</strong>), it is a lot
-faster with <code>ph2(m)</code> than with
+the vector interface of package <a href="https://CRAN.R-project.org/package=cubature" class="external-link"><strong>cubature</strong></a>),
+it is a lot faster with <code>ph2(m)</code> than with
 <code>apply(m, 2, ph2)</code>.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ipol.html">ipol</a></span><span class="op">(</span><span class="va">sin</span>, grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="va">pi</span>, <span class="va">pi</span>, length.out <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"hstalker"</span><span class="op">)</span></span>
 <span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1e6</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.008   0.001   0.008</span></span></code></pre>
+<span><span class="co">##   0.008   0.001   0.009</span></span></code></pre>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">a</span>, threads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.076   0.000   0.021</span></span></code></pre>
+<span><span class="co">##   0.073   0.004   0.021</span></span></code></pre>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

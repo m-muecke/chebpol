@@ -9,11 +9,12 @@ available resource limits.
 
 Interpolation means that the approximating function it produces matches
 the original function in prespecified points, and try to fill in between
-the gaps. Thus, it is not smoothing like the **mgcv** package. The
-package produces R-functions which interpolate between given values; it
-is not intended for knot editing, cubature or symbolic differentiation,
-or similar tasks. This document outlines how **chebpol** works, and what
-it contains.
+the gaps. Thus, it is not smoothing like the
+[**mgcv**](https://CRAN.R-project.org/package=mgcv) package. The package
+produces R-functions which interpolate between given values; it is not
+intended for knot editing, cubature or symbolic differentiation, or
+similar tasks. This document outlines how **chebpol** works, and what it
+contains.
 
 ## Introduction
 
