@@ -73,6 +73,16 @@
   Previously it showed the source of an internal function, e.g. “In
   (function (val, knots, k = 2, …”.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  interpolants created with `method = "polyharmonic"` evaluate about 30%
+  faster with an odd `k`, including the default `k = 3`, and about 10%
+  faster with an even `k`. The kernel is now computed from the squared
+  distance without a call to a power function.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  interpolants created with `method = "stalker"`, or with
+  `method = "oldstalker"` and the default `k = 2`, evaluate about twice
+  as fast. A degree of 2, the most common one, is now computed as a
+  square instead of with a call to a power function.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with `method = "multilinear"`, `"stalker"` or
   `"hstalker"` evaluate faster in several dimensions with a blend other
   than `"linear"`, e.g. about four times faster for `"multilinear"` and
