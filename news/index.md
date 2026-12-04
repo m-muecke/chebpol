@@ -78,6 +78,9 @@
   faster with an even `k`. The kernel is now computed from the squared
   distance without a call to a power function.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  builds `method = "stalker"` interpolants faster when many grid points
+  have degree 1 or 2.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with `method = "stalker"`, or with
   `method = "oldstalker"` and the default `k = 2`, evaluate about twice
   as fast. A degree of 2, the most common one, is now computed as a

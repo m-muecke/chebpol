@@ -85,6 +85,8 @@
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "polyharmonic"</code> evaluate about 30% faster with an odd <code>k</code>, including the default <code>k = 3</code>, and about 10% faster with an even <code>k</code>. The kernel is now computed from the squared distance without a call to a power function.</li>
 <li>
+<code><a href="../reference/ipol.html">ipol()</a></code> builds <code>method = "stalker"</code> interpolants faster when many grid points have degree 1 or 2.</li>
+<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "stalker"</code>, or with <code>method = "oldstalker"</code> and the default <code>k = 2</code>, evaluate about twice as fast. A degree of 2, the most common one, is now computed as a square instead of with a call to a power function.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "multilinear"</code>, <code>"stalker"</code> or <code>"hstalker"</code> evaluate faster in several dimensions with a blend other than <code>"linear"</code>, e.g. about four times faster for <code>"multilinear"</code> and twice as fast for the stalker methods with <code>blend = "sigmoid"</code> in five dimensions. The blending weights are now computed once per dimension instead of once per corner of the grid cell.</li>
