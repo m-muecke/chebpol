@@ -13,17 +13,20 @@ chebcoef(val, dct = FALSE)
 
 - val:
 
-  An `array` of function values on a Chebyshev grid. The `dim` attribute
-  must be appropriately set. If not set, it is assumed to be
-  one-dimensional.
+  ([`array()`](https://rdrr.io/r/base/array.html) \|
+  [`numeric()`](https://rdrr.io/r/base/numeric.html))  
+  Function values on a Chebyshev grid. The `dim` attribute must be
+  appropriately set. If not set, it is assumed to be one-dimensional.
 
 - dct:
 
-  A logical. Since the Chebyshev coefficients are closely related to the
-  DCT-II transform of `val`, the non-normalized real-even DCT-II
-  coefficients may be retrieved instead. I.e. those from `FFTW_REDFT10`
-  in each dimension. This is not used anywhere in the package, it is
-  merely provided as a convenience for those who might need it.
+  (`logical(1)`)  
+  Since the Chebyshev coefficients are closely related to the DCT-II
+  transform of `val`, the non-normalized real-even DCT-II coefficients
+  may be retrieved instead. I.e. those from `FFTW_REDFT10` in each
+  dimension. This is not used anywhere in the package, it is merely
+  provided as a convenience for those who might need it. Default
+  `FALSE`.
 
 ## Value
 

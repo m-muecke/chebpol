@@ -64,25 +64,29 @@ and which fills in between with some reasonable values.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>The argument of the function. A function of more than one variable takes a vector. <code>x</code>
-can also be a matrix of column vectors.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric()</a></code> | <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix()</a></code>)<br>
+The argument of the function. A function of more than one variable takes a vector. <code>x</code> can also
+be a matrix of column vectors.</p></dd>
 
 
 <dt id="arg-threads">threads<a class="anchor" aria-label="anchor" href="#arg-threads"></a></dt>
-<dd><p>The number of threads to use for evaluation. All interpolants created by chebpol
-are parallelized. If given a matrix argument <code>x</code>, the vectors can be evaluated in parallel. It
-has no effect unless chebpol was built with OpenMP, see <code><a href="has_fftw.html">has_openmp()</a></code>.</p></dd>
+<dd><p>(<code>integer(1)</code>)<br>
+The number of threads to use for evaluation. If given a matrix argument <code>x</code>, the vectors are
+evaluated in parallel. It has no effect unless chebpol was built with OpenMP, see
+<code><a href="has_fftw.html">has_openmp()</a></code>. Default <code>getOption("chebpol.threads")</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Extra arguments, which only some methods take:</p><ul><li><p><code>blend</code>: for <code>"stalker"</code>, <code>"hstalker"</code>, <code>"oldstalker"</code>, <code>"multilinear"</code> and
+<dd><p>(<code>any</code>)<br>
+Extra arguments, which only some methods take:</p><ul><li><p><code>blend</code> (<code>character(1)</code>): for <code>"stalker"</code>, <code>"hstalker"</code>, <code>"oldstalker"</code>, <code>"multilinear"</code> and
 <code>"simplexlinear"</code>. The blending function described in <code><a href="../articles/stalker.html">vignette("stalker")</a></code>, one of
 <code>"linear"</code>, <code>"cubic"</code>, <code>"sigmoid"</code>, <code>"parodic"</code> and <code>"square"</code>. <code>"stalker"</code>, <code>"hstalker"</code> and
 <code>"simplexlinear"</code> also take <code>"mean"</code>. Defaults to the <code>blend</code> given to <code><a href="ipol.html">ipol()</a></code>, otherwise
 <code>"cubic"</code> for <code>"stalker"</code> and <code>"hstalker"</code>, and <code>"linear"</code> for the others.</p></li>
-<li><p><code>epol</code>: for <code>"simplexlinear"</code>. If <code>TRUE</code>, the interpolant extrapolates to points outside the
-domain. Defaults to <code>FALSE</code>.</p></li>
-<li><p><code>degree</code>: for <code>"oldstalker"</code>. The degree of the spline, overriding the <code>k</code> given to <code><a href="ipol.html">ipol()</a></code>.</p></li>
+<li><p><code>epol</code> (<code>logical(1)</code>): for <code>"simplexlinear"</code>. If <code>TRUE</code>, the interpolant extrapolates to
+points outside the domain. Defaults to <code>FALSE</code>.</p></li>
+<li><p><code>degree</code> (<code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric()</a></code>): for <code>"oldstalker"</code>. The degree of the spline, overriding the <code>k</code>
+given to <code><a href="ipol.html">ipol()</a></code>.</p></li>
 </ul></dd>
 
 </dl></div>

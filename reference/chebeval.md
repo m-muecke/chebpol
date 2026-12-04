@@ -12,10 +12,14 @@ chebeval(x, coef, intervals = NULL, threads = getOption("chebpol.threads"))
 
 - x:
 
-  The point to evaluate.
+  ([`numeric()`](https://rdrr.io/r/base/numeric.html) \|
+  [`matrix()`](https://rdrr.io/r/base/matrix.html))  
+  The point to evaluate, or a matrix of column vectors.
 
 - coef:
 
+  ([`array()`](https://rdrr.io/r/base/array.html) \|
+  [`numeric()`](https://rdrr.io/r/base/numeric.html))  
   The Chebyshev coefficients. Typically from a call to
   [`chebcoef()`](https://m-muecke.github.io/chebpol/reference/chebcoef.md),
   possibly modified. A vector without a `dim` attribute is treated as
@@ -23,15 +27,20 @@ chebeval(x, coef, intervals = NULL, threads = getOption("chebpol.threads"))
 
 - intervals:
 
-  A list of minimum and maximum values. One for each dimension of the
-  hypercube.
+  ([`list()`](https://rdrr.io/r/base/list.html) \| `numeric(2)` \|
+  `NULL`)  
+  The lower and upper bounds of the hypercube, one `c(lower, upper)`
+  pair per dimension. In one dimension the pair can be given without a
+  list. Default `NULL`, which means `[-1, 1]` in each dimension.
 
 - threads:
 
-  An integer. In case `x` is a matrix of column vectors, use this number
-  of threads in parallel to evaluate. It has no effect unless chebpol
-  was built with OpenMP, see
+  (`integer(1)`)  
+  The number of threads to use for evaluation. If given a matrix
+  argument `x`, the vectors are evaluated in parallel. It has no effect
+  unless chebpol was built with OpenMP, see
   [`has_openmp()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md).
+  Default `getOption("chebpol.threads")`.
 
 ## Value
 

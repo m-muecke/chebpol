@@ -112,12 +112,23 @@
 </ul></div>
 <div class="section level3">
 <h3 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a></h3>
-<ul><li>Every user-facing function should be exported and have roxygen2 documentation.</li>
-<li>Internal functions should not have roxygen documentation.</li>
-<li>Wrap roxygen2 comments to 100 characters, and indent continuation lines of <code>@param</code>, <code>@return</code>, <code>@field</code> and <code>@slot</code> by two spaces.</li>
-<li>Whenever you add a new (non-internal) documentation topic, also add the topic to <code>_pkgdown.yml</code>.</li>
-<li>Always re-document the package after changing a roxygen2 comment.</li>
-<li>Use <code><a href="https://pkgdown.r-lib.org/reference/check_pkgdown.html" class="external-link">pkgdown::check_pkgdown()</a></code> to check that all topics are included in the reference index.</li>
+<ul><li><p>Every user-facing function should be exported and have roxygen2 documentation.</p></li>
+<li><p>Internal functions should not have roxygen documentation.</p></li>
+<li><p>Wrap roxygen2 comments to 100 characters, and indent continuation lines of <code>@param</code>, <code>@return</code>, <code>@field</code> and <code>@slot</code> by two spaces.</p></li>
+<li>
+<p>Document each <code>@param</code> with its type in parentheses followed by <code>\cr</code>, and the description on the next lines:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#' @param intervals (`list()` | `numeric(2)` | `NULL`)\cr</span></span>
+<span><span class="co">#'   The lower and upper bounds, one `c(lower, upper)` pair per dimension. Default `NULL`, which</span></span>
+<span><span class="co">#'   means `[-1, 1]` in each dimension.</span></span></code></pre></div>
+<ul><li>Write types as prototypes in backticks: <code>integer(1)</code> for a scalar, <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric()</a></code> for a vector, <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix()</a></code>, <code><a href="https://rdrr.io/r/base/array.html" class="external-link">array()</a></code>, <code>function()</code>, and <code>any</code> for <code>...</code>.</li>
+<li>Separate alternative types with <code>|</code>, and put <code>NULL</code> last.</li>
+<li>End the description with the default, e.g. “Default <code>NULL</code>.”, if the argument has one.</li>
+<li>Share a parameter documented elsewhere with <code>@inheritParams</code> instead of repeating it.</li>
+</ul></li>
+<li><p>Whenever you add a new (non-internal) documentation topic, also add the topic to <code>_pkgdown.yml</code>.</p></li>
+<li><p>Always re-document the package after changing a roxygen2 comment.</p></li>
+<li><p>Use <code><a href="https://pkgdown.r-lib.org/reference/check_pkgdown.html" class="external-link">pkgdown::check_pkgdown()</a></code> to check that all topics are included in the reference index.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="newsmd"><code>NEWS.md</code><a class="anchor" aria-label="anchor" href="#newsmd"></a></h3>

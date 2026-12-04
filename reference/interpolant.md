@@ -9,24 +9,28 @@ some reasonable values.
 
 - x:
 
+  ([`numeric()`](https://rdrr.io/r/base/numeric.html) \|
+  [`matrix()`](https://rdrr.io/r/base/matrix.html))  
   The argument of the function. A function of more than one variable
   takes a vector. `x` can also be a matrix of column vectors.
 
 - threads:
 
-  The number of threads to use for evaluation. All interpolants created
-  by chebpol are parallelized. If given a matrix argument `x`, the
-  vectors can be evaluated in parallel. It has no effect unless chebpol
-  was built with OpenMP, see
+  (`integer(1)`)  
+  The number of threads to use for evaluation. If given a matrix
+  argument `x`, the vectors are evaluated in parallel. It has no effect
+  unless chebpol was built with OpenMP, see
   [`has_openmp()`](https://m-muecke.github.io/chebpol/reference/has_fftw.md).
+  Default `getOption("chebpol.threads")`.
 
 - ...:
 
+  (`any`)  
   Extra arguments, which only some methods take:
 
-  - `blend`: for `"stalker"`, `"hstalker"`, `"oldstalker"`,
-    `"multilinear"` and `"simplexlinear"`. The blending function
-    described in
+  - `blend` (`character(1)`): for `"stalker"`, `"hstalker"`,
+    `"oldstalker"`, `"multilinear"` and `"simplexlinear"`. The blending
+    function described in
     [`vignette("stalker")`](https://m-muecke.github.io/chebpol/articles/stalker.md),
     one of `"linear"`, `"cubic"`, `"sigmoid"`, `"parodic"` and
     `"square"`. `"stalker"`, `"hstalker"` and `"simplexlinear"` also
@@ -35,12 +39,13 @@ some reasonable values.
     otherwise `"cubic"` for `"stalker"` and `"hstalker"`, and `"linear"`
     for the others.
 
-  - `epol`: for `"simplexlinear"`. If `TRUE`, the interpolant
-    extrapolates to points outside the domain. Defaults to `FALSE`.
+  - `epol` (`logical(1)`): for `"simplexlinear"`. If `TRUE`, the
+    interpolant extrapolates to points outside the domain. Defaults to
+    `FALSE`.
 
-  - `degree`: for `"oldstalker"`. The degree of the spline, overriding
-    the `k` given to
-    [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md).
+  - `degree` ([`numeric()`](https://rdrr.io/r/base/numeric.html)): for
+    `"oldstalker"`. The degree of the spline, overriding the `k` given
+    to [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md).
 
 ## Value
 

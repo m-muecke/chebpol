@@ -12,13 +12,17 @@ chebknots(dims, intervals = NULL)
 
 - dims:
 
+  ([`integer()`](https://rdrr.io/r/base/integer.html))  
   The number of grid points in each dimension. A dimension with `n`
   points gives a Chebyshev polynomial of degree `n - 1`.
 
 - intervals:
 
-  A list of vectors of length 2. The lower and upper bounds of the
-  hypercube.
+  ([`list()`](https://rdrr.io/r/base/list.html) \| `numeric(2)` \|
+  `NULL`)  
+  The lower and upper bounds of the hypercube, one `c(lower, upper)`
+  pair per dimension. In one dimension the pair can be given without a
+  list. Default `NULL`, which means `[-1, 1]` in each dimension.
 
 ## Value
 

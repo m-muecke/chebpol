@@ -67,27 +67,34 @@
 
 
 <dl><dt id="arg-fun">fun<a class="anchor" aria-label="anchor" href="#arg-fun"></a></dt>
-<dd><p>A multivariate real-valued function to be evaluated. Must be defined on the hypercube
-described by <code>intervals</code>.</p></dd>
+<dd><p>(<code>function()</code>)<br>
+A multivariate real-valued function to be evaluated. Must be defined on the hypercube described
+by <code>intervals</code>.</p></dd>
 
 
 <dt id="arg-dims">dims<a class="anchor" aria-label="anchor" href="#arg-dims"></a></dt>
-<dd><p>A vector of integers. The number of grid points in each dimension.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer()</a></code>)<br>
+The number of grid points in each dimension. A dimension with <code>n</code> points gives a Chebyshev
+polynomial of degree <code>n - 1</code>.</p></dd>
 
 
 <dt id="arg-intervals">intervals<a class="anchor" aria-label="anchor" href="#arg-intervals"></a></dt>
-<dd><p>A list. Each entry is a vector of length 2 with the lower and upper end of the
-interval in each dimension.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> | <code>numeric(2)</code> | <code>NULL</code>)<br>
+The lower and upper bounds of the hypercube, one <code>c(lower, upper)</code> pair per dimension. In one
+dimension the pair can be given without a list. Default <code>NULL</code>, which means <code>[-1, 1]</code> in each
+dimension.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Further arguments to <code>fun</code>.</p></dd>
+<dd><p>(<code>any</code>)<br>
+Further arguments to <code>fun</code>.</p></dd>
 
 
 <dt id="arg-grid">grid<a class="anchor" aria-label="anchor" href="#arg-grid"></a></dt>
-<dd><p>Rather than specifying <code>dims</code> and <code>intervals</code> to get a Chebyshev grid, you may
-specify your own <code>grid</code> as a list of vectors whose Cartesian product will be the grid, as in
-<code>expand.grid(grid)</code>.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> | <code>NULL</code>)<br>
+Rather than specifying <code>dims</code> and <code>intervals</code> to get a Chebyshev grid, you may specify your own
+<code>grid</code> as a list of vectors whose Cartesian product will be the grid, as in
+<code>expand.grid(grid)</code>. Default <code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

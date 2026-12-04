@@ -75,44 +75,52 @@
 
 
 <dl><dt id="arg-val">val<a class="anchor" aria-label="anchor" href="#arg-val"></a></dt>
-<dd><p>An array or a function. Function values on a grid, or the function itself. If it is
-the values, the <code>"dim"</code> attribute must be appropriately set. If it is a function, it will be
-evaluated in the grid points.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/array.html" class="external-link">array()</a></code> | <code>function()</code>)<br>
+Function values on a grid, or the function itself. If it is the values, the <code>"dim"</code> attribute
+must be appropriately set. If it is a function, it will be evaluated in the grid points.</p></dd>
 
 
 <dt id="arg-dims">dims<a class="anchor" aria-label="anchor" href="#arg-dims"></a></dt>
-<dd><p>An integer vector. The number of grid points in each dimension. Not needed if <code>val</code>
-is an array or <code>grid</code> is used.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer()</a></code> | <code>NULL</code>)<br>
+The number of grid points in each dimension. Not needed if <code>val</code> is an array or <code>grid</code> is used.
+Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-intervals">intervals<a class="anchor" aria-label="anchor" href="#arg-intervals"></a></dt>
-<dd><p>A list of numeric vectors of length 2. The lower and upper bound in each
-dimension. Not used if <code>grid</code> is specified.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> | <code>numeric(2)</code> | <code>NULL</code>)<br>
+The lower and upper bounds, one <code>c(lower, upper)</code> pair per dimension. In one dimension the pair
+can be given without a list. Not used if <code>grid</code> is specified. Default <code>NULL</code>, which means
+<code>[-1, 1]</code> in each dimension.</p></dd>
 
 
 <dt id="arg-grid">grid<a class="anchor" aria-label="anchor" href="#arg-grid"></a></dt>
-<dd><p>A list. Each element is a vector of ordered grid points for a dimension. These need
-not be Chebyshev knots, nor evenly spaced.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> | <code>NULL</code>)<br>
+Each element is a vector of ordered grid points for a dimension. These need not be Chebyshev
+knots, nor evenly spaced. Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-knots">knots<a class="anchor" aria-label="anchor" href="#arg-knots"></a></dt>
-<dd><p>A matrix. Each column is a point in an M-dimensional space.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix()</a></code> | <code>NULL</code>)<br>
+Each column is a point in an M-dimensional space. Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
-<dd><p>A numeric vector. A parameter whose meaning depends on the method: the degree of the
-blending polynomials for <code>"fh"</code>, the kernel for <code>"polyharmonic"</code>, and the degree of the spline
-for <code>"oldstalker"</code>. The other methods do not use it. See Details.</p></dd>
+<dd><p>(<code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric()</a></code> | <code>NULL</code>)<br>
+A parameter whose meaning depends on the method: the degree of the blending polynomials for
+<code>"fh"</code>, the kernel for <code>"polyharmonic"</code>, and the degree of the spline for <code>"oldstalker"</code>. The
+other methods do not use it. Default <code>NULL</code>, which uses the default of the method, see Details.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>A string. The interpolation method to use, one of <code>"chebyshev"</code> (the default),
-<code>"multilinear"</code>, <code>"fh"</code>, <code>"uniform"</code>, <code>"general"</code>, <code>"polyharmonic"</code>, <code>"simplexlinear"</code>,
-<code>"hstalker"</code>, <code>"stalker"</code> and <code>"oldstalker"</code>. See Details for the arguments each one needs.</p></dd>
+<dd><p>(<code>character(1)</code>)<br>
+The interpolation method to use, one of <code>"chebyshev"</code>, <code>"multilinear"</code>, <code>"fh"</code>, <code>"uniform"</code>,
+<code>"general"</code>, <code>"polyharmonic"</code>, <code>"simplexlinear"</code>, <code>"hstalker"</code>, <code>"stalker"</code> and
+<code>"oldstalker"</code>. See Details for the arguments each one needs. Default <code>"chebyshev"</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Further arguments to the function, if <code>is.function(val)</code>. And some extra arguments for
+<dd><p>(<code>any</code>)<br>
+Further arguments to the function, if <code>is.function(val)</code>. And some extra arguments for
 interpolant creation described in section Details.</p></dd>
 
 </dl></div>

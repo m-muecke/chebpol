@@ -14,27 +14,35 @@ evalongridV(fun, dims, intervals = NULL, ..., grid = NULL)
 
 - fun:
 
+  (`function()`)  
   A multivariate real-valued function to be evaluated. Must be defined
   on the hypercube described by `intervals`.
 
 - dims:
 
-  A vector of integers. The number of grid points in each dimension.
+  ([`integer()`](https://rdrr.io/r/base/integer.html))  
+  The number of grid points in each dimension. A dimension with `n`
+  points gives a Chebyshev polynomial of degree `n - 1`.
 
 - intervals:
 
-  A list. Each entry is a vector of length 2 with the lower and upper
-  end of the interval in each dimension.
+  ([`list()`](https://rdrr.io/r/base/list.html) \| `numeric(2)` \|
+  `NULL`)  
+  The lower and upper bounds of the hypercube, one `c(lower, upper)`
+  pair per dimension. In one dimension the pair can be given without a
+  list. Default `NULL`, which means `[-1, 1]` in each dimension.
 
 - ...:
 
+  (`any`)  
   Further arguments to `fun`.
 
 - grid:
 
+  ([`list()`](https://rdrr.io/r/base/list.html) \| `NULL`)  
   Rather than specifying `dims` and `intervals` to get a Chebyshev grid,
   you may specify your own `grid` as a list of vectors whose Cartesian
-  product will be the grid, as in `expand.grid(grid)`.
+  product will be the grid, as in `expand.grid(grid)`. Default `NULL`.
 
 ## Value
 

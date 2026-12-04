@@ -23,46 +23,57 @@ ipol(
 
 - val:
 
-  An array or a function. Function values on a grid, or the function
-  itself. If it is the values, the `"dim"` attribute must be
-  appropriately set. If it is a function, it will be evaluated in the
-  grid points.
+  ([`array()`](https://rdrr.io/r/base/array.html) \| `function()`)  
+  Function values on a grid, or the function itself. If it is the
+  values, the `"dim"` attribute must be appropriately set. If it is a
+  function, it will be evaluated in the grid points.
 
 - dims:
 
-  An integer vector. The number of grid points in each dimension. Not
-  needed if `val` is an array or `grid` is used.
+  ([`integer()`](https://rdrr.io/r/base/integer.html) \| `NULL`)  
+  The number of grid points in each dimension. Not needed if `val` is an
+  array or `grid` is used. Default `NULL`.
 
 - intervals:
 
-  A list of numeric vectors of length 2. The lower and upper bound in
-  each dimension. Not used if `grid` is specified.
+  ([`list()`](https://rdrr.io/r/base/list.html) \| `numeric(2)` \|
+  `NULL`)  
+  The lower and upper bounds, one `c(lower, upper)` pair per dimension.
+  In one dimension the pair can be given without a list. Not used if
+  `grid` is specified. Default `NULL`, which means `[-1, 1]` in each
+  dimension.
 
 - grid:
 
-  A list. Each element is a vector of ordered grid points for a
-  dimension. These need not be Chebyshev knots, nor evenly spaced.
+  ([`list()`](https://rdrr.io/r/base/list.html) \| `NULL`)  
+  Each element is a vector of ordered grid points for a dimension. These
+  need not be Chebyshev knots, nor evenly spaced. Default `NULL`.
 
 - knots:
 
-  A matrix. Each column is a point in an M-dimensional space.
+  ([`matrix()`](https://rdrr.io/r/base/matrix.html) \| `NULL`)  
+  Each column is a point in an M-dimensional space. Default `NULL`.
 
 - k:
 
-  A numeric vector. A parameter whose meaning depends on the method: the
-  degree of the blending polynomials for `"fh"`, the kernel for
-  `"polyharmonic"`, and the degree of the spline for `"oldstalker"`. The
-  other methods do not use it. See Details.
+  ([`numeric()`](https://rdrr.io/r/base/numeric.html) \| `NULL`)  
+  A parameter whose meaning depends on the method: the degree of the
+  blending polynomials for `"fh"`, the kernel for `"polyharmonic"`, and
+  the degree of the spline for `"oldstalker"`. The other methods do not
+  use it. Default `NULL`, which uses the default of the method, see
+  Details.
 
 - method:
 
-  A string. The interpolation method to use, one of `"chebyshev"` (the
-  default), `"multilinear"`, `"fh"`, `"uniform"`, `"general"`,
-  `"polyharmonic"`, `"simplexlinear"`, `"hstalker"`, `"stalker"` and
-  `"oldstalker"`. See Details for the arguments each one needs.
+  (`character(1)`)  
+  The interpolation method to use, one of `"chebyshev"`,
+  `"multilinear"`, `"fh"`, `"uniform"`, `"general"`, `"polyharmonic"`,
+  `"simplexlinear"`, `"hstalker"`, `"stalker"` and `"oldstalker"`. See
+  Details for the arguments each one needs. Default `"chebyshev"`.
 
 - ...:
 
+  (`any`)  
   Further arguments to the function, if `is.function(val)`. And some
   extra arguments for interpolant creation described in section Details.
 
