@@ -669,6 +669,18 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
   return out;
 }
 
+// Saved simplex interpolants store these fields in this order.
+enum {
+  SIMPLEX_LU,
+  SIMPLEX_PIVOTS,
+  SIMPLEX_BBOX,
+  SIMPLEX_GRID_BOUNDS,
+  SIMPLEX_CELLS_PER_AXIS,
+  SIMPLEX_OFFSETS,
+  SIMPLEX_ITEMS,
+  SIMPLEX_FIELD_COUNT
+};
+
 // A uniform grid over the knots. Cell i lists the simplices items[offsets[i]] .. items[offsets[i + 1] - 1]
 // whose bounding box overlaps it.
 typedef struct {
@@ -803,9 +815,9 @@ SEXP c_eval_simplexlinear(SEXP x, SEXP knots, SEXP dtri, SEXP simplices, SEXP va
                           SEXP threads) {
   const int *dtrip = INTEGER_RO(dtri);
   const int nsimplex = Rf_ncols(dtri);
-  const double *lumats = REAL_RO(VECTOR_ELT(simplices, 0));
-  const int *pivots = INTEGER_RO(VECTOR_ELT(simplices, 1));
-  const double *bbox = REAL_RO(VECTOR_ELT(simplices, 2));
+  const double *lumats = REAL_RO(VECTOR_ELT(simplices, SIMPLEX_LU));
+  const int *pivots = INTEGER_RO(VECTOR_ELT(simplices, SIMPLEX_PIVOTS));
+  const double *bbox = REAL_RO(VECTOR_ELT(simplices, SIMPLEX_BBOX));
   const double *xp = REAL_RO(x);
   const int ndim = Rf_nrows(knots);
   const int npoints = Rf_ncols(x);
@@ -823,14 +835,14 @@ SEXP c_eval_simplexlinear(SEXP x, SEXP knots, SEXP dtri, SEXP simplices, SEXP va
   double *outp = REAL(out);
   bool use_epol = Rf_asLogical(epol);
   blend_type btype = (blend_type)Rf_asInteger(blend);
-  const double *bounds = REAL_RO(VECTOR_ELT(simplices, 3));
+  const double *bounds = REAL_RO(VECTOR_ELT(simplices, SIMPLEX_GRID_BOUNDS));
   const simplex_grid sg = {
       .lo = bounds,
       .hi = bounds + ndim,
       .inv = bounds + 2 * ndim,
-      .m = Rf_asInteger(VECTOR_ELT(simplices, 4)),
-      .offsets = INTEGER_RO(VECTOR_ELT(simplices, 5)),
-      .items = INTEGER_RO(VECTOR_ELT(simplices, 6)),
+      .m = Rf_asInteger(VECTOR_ELT(simplices, SIMPLEX_CELLS_PER_AXIS)),
+      .offsets = INTEGER_RO(VECTOR_ELT(simplices, SIMPLEX_OFFSETS)),
+      .items = INTEGER_RO(VECTOR_ELT(simplices, SIMPLEX_ITEMS)),
   };
 
 #ifdef _OPENMP
@@ -878,12 +890,11 @@ static bool next_cell(int *cc, const int *c0, const int *c1, const int ndim) {
   return false;
 }
 
-// Index the simplices by a uniform grid over the knots. Fills in elements 3 to 6 of out: the bounds, the
-// cells per dimension, and the offsets and items of the cell lists.
+// Index the simplices by a uniform grid over the knots.
 static void build_simplex_grid(SEXP out, const double *bbox, const int ndim, const int nsimplex) {
   // the bounds of the grid, and the number of cells per unit length in each dimension
   SEXP bounds = Rf_allocVector(REALSXP, 3 * ndim);
-  SET_VECTOR_ELT(out, 3, bounds);
+  SET_VECTOR_ELT(out, SIMPLEX_GRID_BOUNDS, bounds);
   double *lo = REAL(bounds), *hi = lo + ndim, *inv = lo + 2 * ndim;
   for (int j = 0; j < ndim; j++) {
     lo[j] = INFINITY;
@@ -920,12 +931,12 @@ static void build_simplex_grid(SEXP out, const double *bbox, const int ndim, con
   R_xlen_t ncells = 1;
   for (int j = 0; j < ndim; j++)
     ncells *= m;
-  SET_VECTOR_ELT(out, 4, Rf_ScalarInteger(m));
+  SET_VECTOR_ELT(out, SIMPLEX_CELLS_PER_AXIS, Rf_ScalarInteger(m));
 
   SEXP offsets = Rf_allocVector(INTSXP, ncells + 1);
-  SET_VECTOR_ELT(out, 5, offsets);
+  SET_VECTOR_ELT(out, SIMPLEX_OFFSETS, offsets);
   SEXP items = Rf_allocVector(INTSXP, nitems);
-  SET_VECTOR_ELT(out, 6, items);
+  SET_VECTOR_ELT(out, SIMPLEX_ITEMS, items);
   int *offsetsp = INTEGER(offsets), *itemsp = INTEGER(items);
 
   // count the simplices of each cell
@@ -962,14 +973,14 @@ SEXP c_make_simplexlinear(SEXP dtri, SEXP knots, SEXP threads) {
   const int nsimplex = Rf_ncols(dtri);
   int nvert = ndim + 1;
   // The LU factors, pivots and bounding boxes of the simplices, then the grid that indexes them
-  SEXP out = PROTECT(Rf_allocVector(VECSXP, 7));
+  SEXP out = PROTECT(Rf_allocVector(VECSXP, SIMPLEX_FIELD_COUNT));
   // Allocate everything before parallel for
-  SET_VECTOR_ELT(out, 0, Rf_allocVector(REALSXP, (R_xlen_t)nsimplex * nvert * nvert));
-  SET_VECTOR_ELT(out, 1, Rf_allocVector(INTSXP, (R_xlen_t)nsimplex * nvert));
-  SET_VECTOR_ELT(out, 2, Rf_allocMatrix(REALSXP, 2 * ndim, nsimplex));
-  double *lumats = REAL(VECTOR_ELT(out, 0));
-  int *pivots = INTEGER(VECTOR_ELT(out, 1));
-  double *bbox = REAL(VECTOR_ELT(out, 2));
+  SET_VECTOR_ELT(out, SIMPLEX_LU, Rf_allocVector(REALSXP, (R_xlen_t)nsimplex * nvert * nvert));
+  SET_VECTOR_ELT(out, SIMPLEX_PIVOTS, Rf_allocVector(INTSXP, (R_xlen_t)nsimplex * nvert));
+  SET_VECTOR_ELT(out, SIMPLEX_BBOX, Rf_allocMatrix(REALSXP, 2 * ndim, nsimplex));
+  double *lumats = REAL(VECTOR_ELT(out, SIMPLEX_LU));
+  int *pivots = INTEGER(VECTOR_ELT(out, SIMPLEX_PIVOTS));
+  double *bbox = REAL(VECTOR_ELT(out, SIMPLEX_BBOX));
 
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1 && nsimplex > 1)
