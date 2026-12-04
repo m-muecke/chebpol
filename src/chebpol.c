@@ -3,6 +3,103 @@
 #include <fftw3.h>
 #endif
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+// At least one thread, and at most one per processor and per point
+static int clamp_threads(int nthreads, const int npoints) {
+#ifdef _OPENMP
+  if (nthreads > npoints)
+    nthreads = npoints;
+  if (nthreads < 1) // also NA
+    return 1;
+  const int nprocs = omp_get_num_procs();
+  return nthreads > nprocs ? nprocs : nthreads;
+#else
+  return 1;
+#endif
+}
+
+static inline int thread_num(void) {
+#ifdef _OPENMP
+  return omp_get_thread_num();
+#else
+  return 0;
+#endif
+}
+
+// out[j] += sum_i b[i] * in[i * len + j]
+static void add_rows(double *restrict out, const double *restrict in, const double *b, const int n,
+                     const R_xlen_t len) {
+  for (int i = 0; i < n; i++)
+    for (R_xlen_t j = 0; j < len; j++)
+      out[j] += b[i] * in[i * len + j];
+}
+
+// Scratch space of one thread: the basis vectors of all dimensions, the knot hit in each, and a buffer
+typedef struct {
+  double *basis, *buf;
+  int *hit;
+} tensor_work;
+
+static tensor_work *alloc_tensor_work(const int *dims, const int ndim, const int nthreads) {
+  tensor_work *work = (tensor_work *)R_alloc(nthreads, sizeof(tensor_work));
+  size_t nbasis = 0, nbuf = 1;
+  for (int d = 0; d < ndim; d++)
+    nbasis += dims[d];
+  for (int d = 0; d < ndim - 1; d++)
+    nbuf *= dims[d];
+  for (int t = 0; t < nthreads; t++) {
+    if (ndim == 1) {
+      work[t] = (tensor_work){NULL, NULL, NULL};
+      continue;
+    }
+    work[t].basis = (double *)R_alloc(nbasis, sizeof(double));
+    work[t].buf = (double *)R_alloc(nbuf, sizeof(double));
+    work[t].hit = (int *)R_alloc(ndim, sizeof(int));
+  }
+  return work;
+}
+
+// The sum over all grid points of val times the basis value of each dimension. The last dimension is contracted
+// into the buffer, then the others in place. hit[d] >= 0 takes that index of dimension d instead of its basis.
+static double tensor_contract(const double *val, const int *dims, const int ndim, tensor_work *work) {
+  double *buf = work->buf;
+  const int *hit = work->hit;
+  R_xlen_t len = 1;
+  const double *b = work->basis;
+  for (int d = 0; d < ndim - 1; d++) {
+    len *= dims[d];
+    b += dims[d];
+  }
+  // what is left to contract: in val, or in buf after the first contraction
+  const double *cur = val;
+  for (int d = ndim - 1; d >= 1; d--) {
+    const int n = dims[d];
+    if (hit[d] >= 0) {
+      cur += hit[d] * len;
+    } else if (cur == buf) {
+      // in place, into the first block
+      for (R_xlen_t j = 0; j < len; j++)
+        buf[j] *= b[0];
+      add_rows(buf, buf + len, b + 1, n - 1, len);
+    } else {
+      memset(buf, 0, len * sizeof(double));
+      add_rows(buf, cur, b, n, len);
+      cur = buf;
+    }
+    len /= dims[d - 1];
+    b -= dims[d - 1];
+  }
+  if (hit[0] >= 0)
+    return cur[hit[0]];
+  double sum = 0;
+  for (int i = 0; i < dims[0]; i++)
+    sum += b[i] * cur[i];
+  return sum;
+}
+
 // The DCT-II of val with FFTW, scaled to Chebyshev coefficients unless dct. Returns false if FFTW can't plan it,
 // and always when chebpol is built without FFTW.
 #ifdef HAVE_FFTW
@@ -182,52 +279,52 @@ SEXP c_chebyshev_coef(SEXP val, SEXP dct, SEXP threads) {
   return out;
 }
 
-static double eval_fh(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
-                      const double **weights) {
-  if (ndim == 0)
-    return val[0];
-  R_xlen_t stride = 1;
-  const int last = ndim - 1;
-  const int n = dims[last];
-  const double xx = x[last];
-  const double *axis = grid[last];
-  const double *w = weights[last];
-  for (int i = 0; i < last; i++)
-    stride *= dims[i];
-  double num = 0, denom = 0;
-
-  // x lies on a knot, to within the rounding of a grid of this extent
+// The barycentric basis at x, scaled to sum to one. Returns the index of the knot x lies on, or -1.
+static int fh_basis(const double x, const double *axis, const double *w, const int n, double *basis) {
   const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
+  for (int i = 0; i < n; i++)
+    if (fabs(x - axis[i]) <= tol)
+      return i;
+  double sum = 0;
   for (int i = 0; i < n; i++) {
-    if (fabs(xx - axis[i]) <= tol)
-      return eval_fh(x, last, dims, grid, &val[i * stride], weights);
+    basis[i] = w[i] / (x - axis[i]);
+    sum += basis[i];
   }
+  for (int i = 0; i < n; i++)
+    basis[i] /= sum;
+  return -1;
+}
 
-  // save a recursion step
-  if (last == 0) {
+static double eval_fh(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
+                      const double **weights, tensor_work *work) {
+  if (ndim == 1) {
+    const double *axis = grid[0], *w = weights[0];
+    const int n = dims[0];
+    const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
+    for (int i = 0; i < n; i++)
+      if (fabs(x[0] - axis[i]) <= tol)
+        return val[i];
+    double num = 0, denom = 0;
     for (int i = 0; i < n; i++) {
-      const double v = val[i];
-      double pole = w[i] / (xx - axis[i]);
-      num += pole * v;
+      const double pole = w[i] / (x[0] - axis[i]);
+      num += pole * val[i];
       denom += pole;
     }
     return num / denom;
   }
-  for (int i = 0; i < n; i++) {
-    const double v = eval_fh(x, last, dims, grid, &val[i * stride], weights);
-    double pole = w[i] / (xx - axis[i]);
-    num += pole * v;
-    denom += pole;
+  double *basis = work->basis;
+  for (int d = 0; d < ndim; d++) {
+    if (ISNAN(x[d]))
+      return x[d];
+    work->hit[d] = fh_basis(x[d], grid[d], weights[d], dims[d], basis);
+    basis += dims[d];
   }
-  return num / denom;
+  return tensor_contract(val, dims, ndim, work);
 }
 
 SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   R_xlen_t ngrid = 1;
   const double *valp = REAL_RO(val);
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
   SEXP dim = Rf_getAttrib(val, R_DimSymbol);
   const int *dims = INTEGER_RO(dim);
   const int ndim = LENGTH(dim);
@@ -263,11 +360,13 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
+  const int nthreads = clamp_threads(Rf_asInteger(threads), npoints);
+  tensor_work *work = alloc_tensor_work(dims, ndim, nthreads);
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp);
+    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp, &work[thread_num()]);
   }
   UNPROTECT(1);
   return out;
@@ -324,7 +423,16 @@ SEXP c_fh_weights(SEXP grid, SEXP degree, SEXP threads) {
   return out;
 }
 
-static double eval_chebyshev(const double *x, const int ndim, const int *dims, const double *coef) {
+// T_0 .. T_{n - 1} at x
+static void chebyshev_basis(const double x, const int n, double *basis) {
+  basis[0] = 1;
+  if (n > 1)
+    basis[1] = x;
+  for (int i = 2; i < n; i++)
+    basis[i] = 2 * x * basis[i - 1] - basis[i - 2];
+}
+
+static double eval_chebyshev_clenshaw(const double *x, const int ndim, const int *dims, const double *coef) {
   if (ndim == 0)
     return coef[0];
   // Otherwise, use the Clenshaw algorithm
@@ -347,9 +455,25 @@ static double eval_chebyshev(const double *x, const int ndim, const int *dims, c
   for (int i = n - 1; i >= 0; i--) {
     bn2 = bn1;
     bn1 = bn;
-    bn = x2 * bn1 - bn2 + eval_chebyshev(x, last, dims, &coef[i * stride]);
+    bn = x2 * bn1 - bn2 + eval_chebyshev_clenshaw(x, last, dims, &coef[i * stride]);
   }
   return bn - x[last] * bn1;
+}
+
+static double eval_chebyshev(const double *x, const int ndim, const int *dims, const double *coef, tensor_work *work) {
+  // T_n overflows outside [-1, 1], where only the Clenshaw algorithm stays finite
+  bool inside = ndim > 1;
+  for (int d = 0; d < ndim; d++)
+    inside = inside && fabs(x[d]) <= 1;
+  if (!inside)
+    return eval_chebyshev_clenshaw(x, ndim, dims, coef);
+  double *basis = work->basis;
+  for (int d = 0; d < ndim; d++) {
+    work->hit[d] = -1;
+    chebyshev_basis(x[d], dims[d], basis);
+    basis += dims[d];
+  }
+  return tensor_contract(coef, dims, ndim, work);
 }
 
 SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
@@ -357,9 +481,6 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
     Rf_error("`coef` must have at least one element.");
   R_xlen_t ncoef = 1;
   const double *coefp = REAL_RO(coef);
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
   SEXP dim = Rf_getAttrib(coef, R_DimSymbol);
   const int *dims = INTEGER_RO(dim);
   const int ndim = LENGTH(dim);
@@ -383,11 +504,13 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
   const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
+  const int nthreads = clamp_threads(Rf_asInteger(threads), npoints);
+  tensor_work *work = alloc_tensor_work(dims, ndim, nthreads);
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp);
+    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp, &work[thread_num()]);
   }
   UNPROTECT(1);
   return out;
