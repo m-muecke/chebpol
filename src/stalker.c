@@ -18,6 +18,8 @@ typedef struct {
   bool uniform;
 } oldstalker_precomp;
 
+static inline int sgn(const double x) { return (x > 0) - (x < 0); }
+
 #ifdef HAVE_GSL
 static double oldstalker_degree_root_fn(double degree, void *P) {
   oldstalker_degree_params *p = (oldstalker_degree_params *)P;
@@ -43,7 +45,7 @@ static double oldstalker_degree(double dmin, double dplus, double vmin, double v
     // Find the largest degree which keeps it monotonic, i.e. derivative 0 in one
     // of the end points
     oldstalker_degree_params params = {dmin, dplus, vmin, vplus, true};
-    if (oldstalker_degree_root_fn(1, &params) * oldstalker_degree_root_fn(2, &params) > 0)
+    if (sgn(oldstalker_degree_root_fn(1, &params)) * sgn(oldstalker_degree_root_fn(2, &params)) > 0)
       params.zero_at_plus = false;
     gsl_function F = {.function = &oldstalker_degree_root_fn, .params = &params};
     gsl_root_fsolver *s = gsl_root_fsolver_alloc(gsl_root_fsolver_brent);
@@ -140,7 +142,7 @@ static double oldstalker_hyperbolic(double x, double vmin, double vplus, double 
   // the scale of the values or of the grid
   if (fabs(vplus * dmin + vmin * dplus) <= 1e3 * DBL_EPSILON * (fabs(vplus) * dmin + fabs(vmin) * dplus))
     return x * (vplus - vmin) / (dplus + dmin); // linear
-  if (vplus * vmin < 0) {
+  if (sgn(vplus) * sgn(vmin) < 0) {
     // monotonic, set b=0
     const double c = (vmin * dplus + vplus * dmin) / (dmin * dplus * (vmin - vplus));
     const double a = vplus + vplus / (c * dplus);
@@ -198,7 +200,7 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
 
       // Find the degree. For uniform grids in normalized coordinates, this is quite easy
       double ac = fabs(c), ab = fabs(b);
-      if (vplus * vmin <= 0) {
+      if (sgn(vplus) * sgn(vmin) <= 0) {
         // monotonic
         degree = (ab < 2.0 * ac) ? ab / ac : 2.0;
       } else {
@@ -222,7 +224,7 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
         return v0 + x * vplus / dplus;
 
       // We must solve for degree:
-      if (vmin * vplus < 0) {
+      if (sgn(vmin) * sgn(vplus) < 0) {
         // monotonic
         degree = oldstalker_degree(dmin, dplus, vmin, vplus);
       } else {
@@ -294,7 +296,7 @@ static void make_stalker(const int ndim, const int *dims, const double **grid, c
       double deg;
 
       // If non-monotonic, simulate monotonic by changing sign on vmin when computing the degree
-      if (vplus * vmin <= 0) {
+      if (sgn(vplus) * sgn(vmin) <= 0) {
         // monotonic
         // relative tests, independent of the scale of the values
         if (vplus == 0 && vmin == 0) {

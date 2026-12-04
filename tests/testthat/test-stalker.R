@@ -166,7 +166,7 @@ test_that("the stalker spline does not depend on the scale of the values or the 
   grids <- c(list(seq(0, 1, length.out = 6)), if (has_gsl()) list(c(0, 0.1, 0.35, 0.5, 0.8, 1)))
   for (grid in grids) {
     expected <- ipol(f, grid = list(grid), method = "stalker")(x)
-    for (scale in c(1e-150, 1e-7, 1e5, 1e150)) {
+    for (scale in c(1e-300, 1e-150, 1e-7, 1e5, 1e150)) {
       values <- ipol(\(x) scale * f(x), grid = list(grid), method = "stalker")
       expect_equal(values(x) / scale, expected)
     }
@@ -193,6 +193,19 @@ test_that("the old stalker spline with a solved degree is constant for constant 
   skip_if_not(has_gsl())
   st <- ipol(rep(1, 4), grid = list(c(0, 1, 2, 7)), method = "oldstalker", k = NA)
   expect_equal(st(seq(0, 7, length.out = 50)), rep(1, 50))
+})
+
+test_that("the old stalker spline does not depend on the scale of values whose products underflow", {
+  f <- function(x) exp(2 * x) * sin(5 * x)
+  x <- seq(0, 1, length.out = 101)
+  grids <- c(list(seq(0, 1, length.out = 6)), if (has_gsl()) list(c(0, 0.1, 0.35, 0.5, 0.8, 1)))
+  for (grid in grids) {
+    for (k in c(NA, 0)) {
+      expected <- ipol(f, grid = list(grid), method = "oldstalker", k = k)(x)
+      values <- ipol(\(x) 1e-300 * f(x), grid = list(grid), method = "oldstalker", k = k)
+      expect_equal(values(x) / 1e-300, expected)
+    }
+  }
 })
 
 test_that("the old hyperbolic stalker spline does not depend on the scale of the values or the grid", {
