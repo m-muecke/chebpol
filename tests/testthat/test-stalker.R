@@ -31,6 +31,19 @@ test_that("the stalker spline lowers its degree next to a local extremum on a un
   expect_equal(st(2.25, blend = "square"), -0.45 * 0.25 + 0.55 * 0.25^(11 / 9))
 })
 
+test_that("the stalker spline reproduces a quadratic basis with unequal grid spacings", {
+  skip_if_not(has_gsl())
+  grid <- list(c(0, 2, 5))
+  st <- ipol(grid[[1]]^2, grid = grid, method = "stalker", blend = "square")
+  x <- c(1.5, 2.5)
+  expect_equal(st(x), x^2)
+})
+
+test_that("the stalker spline reproduces a degree-one basis next to a flat interval", {
+  st <- ipol(c(0, 0, 6), grid = list(c(-3, 0, 3)), method = "stalker", blend = "square")
+  expect_equal(st(c(-1, 1)), c(0, 2))
+})
+
 test_that("the stalker spline warns about a non-uniform grid of any scale without GSL", {
   skip_if(has_gsl())
   expect_snapshot(st <- ipol(sin, grid = list(c(0, 1, 3) * 1e-6), method = "stalker"))

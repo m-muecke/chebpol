@@ -323,8 +323,9 @@ static void make_stalker(const int ndim, const int *dims, const double **grid, c
         deg = stalker_degree(hmin, hplus, -vmin, vplus);
       }
       degs[i] = deg;
-      bb[i] = (vplus - vmin * pow(-hplus / hmin, deg)) / (hplus - hmin * pow(-hplus / hmin, deg));
-      cc[i] = (hplus * vmin - hmin * vplus) / (hplus * pow(-hmin, deg) - hmin * pow(hplus, deg));
+      const double ratio_power = abs_pow(hplus / hmin, deg);
+      bb[i] = (vplus - vmin * ratio_power) / (hplus - hmin * ratio_power);
+      cc[i] = (hplus * vmin - hmin * vplus) / (hplus * abs_pow(hmin, deg) - hmin * abs_pow(hplus, deg));
     }
     stride *= dims[i];
   }
