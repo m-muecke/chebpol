@@ -96,7 +96,8 @@ static double stalker_degree(double hmin, double hplus, double vmin, double vplu
     // Find the largest degree which keeps it monotonic, i.e. derivative 0 in one
     // of the end points
     stalker_degree_params params;
-    int eq1 = (vplus > 0 && ncn > 0) || (vplus < 0 && ncn < 0);
+    // the derivative is 0 in the end point with the flatter secant
+    const bool eq1 = fabs(vmin * hplus) > fabs(vplus * hmin);
     if (eq1) {
       params.ratio = hmin / hplus;
       params.vmin = vmin;
@@ -216,8 +217,11 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
 #ifdef HAVE_GSL
     } else {
 
+      // Linear or constant, as in the uniform case. The degree is irrelevant, and has no solution if constant.
+      if (dplus * vmin + dmin * vplus == 0.0)
+        return v0 + x * vplus / dplus;
+
       // We must solve for degree:
-      double b, c;
       if (vmin * vplus < 0) {
         // monotonic
         degree = oldstalker_degree(dmin, dplus, vmin, vplus);
@@ -230,14 +234,8 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
         // fits these monotonic points.
         degree = oldstalker_degree(dmin, dplus, -vmin, vplus);
       }
-      if (ISNAN(degree)) {
-        c = 0;
-        b = vplus / dplus;
-      } else {
-        c = (dplus * vmin + dmin * vplus) / (pow(dmin, degree) * dplus + pow(dplus, degree) * dmin);
-        b = (vplus - c * pow(dplus, degree)) / dplus;
-      }
-
+      const double c = (dplus * vmin + dmin * vplus) / (pow(dmin, degree) * dplus + pow(dplus, degree) * dmin);
+      const double b = (vplus - c * pow(dplus, degree)) / dplus;
       return v0 + b * x + c * pow(fabs(x), degree);
     }
 #endif

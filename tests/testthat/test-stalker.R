@@ -58,6 +58,15 @@ test_that("stalker splines preserve monotonicity", {
   }
 })
 
+test_that("the stalker spline does not overshoot next to a flat stretch on a non-uniform grid", {
+  skip_if_not(has_gsl())
+  x <- seq(0, 4, length.out = 500)
+  for (sign in c(1, -1)) {
+    st <- ipol(sign * c(0, 1, 3, 3, 3), grid = list(c(0, 1, 2.5, 3, 4)), method = "stalker")
+    expect_gte(min(diff(sign * st(x))), -1e-12)
+  }
+})
+
 test_that("stalker splines give the same result for a vector, a matrix and several threads", {
   f <- function(x) exp(-sum(x^2))
   grid <- list(seq(-1, 1, length.out = 9), seq(-1, 1, length.out = 7))
@@ -178,6 +187,12 @@ test_that("the old stalker spline with a solved degree does not depend on the sc
     stretched <- ipol(\(x) f(x / scale), grid = list(grid * scale), method = "oldstalker", k = NA)
     expect_equal(stretched(x * scale), expected)
   }
+})
+
+test_that("the old stalker spline with a solved degree is constant for constant values", {
+  skip_if_not(has_gsl())
+  st <- ipol(rep(1, 4), grid = list(c(0, 1, 2, 7)), method = "oldstalker", k = NA)
+  expect_equal(st(seq(0, 7, length.out = 50)), rep(1, 50))
 })
 
 test_that("the old hyperbolic stalker spline does not depend on the scale of the values or the grid", {
