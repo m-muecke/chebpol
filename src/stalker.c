@@ -166,11 +166,55 @@ static double oldstalker_hyperbolic(double x, double vmin, double vplus, double 
   }
 }
 
-// The basis function of the "oldstalker" method around a grid point in one dimension, with variable degree
+// The "oldstalker" basis function with the degree chosen from the data, where the grid point is equally far from
+// both neighbors. vmin and vplus are relative to v0.
+static double oldstalker_basis_uniform(double x, double vmin, double v0, double vplus, double dplus) {
+  // normalized coordinates, where the degree has a closed form
+  x /= dplus;
+  const double b = 0.5 * (vplus - vmin);
+  const double c = 0.5 * (vplus + vmin);
+  if (c == 0.0)
+    return v0 + b * x;
+
+  const double ac = fabs(c), ab = fabs(b);
+  double degree;
+  if (sgn(vplus) * sgn(vmin) <= 0) {
+    // monotonic
+    degree = (ab < 2.0 * ac) ? ab / ac : 2.0;
+  } else {
+    // non-monotonic
+    // pretend sign change of vplus for computation of degree, that is, interchange |b| and |c|
+    degree = (ac < 2.0 * ab) ? ac / ab : 2.0;
+  }
+
+  if (degree == 2.0)
+    return v0 + b * x + c * x * x;
+  if (degree == 1.0)
+    return v0 + b * x + c * fabs(x);
+  return v0 + b * x + c * pow(fabs(x), degree);
+}
+
+#ifdef HAVE_GSL
+// The same on a non-uniform grid, where the degree is the root of an equation
+static double oldstalker_basis_solved(double x, double vmin, double v0, double vplus, double dmin, double dplus) {
+  // Linear or constant, as in the uniform case. The degree is irrelevant, and has no solution if constant.
+  if (dplus * vmin + dmin * vplus == 0.0)
+    return v0 + x * vplus / dplus;
+
+  // A non-monotonic triple gets the degree of the monotonic triple with the sign of vmin changed. Degree 2 would
+  // interpolate it, but overshoots when the triple is only just non-monotonic.
+  const double degree = oldstalker_degree(dmin, dplus, sgn(vmin) * sgn(vplus) < 0 ? vmin : -vmin, vplus);
+  const double c = (dplus * vmin + dmin * vplus) / (pow(dmin, degree) * dplus + pow(dplus, degree) * dmin);
+  const double b = (vplus - c * pow(dplus, degree)) / dplus;
+  return v0 + b * x + c * pow(fabs(x), degree);
+}
+#endif
+
+// The basis function of the "oldstalker" method around a grid point in one dimension. A degree of 0 gives the
+// hyperbolic basis function, and NaN chooses the degree from the data.
 static double oldstalker_basis(double x, double vmin, double v0, double vplus, double dmin, double dplus, double degree,
                                double inv_det, double pmin, double pplus, bool uniform) {
-  // Do linear end points
-
+  // linear at the ends of the grid
   if (ISNAN(vmin))
     return v0 + x / dplus * (vplus - v0);
   if (ISNAN(vplus))
@@ -184,64 +228,13 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
     const double b = (vplus * pmin - vmin * pplus) * inv_det;
     const double c = (vplus * dmin + vmin * dplus) * inv_det;
     return v0 + b * x + c * pow(fabs(x), degree);
-  } else {
-    // Compute degree for this basis function
-#ifdef HAVE_GSL
-    if (uniform) {
-#endif
-      // Uniform grid
-      // This works when dplus==dmin, otherwise we must solve an equation for degree.
-      x /= dplus;
-      const double b = 0.5 * (vplus - vmin);
-      const double c = 0.5 * (vplus + vmin);
-
-      if (c == 0.0)
-        return v0 + b * x;
-
-      // Find the degree. For uniform grids in normalized coordinates, this is quite easy
-      double ac = fabs(c), ab = fabs(b);
-      if (sgn(vplus) * sgn(vmin) <= 0) {
-        // monotonic
-        degree = (ab < 2.0 * ac) ? ab / ac : 2.0;
-      } else {
-        // non-monotonic
-        // pretend sign change of vplus for computation of degree, that is, interchange |b| and |c|
-        degree = (ac < 2.0 * ab) ? ac / ab : 2.0;
-      }
-
-      if (degree == 2.0) {
-        return v0 + b * x + c * x * x;
-      } else if (degree != 1.0) {
-        return v0 + b * x + c * pow(fabs(x), degree);
-      } else {
-        return v0 + b * x + c * fabs(x);
-      }
-#ifdef HAVE_GSL
-    } else {
-
-      // Linear or constant, as in the uniform case. The degree is irrelevant, and has no solution if constant.
-      if (dplus * vmin + dmin * vplus == 0.0)
-        return v0 + x * vplus / dplus;
-
-      // We must solve for degree:
-      if (sgn(vmin) * sgn(vplus) < 0) {
-        // monotonic
-        degree = oldstalker_degree(dmin, dplus, vmin, vplus);
-      } else {
-        // non-monotonic, should we keep f'(0) = 0? No, won't work.
-        // We can use degree=2, but if we just precisely is non-monotonic
-        // we should use a smaller degree to avoid overshoot. But which?
-        // Keep it in some way "symmetric" with the monotonic case?  How?
-        // Change sign on one of the values, compute the degree which
-        // fits these monotonic points.
-        degree = oldstalker_degree(dmin, dplus, -vmin, vplus);
-      }
-      const double c = (dplus * vmin + dmin * vplus) / (pow(dmin, degree) * dplus + pow(dplus, degree) * dmin);
-      const double b = (vplus - c * pow(dplus, degree)) / dplus;
-      return v0 + b * x + c * pow(fabs(x), degree);
-    }
-#endif
   }
+#ifdef HAVE_GSL
+  if (!uniform)
+    return oldstalker_basis_solved(x, vmin, v0, vplus, dmin, dplus);
+#endif
+  // without GSL, c_eval_oldstalker() has rejected a non-uniform grid
+  return oldstalker_basis_uniform(x, vmin, v0, vplus, dplus);
 }
 
 static void make_stalker(const int ndim, const int *dims, const double **grid, const double *val, double *b, double *c,
