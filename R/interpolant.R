@@ -75,7 +75,7 @@ print.chebpol_interpolant <- function(x, ...) {
       names(defaults),
       function(arg) {
         value <- eval(defaults[[arg]], environment(x))
-        paste(arg, "=", paste(deparse(value), collapse = " "))
+        paste(arg, "=", deparse1(value))
       },
       character(1L)
     )
