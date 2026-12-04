@@ -4,23 +4,27 @@
 \alias{interpolant}
 \title{Evaluate an interpolant in a point}
 \arguments{
-\item{x}{The argument of the function. A function of more than one variable takes a vector. \code{x}
-can also be a matrix of column vectors.}
+\item{x}{(\code{numeric()} | \code{matrix()})\cr
+The argument of the function. A function of more than one variable takes a vector. \code{x} can also
+be a matrix of column vectors.}
 
-\item{threads}{The number of threads to use for evaluation. All interpolants created by chebpol
-are parallelized. If given a matrix argument \code{x}, the vectors can be evaluated in parallel. It
-has no effect unless chebpol was built with OpenMP, see \code{\link[=has_openmp]{has_openmp()}}.}
+\item{threads}{(\code{integer(1)})\cr
+The number of threads to use for evaluation. If given a matrix argument \code{x}, the vectors are
+evaluated in parallel. It has no effect unless chebpol was built with OpenMP, see
+\code{\link[=has_openmp]{has_openmp()}}. Default \code{getOption("chebpol.threads")}.}
 
-\item{...}{Extra arguments, which only some methods take:
+\item{...}{(\code{any})\cr
+Extra arguments, which only some methods take:
 \itemize{
-\item \code{blend}: for \code{"stalker"}, \code{"hstalker"}, \code{"oldstalker"}, \code{"multilinear"} and
+\item \code{blend} (\code{character(1)}): for \code{"stalker"}, \code{"hstalker"}, \code{"oldstalker"}, \code{"multilinear"} and
 \code{"simplexlinear"}. The blending function described in \code{vignette("stalker")}, one of
 \code{"linear"}, \code{"cubic"}, \code{"sigmoid"}, \code{"parodic"} and \code{"square"}. \code{"stalker"}, \code{"hstalker"} and
 \code{"simplexlinear"} also take \code{"mean"}. Defaults to the \code{blend} given to \code{\link[=ipol]{ipol()}}, otherwise
 \code{"cubic"} for \code{"stalker"} and \code{"hstalker"}, and \code{"linear"} for the others.
-\item \code{epol}: for \code{"simplexlinear"}. If \code{TRUE}, the interpolant extrapolates to points outside the
-domain. Defaults to \code{FALSE}.
-\item \code{degree}: for \code{"oldstalker"}. The degree of the spline, overriding the \code{k} given to \code{\link[=ipol]{ipol()}}.
+\item \code{epol} (\code{logical(1)}): for \code{"simplexlinear"}. If \code{TRUE}, the interpolant extrapolates to
+points outside the domain. Defaults to \code{FALSE}.
+\item \code{degree} (\code{numeric()}): for \code{"oldstalker"}. The degree of the spline, overriding the \code{k}
+given to \code{\link[=ipol]{ipol()}}.
 }}
 }
 \value{

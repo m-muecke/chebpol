@@ -40,7 +40,7 @@ VignetteBuilder:
 Classification/ACM: G.1.2
 Classification/MSC: 41A05, 41A10, 41A50, 41A63, 65D05, 65T40
 Config/roxygen2/markdown: TRUE
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
 Encoding: UTF-8
 SystemRequirements: fftw3 (>= 3.1.2, optional), gsl (optional)

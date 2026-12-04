@@ -25,9 +25,13 @@ chebyshev_knots_1d <- function(n, interval = NULL) {
 #' is `[-1, 1]`. Thus, standard Chebyshev knots are produced. If `dims` is of length 1, `intervals`
 #' may be a vector of length 2 rather than a list with a vector of length 2.
 #'
-#' @param dims The number of grid points in each dimension. A dimension with `n` points gives a
-#'   Chebyshev polynomial of degree `n - 1`.
-#' @param intervals A list of vectors of length 2. The lower and upper bounds of the hypercube.
+#' @param dims (`integer()`)\cr
+#'   The number of grid points in each dimension. A dimension with `n` points gives a Chebyshev
+#'   polynomial of degree `n - 1`.
+#' @param intervals (`list()` | `numeric(2)` | `NULL`)\cr
+#'   The lower and upper bounds of the hypercube, one `c(lower, upper)` pair per dimension. In one
+#'   dimension the pair can be given without a list. Default `NULL`, which means `[-1, 1]` in each
+#'   dimension.
 #' @return A list with one numeric vector per dimension, named like `dims`. Each vector holds the
 #'   Chebyshev knots of that dimension. Their Cartesian product, as in `expand.grid()`, is the
 #'   Chebyshev grid.
@@ -62,12 +66,14 @@ chebknots <- function(dims, intervals = NULL) {
 #' If chebpol was compiled without FFTW, running `chebcoef()` on large grids may be slow and
 #' memory-demanding.
 #'
-#' @param val An `array` of function values on a Chebyshev grid. The `dim` attribute must be
-#'   appropriately set. If not set, it is assumed to be one-dimensional.
-#' @param dct A logical. Since the Chebyshev coefficients are closely related to the DCT-II
-#'   transform of `val`, the non-normalized real-even DCT-II coefficients may be retrieved instead.
-#'   I.e. those from `FFTW_REDFT10` in each dimension. This is not used anywhere in the package, it
-#'   is merely provided as a convenience for those who might need it.
+#' @param val (`array()` | `numeric()`)\cr
+#'   Function values on a Chebyshev grid. The `dim` attribute must be appropriately set. If not set,
+#'   it is assumed to be one-dimensional.
+#' @param dct (`logical(1)`)\cr
+#'   Since the Chebyshev coefficients are closely related to the DCT-II transform of `val`, the
+#'   non-normalized real-even DCT-II coefficients may be retrieved instead. I.e. those from
+#'   `FFTW_REDFT10` in each dimension. This is not used anywhere in the package, it is merely
+#'   provided as a convenience for those who might need it. Default `FALSE`.
 #' @return An array of Chebyshev coefficients for an interpolating Chebyshev polynomial.
 #' @seealso [has_fftw()]
 #' @family Chebyshev tools
@@ -87,13 +93,13 @@ chebcoef <- function(val, dct = FALSE) {
 #'
 #' Given Chebyshev coefficients, evaluate the interpolation in a point.
 #'
-#' @param x The point to evaluate.
-#' @param coef The Chebyshev coefficients. Typically from a call to [chebcoef()], possibly modified.
-#'   A vector without a `dim` attribute is treated as one-dimensional.
-#' @param intervals A list of minimum and maximum values. One for each dimension of the hypercube.
-#' @param threads An integer. In case `x` is a matrix of column vectors, use this number of threads
-#'   in parallel to evaluate. It has no effect unless chebpol was built with OpenMP, see
-#'   [has_openmp()].
+#' @param x (`numeric()` | `matrix()`)\cr
+#'   The point to evaluate, or a matrix of column vectors.
+#' @param coef (`array()` | `numeric()`)\cr
+#'   The Chebyshev coefficients. Typically from a call to [chebcoef()], possibly modified. A vector
+#'   without a `dim` attribute is treated as one-dimensional.
+#' @inheritParams chebknots
+#' @inheritParams interpolant
 #' @return A numeric. The interpolated value.
 #' @family Chebyshev tools
 #' @export

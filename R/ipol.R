@@ -47,23 +47,31 @@
 #'
 #' There are also some usage examples and more in `vignette("chebpol")` and `vignette("chebusage")`.
 #'
-#' @param val An array or a function. Function values on a grid, or the function itself. If it is
-#'   the values, the `"dim"` attribute must be appropriately set. If it is a function, it will be
-#'   evaluated in the grid points.
-#' @param dims An integer vector. The number of grid points in each dimension. Not needed if `val`
-#'   is an array or `grid` is used.
-#' @param intervals A list of numeric vectors of length 2. The lower and upper bound in each
-#'   dimension. Not used if `grid` is specified.
-#' @param grid A list. Each element is a vector of ordered grid points for a dimension. These need
-#'   not be Chebyshev knots, nor evenly spaced.
-#' @param knots A matrix. Each column is a point in an M-dimensional space.
-#' @param k A numeric vector. A parameter whose meaning depends on the method: the degree of the
-#'   blending polynomials for `"fh"`, the kernel for `"polyharmonic"`, and the degree of the spline
-#'   for `"oldstalker"`. The other methods do not use it. See Details.
-#' @param method A string. The interpolation method to use, one of `"chebyshev"` (the default),
-#'   `"multilinear"`, `"fh"`, `"uniform"`, `"general"`, `"polyharmonic"`, `"simplexlinear"`,
-#'   `"hstalker"`, `"stalker"` and `"oldstalker"`. See Details for the arguments each one needs.
-#' @param ... Further arguments to the function, if `is.function(val)`. And some extra arguments for
+#' @param val (`array()` | `function()`)\cr
+#'   Function values on a grid, or the function itself. If it is the values, the `"dim"` attribute
+#'   must be appropriately set. If it is a function, it will be evaluated in the grid points.
+#' @param dims (`integer()` | `NULL`)\cr
+#'   The number of grid points in each dimension. Not needed if `val` is an array or `grid` is used.
+#'   Default `NULL`.
+#' @param intervals (`list()` | `numeric(2)` | `NULL`)\cr
+#'   The lower and upper bounds, one `c(lower, upper)` pair per dimension. In one dimension the pair
+#'   can be given without a list. Not used if `grid` is specified. Default `NULL`, which means
+#'   `[-1, 1]` in each dimension.
+#' @param grid (`list()` | `NULL`)\cr
+#'   Each element is a vector of ordered grid points for a dimension. These need not be Chebyshev
+#'   knots, nor evenly spaced. Default `NULL`.
+#' @param knots (`matrix()` | `NULL`)\cr
+#'   Each column is a point in an M-dimensional space. Default `NULL`.
+#' @param k (`numeric()` | `NULL`)\cr
+#'   A parameter whose meaning depends on the method: the degree of the blending polynomials for
+#'   `"fh"`, the kernel for `"polyharmonic"`, and the degree of the spline for `"oldstalker"`. The
+#'   other methods do not use it. Default `NULL`, which uses the default of the method, see Details.
+#' @param method (`character(1)`)\cr
+#'   The interpolation method to use, one of `"chebyshev"`, `"multilinear"`, `"fh"`, `"uniform"`,
+#'   `"general"`, `"polyharmonic"`, `"simplexlinear"`, `"hstalker"`, `"stalker"` and
+#'   `"oldstalker"`. See Details for the arguments each one needs. Default `"chebyshev"`.
+#' @param ... (`any`)\cr
+#'   Further arguments to the function, if `is.function(val)`. And some extra arguments for
 #'   interpolant creation described in section Details.
 #' @return An [interpolant], a function of `x` and `threads`. Outside the domain it still returns
 #'   values, though typically poor approximations, except for `"simplexlinear"`, which returns `NA`

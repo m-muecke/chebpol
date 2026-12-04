@@ -10,19 +10,26 @@ evalongrid(fun, dims, intervals = NULL, ..., grid = NULL)
 evalongridV(fun, dims, intervals = NULL, ..., grid = NULL)
 }
 \arguments{
-\item{fun}{A multivariate real-valued function to be evaluated. Must be defined on the hypercube
-described by \code{intervals}.}
+\item{fun}{(\verb{function()})\cr
+A multivariate real-valued function to be evaluated. Must be defined on the hypercube described
+by \code{intervals}.}
 
-\item{dims}{A vector of integers. The number of grid points in each dimension.}
+\item{dims}{(\code{integer()})\cr
+The number of grid points in each dimension. A dimension with \code{n} points gives a Chebyshev
+polynomial of degree \code{n - 1}.}
 
-\item{intervals}{A list. Each entry is a vector of length 2 with the lower and upper end of the
-interval in each dimension.}
+\item{intervals}{(\code{list()} | \code{numeric(2)} | \code{NULL})\cr
+The lower and upper bounds of the hypercube, one \code{c(lower, upper)} pair per dimension. In one
+dimension the pair can be given without a list. Default \code{NULL}, which means \verb{[-1, 1]} in each
+dimension.}
 
-\item{...}{Further arguments to \code{fun}.}
+\item{...}{(\code{any})\cr
+Further arguments to \code{fun}.}
 
-\item{grid}{Rather than specifying \code{dims} and \code{intervals} to get a Chebyshev grid, you may
-specify your own \code{grid} as a list of vectors whose Cartesian product will be the grid, as in
-\code{expand.grid(grid)}.}
+\item{grid}{(\code{list()} | \code{NULL})\cr
+Rather than specifying \code{dims} and \code{intervals} to get a Chebyshev grid, you may specify your own
+\code{grid} as a list of vectors whose Cartesian product will be the grid, as in
+\code{expand.grid(grid)}. Default \code{NULL}.}
 }
 \value{
 An array with the value of \code{fun} on each grid point. The \code{dim} attribute has been

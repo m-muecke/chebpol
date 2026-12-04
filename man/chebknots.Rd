@@ -7,10 +7,14 @@
 chebknots(dims, intervals = NULL)
 }
 \arguments{
-\item{dims}{The number of grid points in each dimension. A dimension with \code{n} points gives a
-Chebyshev polynomial of degree \code{n - 1}.}
+\item{dims}{(\code{integer()})\cr
+The number of grid points in each dimension. A dimension with \code{n} points gives a Chebyshev
+polynomial of degree \code{n - 1}.}
 
-\item{intervals}{A list of vectors of length 2. The lower and upper bounds of the hypercube.}
+\item{intervals}{(\code{list()} | \code{numeric(2)} | \code{NULL})\cr
+The lower and upper bounds of the hypercube, one \code{c(lower, upper)} pair per dimension. In one
+dimension the pair can be given without a list. Default \code{NULL}, which means \verb{[-1, 1]} in each
+dimension.}
 }
 \value{
 A list with one numeric vector per dimension, named like \code{dims}. Each vector holds the

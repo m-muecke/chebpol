@@ -17,30 +17,38 @@ ipol(
 )
 }
 \arguments{
-\item{val}{An array or a function. Function values on a grid, or the function itself. If it is
-the values, the \code{"dim"} attribute must be appropriately set. If it is a function, it will be
-evaluated in the grid points.}
+\item{val}{(\code{array()} | \verb{function()})\cr
+Function values on a grid, or the function itself. If it is the values, the \code{"dim"} attribute
+must be appropriately set. If it is a function, it will be evaluated in the grid points.}
 
-\item{dims}{An integer vector. The number of grid points in each dimension. Not needed if \code{val}
-is an array or \code{grid} is used.}
+\item{dims}{(\code{integer()} | \code{NULL})\cr
+The number of grid points in each dimension. Not needed if \code{val} is an array or \code{grid} is used.
+Default \code{NULL}.}
 
-\item{intervals}{A list of numeric vectors of length 2. The lower and upper bound in each
-dimension. Not used if \code{grid} is specified.}
+\item{intervals}{(\code{list()} | \code{numeric(2)} | \code{NULL})\cr
+The lower and upper bounds, one \code{c(lower, upper)} pair per dimension. In one dimension the pair
+can be given without a list. Not used if \code{grid} is specified. Default \code{NULL}, which means
+\verb{[-1, 1]} in each dimension.}
 
-\item{grid}{A list. Each element is a vector of ordered grid points for a dimension. These need
-not be Chebyshev knots, nor evenly spaced.}
+\item{grid}{(\code{list()} | \code{NULL})\cr
+Each element is a vector of ordered grid points for a dimension. These need not be Chebyshev
+knots, nor evenly spaced. Default \code{NULL}.}
 
-\item{knots}{A matrix. Each column is a point in an M-dimensional space.}
+\item{knots}{(\code{matrix()} | \code{NULL})\cr
+Each column is a point in an M-dimensional space. Default \code{NULL}.}
 
-\item{k}{A numeric vector. A parameter whose meaning depends on the method: the degree of the
-blending polynomials for \code{"fh"}, the kernel for \code{"polyharmonic"}, and the degree of the spline
-for \code{"oldstalker"}. The other methods do not use it. See Details.}
+\item{k}{(\code{numeric()} | \code{NULL})\cr
+A parameter whose meaning depends on the method: the degree of the blending polynomials for
+\code{"fh"}, the kernel for \code{"polyharmonic"}, and the degree of the spline for \code{"oldstalker"}. The
+other methods do not use it. Default \code{NULL}, which uses the default of the method, see Details.}
 
-\item{method}{A string. The interpolation method to use, one of \code{"chebyshev"} (the default),
-\code{"multilinear"}, \code{"fh"}, \code{"uniform"}, \code{"general"}, \code{"polyharmonic"}, \code{"simplexlinear"},
-\code{"hstalker"}, \code{"stalker"} and \code{"oldstalker"}. See Details for the arguments each one needs.}
+\item{method}{(\code{character(1)})\cr
+The interpolation method to use, one of \code{"chebyshev"}, \code{"multilinear"}, \code{"fh"}, \code{"uniform"},
+\code{"general"}, \code{"polyharmonic"}, \code{"simplexlinear"}, \code{"hstalker"}, \code{"stalker"} and
+\code{"oldstalker"}. See Details for the arguments each one needs. Default \code{"chebyshev"}.}
 
-\item{...}{Further arguments to the function, if \code{is.function(val)}. And some extra arguments for
+\item{...}{(\code{any})\cr
+Further arguments to the function, if \code{is.function(val)}. And some extra arguments for
 interpolant creation described in section Details.}
 }
 \value{

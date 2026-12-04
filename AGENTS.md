@@ -72,6 +72,18 @@ There are three possible ways to run code, listed in rough order of desirability
 - Every user-facing function should be exported and have roxygen2 documentation.
 - Internal functions should not have roxygen documentation.
 - Wrap roxygen2 comments to 100 characters, and indent continuation lines of `@param`, `@return`, `@field` and `@slot` by two spaces.
+- Document each `@param` with its type in parentheses followed by `\cr`, and the description on the next lines:
+
+  ```r
+  #' @param intervals (`list()` | `numeric(2)` | `NULL`)\cr
+  #'   The lower and upper bounds, one `c(lower, upper)` pair per dimension. Default `NULL`, which
+  #'   means `[-1, 1]` in each dimension.
+  ```
+
+  - Write types as prototypes in backticks: `integer(1)` for a scalar, `numeric()` for a vector, `list()`, `matrix()`, `array()`, `function()`, and `any` for `...`.
+  - Separate alternative types with ` | `, and put `NULL` last.
+  - End the description with the default, e.g. "Default `NULL`.", if the argument has one.
+  - Share a parameter documented elsewhere with `@inheritParams` instead of repeating it.
 - Whenever you add a new (non-internal) documentation topic, also add the topic to `_pkgdown.yml`.
 - Always re-document the package after changing a roxygen2 comment.
 - Use `pkgdown::check_pkgdown()` to check that all topics are included in the reference index.

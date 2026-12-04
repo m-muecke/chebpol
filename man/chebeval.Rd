@@ -7,16 +7,22 @@
 chebeval(x, coef, intervals = NULL, threads = getOption("chebpol.threads"))
 }
 \arguments{
-\item{x}{The point to evaluate.}
+\item{x}{(\code{numeric()} | \code{matrix()})\cr
+The point to evaluate, or a matrix of column vectors.}
 
-\item{coef}{The Chebyshev coefficients. Typically from a call to \code{\link[=chebcoef]{chebcoef()}}, possibly modified.
-A vector without a \code{dim} attribute is treated as one-dimensional.}
+\item{coef}{(\code{array()} | \code{numeric()})\cr
+The Chebyshev coefficients. Typically from a call to \code{\link[=chebcoef]{chebcoef()}}, possibly modified. A vector
+without a \code{dim} attribute is treated as one-dimensional.}
 
-\item{intervals}{A list of minimum and maximum values. One for each dimension of the hypercube.}
+\item{intervals}{(\code{list()} | \code{numeric(2)} | \code{NULL})\cr
+The lower and upper bounds of the hypercube, one \code{c(lower, upper)} pair per dimension. In one
+dimension the pair can be given without a list. Default \code{NULL}, which means \verb{[-1, 1]} in each
+dimension.}
 
-\item{threads}{An integer. In case \code{x} is a matrix of column vectors, use this number of threads
-in parallel to evaluate. It has no effect unless chebpol was built with OpenMP, see
-\code{\link[=has_openmp]{has_openmp()}}.}
+\item{threads}{(\code{integer(1)})\cr
+The number of threads to use for evaluation. If given a matrix argument \code{x}, the vectors are
+evaluated in parallel. It has no effect unless chebpol was built with OpenMP, see
+\code{\link[=has_openmp]{has_openmp()}}. Default \code{getOption("chebpol.threads")}.}
 }
 \value{
 A numeric. The interpolated value.

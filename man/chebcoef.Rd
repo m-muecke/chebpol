@@ -7,13 +7,15 @@
 chebcoef(val, dct = FALSE)
 }
 \arguments{
-\item{val}{An \code{array} of function values on a Chebyshev grid. The \code{dim} attribute must be
-appropriately set. If not set, it is assumed to be one-dimensional.}
+\item{val}{(\code{array()} | \code{numeric()})\cr
+Function values on a Chebyshev grid. The \code{dim} attribute must be appropriately set. If not set,
+it is assumed to be one-dimensional.}
 
-\item{dct}{A logical. Since the Chebyshev coefficients are closely related to the DCT-II
-transform of \code{val}, the non-normalized real-even DCT-II coefficients may be retrieved instead.
-I.e. those from \code{FFTW_REDFT10} in each dimension. This is not used anywhere in the package, it
-is merely provided as a convenience for those who might need it.}
+\item{dct}{(\code{logical(1)})\cr
+Since the Chebyshev coefficients are closely related to the DCT-II transform of \code{val}, the
+non-normalized real-even DCT-II coefficients may be retrieved instead. I.e. those from
+\code{FFTW_REDFT10} in each dimension. This is not used anywhere in the package, it is merely
+provided as a convenience for those who might need it. Default \code{FALSE}.}
 }
 \value{
 An array of Chebyshev coefficients for an interpolating Chebyshev polynomial.
