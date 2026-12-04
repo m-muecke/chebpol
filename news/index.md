@@ -414,6 +414,24 @@
   either: a non-uniform grid spaced less than about 1e-5 apart gave no
   warning, and a uniform grid with coordinates around 1e12 warned.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "stalker"` or `"oldstalker"` no longer depends on the scale
+  of very small values. Previously differences between neighboring
+  values below about 1e-162 made the test for a local extremum
+  underflow, so e.g. values scaled by 1e-200 gave a different spline.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "stalker"` no longer overshoots next to a flat stretch on a
+  non-uniform grid, when chebpol is built with GSL. Previously a grid
+  point followed by an equal value got a degree that was too high, so
+  e.g. the values `c(0, 1, 3, 3, 3)` on the grid `c(0, 1, 2.5, 3, 4)`
+  rose above 3 and came back down.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  interpolants created with `method = "oldstalker"` and `k = NA` no
+  longer return `NaN` around a grid point that has the same value as
+  both of its neighbors and is equally far from them on an otherwise
+  non-uniform grid, when chebpol is built with GSL. Previously
+  e.g. constant values on the grid `c(0, 1, 2, 7)` gave `NaN` between 0
+  and 2.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "oldstalker"` and `k = NA` no longer depends on the scale of
   the grid. Previously a non-uniform grid spaced less than about 1e-8
   apart was treated as uniform, and the interpolant could overshoot the

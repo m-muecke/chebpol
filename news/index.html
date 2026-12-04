@@ -218,6 +218,12 @@
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "stalker"</code> on a uniform grid now gives the same spline whether or not chebpol was built with GSL. Previously a build without GSL used degree 2 next to every local extremum, where a build with GSL lowers the degree to limit the overshoot. The warning that a non-uniform grid needs GSL no longer depends on the scale of the grid either: a non-uniform grid spaced less than about 1e-5 apart gave no warning, and a uniform grid with coordinates around 1e12 warned.</li>
 <li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "stalker"</code> or <code>"oldstalker"</code> no longer depends on the scale of very small values. Previously differences between neighboring values below about 1e-162 made the test for a local extremum underflow, so e.g. values scaled by 1e-200 gave a different spline.</li>
+<li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "stalker"</code> no longer overshoots next to a flat stretch on a non-uniform grid, when chebpol is built with GSL. Previously a grid point followed by an equal value got a degree that was too high, so e.g. the values <code>c(0, 1, 3, 3, 3)</code> on the grid <code>c(0, 1, 2.5, 3, 4)</code> rose above 3 and came back down.</li>
+<li>
+<code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "oldstalker"</code> and <code>k = NA</code> no longer return <code>NaN</code> around a grid point that has the same value as both of its neighbors and is equally far from them on an otherwise non-uniform grid, when chebpol is built with GSL. Previously e.g. constant values on the grid <code>c(0, 1, 2, 7)</code> gave <code>NaN</code> between 0 and 2.</li>
+<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "oldstalker"</code> and <code>k = NA</code> no longer depends on the scale of the grid. Previously a non-uniform grid spaced less than about 1e-8 apart was treated as uniform, and the interpolant could overshoot the data by orders of magnitude.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "oldstalker"</code> and <code>k = 0</code> no longer depends on the scale of the values or of the grid. Previously values below about 1e-9 or a grid spaced less than about 1e-6 apart gave a different interpolant, which could overshoot the data by orders of magnitude at a local extremum.</li>
