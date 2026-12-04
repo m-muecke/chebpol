@@ -227,7 +227,7 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
     // use precomputed degree
     const double b = (vplus * pmin - vmin * pplus) * inv_det;
     const double c = (vplus * dmin + vmin * dplus) * inv_det;
-    return v0 + b * x + c * pow(fabs(x), degree);
+    return v0 + b * x + c * (degree == 2 ? x * x : pow(fabs(x), degree));
   }
 #ifdef HAVE_GSL
   if (!uniform)
@@ -389,7 +389,7 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
       if (cc[j] == 0) {
         fval += bb[j] * zx[j];
       } else {
-        fval += bb[j] * zx[j] + cc[j] * pow(fabs(zx[j]), degs[j]);
+        fval += bb[j] * zx[j] + cc[j] * (degs[j] == 2 ? zx[j] * zx[j] : pow(fabs(zx[j]), degs[j]));
       }
     }
     wsum += cw;
