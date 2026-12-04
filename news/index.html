@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">chebpol</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1-2.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,9 +51,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="chebpol-development-version">chebpol (development version)<a class="anchor" aria-label="anchor" href="#chebpol-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="3.0.0" id="chebpol-300">chebpol 3.0.0<a class="anchor" aria-label="anchor" href="#chebpol-300"></a></h2>
 <div class="section level3">
-<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<h3 id="breaking-changes-3-0-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-3-0-0"></a></h3>
 <ul><li>chebpol now requires R &gt;= 4.1.0.</li>
 <li>
 <code>chebappx()</code>, <code>chebappxf()</code>, <code>chebappxg()</code>, <code>chebappxgf()</code>, <code>fhappx()</code>, <code>mlappx()</code>, <code>polyh()</code>, <code>slappx()</code>, <code>ucappx()</code> and <code>ucappxf()</code>, deprecated since version 1.7, have been removed. Use <code><a href="../reference/ipol.html">ipol()</a></code> instead.</li>
@@ -69,12 +69,12 @@
 <code><a href="../reference/ipol.html">ipol()</a></code> no longer has <code>method = "crbf"</code>. It needed ALGLIB, which chebpol has not supported since version 2.1, so it always stopped with an error.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="lifecycle-changes-development-version">Lifecycle changes<a class="anchor" aria-label="anchor" href="#lifecycle-changes-development-version"></a></h3>
+<h3 id="lifecycle-changes-3-0-0">Lifecycle changes<a class="anchor" aria-label="anchor" href="#lifecycle-changes-3-0-0"></a></h3>
 <ul><li>
 <code><a href="../reference/chebpol-deprecated.html">havefftw()</a></code> is deprecated in favor of <code><a href="../reference/has_fftw.html">has_fftw()</a></code>. <code><a href="../reference/chebpol-deprecated.html">havealglib()</a></code> is deprecated and always returns <code>FALSE</code>. The new <code><a href="../reference/has_fftw.html">has_gsl()</a></code> reports whether chebpol was built with GSL, which the stalker methods need to solve for the degree on a non-uniform grid.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="minor-improvements-development-version">Minor improvements<a class="anchor" aria-label="anchor" href="#minor-improvements-development-version"></a></h3>
+<h3 id="minor-improvements-3-0-0">Minor improvements<a class="anchor" aria-label="anchor" href="#minor-improvements-3-0-0"></a></h3>
 <ul><li>Attaching chebpol no longer prints a message when it was built without FFTW. Use <code><a href="../reference/has_fftw.html">has_fftw()</a></code> to check.</li>
 <li>chebpol can be built without FFTW or GSL by setting the environment variable <code>CHEBPOL_DISABLE_FFTW</code> or <code>CHEBPOL_DISABLE_GSL</code> before installing, as an alternative to <code>--configure-args</code>.</li>
 <li>
@@ -102,7 +102,7 @@
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants take about half the time per call, which matters when they are called one point at a time. Errors about their input now name the interpolant, e.g. “Error in <code>ip()</code>” instead of “Error”.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="bug-fixes-3-0-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-3-0-0"></a></h3>
 <ul><li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants no longer keep the extra arguments passed to the interpolated function, nor intermediate results such as the function values next to the Chebyshev coefficients. Previously an interpolant built with a large extra argument, e.g. <code>ipol(f, grid = grid, method = "fh", data = big)</code>, kept <code>big</code> in memory and in saved files.</li>
 <li>
@@ -243,7 +243,7 @@
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants now stop with a clear error when the input is not numeric.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<h3 id="documentation-3-0-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-3-0-0"></a></h3>
 <ul><li>The vignettes are now R Markdown documents rendered to HTML instead of Sweave documents rendered to PDF.</li>
 </ul></div>
 </div>
