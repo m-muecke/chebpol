@@ -407,9 +407,16 @@ static inline double polyharmonic_kernel(const double sqdist, const double k) {
     return exp(k * sqdist);
   if (sqdist == 0)
     return 0.0;
+  // r^k from r^2 by repeated squaring, times log(r) for even k. Only an odd k needs the square root.
   const int ki = (int)k;
-  const double power = R_pow_di(sqrt(sqdist), ki);
-  return ki % 2 == 1 ? power : 0.5 * log(sqdist) * power;
+  double value = ki % 2 == 1 ? sqrt(sqdist) : 0.5 * log(sqdist);
+  double base = sqdist;
+  for (int n = ki / 2; n > 0; n >>= 1) {
+    if (n & 1)
+      value *= base;
+    base *= base;
+  }
+  return value;
 }
 
 SEXP c_polyharmonic_kernel_matrix(SEXP knots, SEXP k, SEXP threads) {
