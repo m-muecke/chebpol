@@ -20,6 +20,15 @@ typedef struct {
 
 static inline int sgn(const double x) { return (x > 0) - (x < 0); }
 
+// |x|^degree, without a call to pow() for the common degrees
+static inline double abs_pow(const double x, const double degree) {
+  if (degree == 2)
+    return x * x;
+  if (degree == 1)
+    return fabs(x);
+  return pow(fabs(x), degree);
+}
+
 #ifdef HAVE_GSL
 static double oldstalker_degree_root_fn(double degree, void *P) {
   oldstalker_degree_params *p = (oldstalker_degree_params *)P;
@@ -187,11 +196,7 @@ static double oldstalker_basis_uniform(double x, double vmin, double v0, double 
     degree = (ac < 2.0 * ab) ? ac / ab : 2.0;
   }
 
-  if (degree == 2.0)
-    return v0 + b * x + c * x * x;
-  if (degree == 1.0)
-    return v0 + b * x + c * fabs(x);
-  return v0 + b * x + c * pow(fabs(x), degree);
+  return v0 + b * x + c * abs_pow(x, degree);
 }
 
 #ifdef HAVE_GSL
@@ -206,7 +211,7 @@ static double oldstalker_basis_solved(double x, double vmin, double v0, double v
   const double degree = oldstalker_degree(dmin, dplus, sgn(vmin) * sgn(vplus) < 0 ? vmin : -vmin, vplus);
   const double c = (dplus * vmin + dmin * vplus) / (pow(dmin, degree) * dplus + pow(dplus, degree) * dmin);
   const double b = (vplus - c * pow(dplus, degree)) / dplus;
-  return v0 + b * x + c * pow(fabs(x), degree);
+  return v0 + b * x + c * abs_pow(x, degree);
 }
 #endif
 
@@ -227,7 +232,7 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
     // use precomputed degree
     const double b = (vplus * pmin - vmin * pplus) * inv_det;
     const double c = (vplus * dmin + vmin * dplus) * inv_det;
-    return v0 + b * x + c * (degree == 2 ? x * x : pow(fabs(x), degree));
+    return v0 + b * x + c * abs_pow(x, degree);
   }
 #ifdef HAVE_GSL
   if (!uniform)
@@ -389,7 +394,7 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
       if (cc[j] == 0) {
         fval += bb[j] * zx[j];
       } else {
-        fval += bb[j] * zx[j] + cc[j] * (degs[j] == 2 ? zx[j] * zx[j] : pow(fabs(zx[j]), degs[j]));
+        fval += bb[j] * zx[j] + cc[j] * abs_pow(zx[j], degs[j]);
       }
     }
     wsum += cw;
