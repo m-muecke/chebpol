@@ -116,6 +116,24 @@ test_that("chebcoef() and chebeval() error on input that is not numeric", {
   })
 })
 
+test_that("chebeval() in several dimensions sums the products of Chebyshev polynomials", {
+  withr::local_seed(42)
+  coef <- array(rnorm(5 * 3 * 9), c(5, 3, 9))
+  x <- matrix(runif(600, -1, 1), 3)
+  cheb <- function(x, n) cos((seq_len(n) - 1) * acos(x))
+  expected <- apply(x, 2, \(p) sum(coef * outer(outer(cheb(p[1], 5), cheb(p[2], 3)), cheb(p[3], 9))))
+  expect_equal(chebeval(x, coef), expected)
+  expect_equal(chebeval(x, coef, threads = 2), expected)
+  expect_equal(chebeval(c(0.5, NA, 0), coef), NA_real_)
+  expect_equal(chebeval(c(NA, 0.3), array(1:5, c(1, 5))), NA_real_)
+})
+
+test_that("chebeval() in several dimensions stays finite far outside [-1, 1]", {
+  coef <- array(0, c(600, 2))
+  coef[1:3, ] <- 1
+  expect_equal(chebeval(c(2, 0.5), coef), 15)
+})
+
 test_that("chebeval() maps points into the given intervals", {
   f <- function(x) exp(-sum(x^2))
   intervals <- list(c(0, 2), c(1, 3))

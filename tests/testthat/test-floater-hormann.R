@@ -17,6 +17,47 @@ test_that("Floater-Hormann interpolation is continuous at the grid points", {
   expect_equal(fh(p + 1e-9), f(p), tolerance = 1e-7)
 })
 
+test_that("Floater-Hormann interpolation in several dimensions composes the one-dimensional interpolations", {
+  withr::local_seed(42)
+  grid <- list(
+    seq(0, 1, length.out = 6),
+    seq(0, 2, length.out = 3)^2,
+    seq(-1, 1, length.out = 5),
+    seq(0, 1, length.out = 4)
+  )
+  val <- array(rnorm(6 * 3 * 5 * 4), c(6, 3, 5, 4))
+  fh <- ipol(val, grid = grid, method = "fh", k = 2)
+  fh1 <- function(v, axis, x) ipol(v, grid = list(axis), method = "fh", k = 2)(x)
+  composed <- function(x) {
+    v <- apply(val, 2:4, fh1, grid[[1]], x[1])
+    v <- apply(v, 2:3, fh1, grid[[2]], x[2])
+    v <- apply(v, 2, fh1, grid[[3]], x[3])
+    fh1(v, grid[[4]], x[4])
+  }
+  x <- matrix(runif(48), 4)
+  # on a knot in some of the dimensions
+  x[1, 1] <- grid[[1]][2]
+  x[2, 2] <- grid[[2]][3]
+  x[3, 3] <- grid[[3]][4]
+  x[3, 4] <- grid[[3]][1]
+  x[4, 5] <- grid[[4]][4]
+  x[3:4, 6] <- c(grid[[3]][2], grid[[4]][1])
+  x[, 7] <- c(grid[[1]][6], grid[[2]][2], grid[[3]][5], grid[[4]][3])
+  expect_equal(fh(x), apply(x, 2, composed))
+  expect_equal(fh(x, threads = 2), fh(x))
+  expect_equal(fh(c(0.5, NA, 0, 0.5)), NA_real_)
+})
+
+test_that("Floater-Hormann interpolation is constant along a dimension with a single grid point", {
+  withr::local_seed(42)
+  grid <- list(seq(0, 1, length.out = 6), 0.5, seq(0, 1, length.out = 4))
+  val <- array(rnorm(24), c(6, 1, 4))
+  fh <- ipol(val, grid = grid, method = "fh", k = c(2, 0, 2))
+  fh2 <- ipol(val[, 1, ], grid = grid[-2], method = "fh", k = 2)
+  x <- matrix(runif(30), 3)
+  expect_equal(fh(x), fh2(x[-2, ]))
+})
+
 test_that("Floater-Hormann interpolation does not depend on the scale of the grid", {
   f <- function(x) sin(3 * x)
   grid <- seq(0, 1, length.out = 9)
