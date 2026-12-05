@@ -1,10 +1,4 @@
-# Summarizes the latest runtime results from runtime.R: chebpol's versions against each other, and
-# the development version against the other packages. Times are the median over the repetitions of
-# the median time of each repetition.
-#
-# Run from the package root: Rscript inst/bench/results.R
-
-suppressPackageStartupMessages(library(data.table))
+source("inst/bench/methods.R")
 
 files <- sort(list.files("inst/bench/results", "^runtime_.*\\.csv$", full.names = TRUE))
 if (length(files) == 0L) {
@@ -15,13 +9,14 @@ results <- fread(file, colClasses = list(character = "version"))
 
 aggregated <- results[,
   .(median = stats::median(median), mad = stats::mad(median)),
-  by = .(version, job_id, method = label, op, fun, d, n, m, threads)
+  by = .(grid, version, job_id, package, method, label, op, fun, d, n, m, threads)
 ]
 
 format_time <- function(x) fifelse(is.na(x), "", format(bench::as_bench_time(x)))
 format_speedup <- function(x) fifelse(is.na(x), "", sprintf("%.1fx", x))
 print_table <- function(x, caption) {
   cat("\n", caption, sep = "")
+  setnames(x, "label", "method")
   print(knitr::kable(x, align = fifelse(names(x) == "method", "l", "r")))
 }
 
@@ -31,19 +26,20 @@ if (!machine$dev_openmp) {
   cat("chebpol was built without OpenMP, so there are no timings on more than one thread.\n")
 }
 
-# chebpol versions side by side, with the speedup of the development version over each version
-chebpol <- aggregated[version != "other"]
+reference <- aggregated[grid == "reference"]
+
+# speedup of the development version over each version
+chebpol <- reference[version != "other"]
 chebpol[chebpol[version == "dev"], speedup := median / i.median, on = "job_id"]
-wide <- dcast(chebpol, d + fun + op + method + n + threads ~ version, value.var = c("median", "speedup"))
+wide <- dcast(chebpol, d + fun + op + label + n + threads ~ version, value.var = c("median", "speedup"))
 wide[, speedup_dev := NULL]
 wide[, names(.SD) := lapply(.SD, format_time), .SDcols = patterns("^median_")]
 wide[, names(.SD) := lapply(.SD, format_speedup), .SDcols = patterns("^speedup_")]
 setnames(wide, \(x) sub("^speedup_", "speedup vs ", sub("^median_", "", x)))
 print_table(wide, "chebpol versions")
 
-# The development version against the other packages, on one thread. A method without a build step
-# has no build time.
-others <- aggregated[version %chin% c("dev", "other") & threads == 1L]
+# the development version against the other packages
+others <- reference[version %chin% c("dev", "other") & threads == 1L]
 others[, `:=`(time = format_time(median), column = sprintf("%s, n = %d", op, n))]
 for (group in split(others, by = c("d", "fun"))) {
   caption <- sprintf(
@@ -52,5 +48,27 @@ for (group in split(others, by = c("d", "fun"))) {
     group$d[[1L]],
     group$m[[1L]]^group$d[[1L]]
   )
-  print_table(dcast(group, method ~ column, value.var = "time", fill = ""), caption)
+  print_table(dcast(group, label ~ column, value.var = "time", fill = ""), caption)
 }
+
+# another package's method goes in the panel of the chebpol method with the same interpolant
+scaling <- aggregated[grid == "scaling"]
+scaling[, `:=`(
+  size = fifelse(op == "build", n^d, m^d),
+  panel = method,
+  line = fifelse(package == "chebpol", paste("chebpol", version), paste0(package, "::", method))
+)]
+scaling[same_interpolant, panel := i.chebpol, on = .(method = other)]
+
+plot <- ggplot2::ggplot(scaling, ggplot2::aes(size, median, color = line)) +
+  ggplot2::geom_line() +
+  ggplot2::geom_point(size = 1) +
+  ggplot2::scale_x_log10() +
+  ggplot2::scale_y_log10() +
+  ggplot2::facet_wrap(ggplot2::vars(op, panel), scales = "free", nrow = 2L) +
+  ggplot2::labs(x = "nodes to build on, or points to evaluate at", y = "median seconds", color = NULL) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "bottom")
+plot_file <- sub("\\.csv$", ".png", file)
+ggplot2::ggsave(plot_file, plot, width = 15, height = 6, dpi = 100, bg = "white")
+cat("\nWrote ", plot_file, "\n", sep = "")

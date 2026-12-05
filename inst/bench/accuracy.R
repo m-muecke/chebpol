@@ -1,16 +1,7 @@
-# How closely chebpol's interpolants and those of other packages approximate known functions as the
-# number of nodes grows, and whether methods that should compute the same interpolant agree.
-#
-# Run from the package root, after devtools::load_all() for the development version:
-#   source("inst/bench/accuracy.R")
-# Writes inst/bench/results/accuracy_<time>.csv and agreement_<time>.csv.
-
 source("inst/bench/methods.R")
 set.seed(1L)
 
-# The values at the test points of each method in meths, fitted to f at n nodes per axis, in a list
-# column. The methods of a node set share its nodes, and those whose node set has_nodes() leaves out
-# at this size are dropped.
+# the methods of a node set share its nodes
 fitted_values <- function(meths, n, f, test) {
   meths[
     has_nodes(node_set, n, d),
@@ -23,7 +14,6 @@ fitted_values <- function(meths, n, f, test) {
   ]
 }
 
-# The maximum and RMS error of each method at m random test points per axis
 accuracy <- function(n_dim, ns, m) {
   test <- test_points(m, n_dim)
   CJ(d = n_dim, fun = names(test_functions), n = ns, sorted = FALSE)[,
@@ -41,7 +31,7 @@ accuracy <- function(n_dim, ns, m) {
   ]
 }
 
-# The largest difference between the two methods of each pair in same_interpolant
+# largest difference within each pair of same_interpolant
 agreement <- function(n_dim, n, m, fun = "smooth") {
   test <- test_points(m, n_dim)
   values <- fitted_values(methods_for(n_dim), n, test_functions[[fun]], test)
@@ -66,7 +56,6 @@ results <- rbind(
   accuracy(n_dim = 2L, ns = c(5, 9, 17, 33, 65), m = 100)
 )
 
-# One table per kind of error, dimension and test function, with a column per number of nodes
 errors <- melt(results, measure.vars = c("max", "rms"), variable.name = "error")
 errors[, cell := formatC(value, format = "e", digits = 1)]
 for (group in split(errors, by = c("error", "d", "fun"))) {

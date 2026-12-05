@@ -1,21 +1,13 @@
-# Times the jobs in jobs.R with bench::mark(): the chebpol methods in every installed version, and
-# the other packages once. Each version runs in a fresh R process per repetition, with its library
-# from setup.R first on the library path, and the versions take turns within each repetition.
-# Writes inst/bench/results/runtime_<time>.csv, one row per job, version and repetition.
-#
-# Run from the package root after setup.R: Rscript inst/bench/runtime.R
-# Set CHEBPOL_BENCH_REPLS to change the number of repetitions, 5 by default.
-
 source("inst/bench/jobs.R")
 
 repls <- as.integer(Sys.getenv("CHEBPOL_BENCH_REPLS", "5"))
+seconds_limit <- 0.1
 
 lib_path <- function(version) file.path("inst/bench/libs", version)
 
-# Times the jobs in a fresh R process that loads chebpol from lib
 run_jobs <- function(jobs, lib) {
   callr::r(
-    function(jobs) {
+    function(jobs, seconds_limit) {
       source("inst/bench/methods.R")
       source("inst/bench/functions.R")
       time_job <- function(job) {
@@ -31,14 +23,27 @@ run_jobs <- function(jobs, lib) {
         )
         list(median = as.numeric(timing$median), mem_alloc = as.numeric(timing$mem_alloc))
       }
-      jobs[, c(.SD, time_job(.SD)), by = job_id]
+      time_series <- function(series) {
+        timings <- list()
+        for (i in seq_len(nrow(series))) {
+          timings[[i]] <- time_job(series[i])
+          if (timings[[i]]$median > seconds_limit) {
+            break
+          }
+        }
+        cbind(series[seq_along(timings)], rbindlist(timings))
+      }
+      rbind(
+        jobs[grid == "reference", c(.SD, time_job(.SD)), by = job_id],
+        jobs[grid == "scaling", time_series(.SD), by = series],
+        use.names = TRUE
+      )
     },
-    args = list(jobs = jobs),
+    args = list(jobs = jobs, seconds_limit = seconds_limit),
     libpath = c(lib, .libPaths())
   )
 }
 
-# The jobs of the other packages, or of a chebpol version from their `minimum_version` on
 version_jobs <- function(version) {
   if (version == "other") {
     return(jobs[package != "chebpol"])
@@ -63,17 +68,15 @@ if (dev_built_from != source_sha()) {
   ))
 }
 
-# Without OpenMP chebpol runs on one thread whatever `threads` says, so those jobs would only repeat
-# the ones on one thread. Every version is built with the same compiler flags, so the development
-# version answers for all of them; older versions have no has_openmp().
+# without OpenMP every job runs on one thread; dev answers for every version, as they share the compiler flags and older
+# versions have no has_openmp()
 dev_openmp <- callr::r(\() chebpol::has_openmp(), libpath = c(lib_path("dev"), .libPaths()))
 if (!dev_openmp) {
   message("chebpol is built without OpenMP: skipping the jobs on more than one thread.")
   jobs <- jobs[threads == 1L]
 }
 
-# Every repetition runs every chebpol version on its own library, then the other packages on the
-# library of the development version
+# the other packages run on the library of the development version
 runs <- CJ(repl = seq_len(repls), version = c(versions$version, "other"), sorted = FALSE)
 runs[, lib := fifelse(version == "other", "dev", version)]
 results <- runs[,
@@ -83,5 +86,5 @@ results <- runs[,
   },
   by = .(repl, version)
 ]
-results[, `:=`(dev_built_from = dev_built_from, dev_openmp = dev_openmp)]
+results[, `:=`(dev_built_from = dev_built_from, dev_openmp = dev_openmp, seconds_limit = seconds_limit)]
 save_results(results, "runtime")

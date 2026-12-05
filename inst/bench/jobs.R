@@ -1,15 +1,6 @@
-# What to benchmark: the chebpol versions under test, and the grid of jobs that runtime.R times.
-#
-# To track a new version, add a row to `versions` and rerun setup.R. To benchmark a new case, add a
-# method to methods.R or a row to `sizes`. Sizes with more scattered knots than has_nodes() allows
-# are left out for the methods on scattered knots.
-
 source("inst/bench/methods.R")
 
-# `source` is a CRAN source tarball or the package directory, and `flags` are appended to the
-# version's PKG_CPPFLAGS. chebpol 2.1-2 needs them to build with current R: it predates R's hidden
-# Fortran string-length arguments and the removal of DOUBLE_EPS, and its Makevars leaves out FFTW's
-# include path, which setup.R adds to the flags of a version that has any.
+# flags: 2.1-2 predates R's Fortran string-length arguments and the removal of DOUBLE_EPS
 # fmt: skip
 versions <- rowwiseDT(
   version=, source=,                                                                     flags=,
@@ -17,9 +8,9 @@ versions <- rowwiseDT(
   "dev",    ".",                                                                         ""
 )
 
-# Nodes per axis n and evaluation points per axis m, by dimension d
+# reference grid, tabulated by results.R: nodes per axis n, evaluation points per axis m
 # fmt: skip
-sizes <- rowwiseDT(
+reference <- rowwiseDT(
   d=, n=,  m=,
   1L, 17L, 100000L,
   1L, 65L, 100000L,
@@ -27,26 +18,37 @@ sizes <- rowwiseDT(
   2L, 33L, 200L
 )
 
-# Every method at every size of the dimensions it supports
-cases <- methods[
-  sizes,
-  .(method = name, package, label, node_set, builds, d, n, m),
-  on = "d",
-  allow.cartesian = TRUE,
-  nomatch = NULL
-]
-cases <- cases[has_nodes(node_set, n, d)]
+# scaling grid, plotted by results.R; one n per dimension for eval
+eval_scaling <- CJ(d = 2L, n = 33L, m = c(3L, 10L, 32L, 100L, 316L, 1000L))
+build_scaling <- CJ(d = 2L, n = as.integer(2^(2:10) + 1), m = NA_integer_)
 
-# Every case is evaluated, and built if its method has a build step. chebpol also evaluates on 4
-# threads, which runtime.R skips if chebpol was built without OpenMP. The chebpol methods run in
-# every version from `minimum_version` on, the other packages once. `job_id` identifies a job in the
-# results.
-jobs <- rbind(
-  cbind(op = "build", threads = 1L, cases[(builds)]),
-  cbind(op = "eval", threads = 1L, cases),
-  cbind(op = "eval", threads = 4L, cases[package == "chebpol"])
+cases <- function(sizes) {
+  cases <- methods[
+    sizes,
+    .(method = name, package, label, node_set, builds, d, n, m),
+    on = "d",
+    allow.cartesian = TRUE,
+    nomatch = NULL
+  ]
+  cases[has_nodes(node_set, n, d)]
+}
+
+# fmt: skip
+grids <- rowwiseDT(
+  grid=,       op=,     threads=, sizes=,
+  "reference", "build", 1L,       list(reference),
+  "reference", "eval",  1L,       list(reference),
+  "reference", "eval",  4L,       list(reference),
+  "scaling",   "build", 1L,       list(build_scaling),
+  "scaling",   "eval",  1L,       list(eval_scaling)
 )
+jobs <- grids[, cases(sizes[[1L]]), by = .(grid, op, threads)]
+# only a method with a build step is built, and only chebpol runs on more than one thread
+jobs <- jobs[(builds | op == "eval") & (threads == 1L | package == "chebpol")]
 jobs[, c("node_set", "builds") := NULL]
 jobs[, `:=`(fun = "runge", minimum_version = fifelse(package == "chebpol", "2.1-2", NA_character_))]
 jobs[, job_id := .I]
 setcolorder(jobs, "job_id")
+
+# runtime.R stops a series after the first job over its time limit
+jobs[grid == "scaling", series := .GRP, by = .(op, label, d)]

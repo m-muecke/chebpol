@@ -1,14 +1,3 @@
-# Installs every chebpol version in jobs.R's `versions` into its own library,
-# inst/bench/libs/<version>, so that runtime.R can run them side by side. Rerun it after changing
-# chebpol, to reinstall "dev".
-#
-# Run from the package root: Rscript inst/bench/setup.R
-#
-# The packages are installed with R CMD INSTALL and R's usual compiler flags. pkgload::load_all()
-# compiles with -O0, so timings of a loaded development version are not comparable.
-#
-# Needs callr, pkgbuild and withr, but no installed chebpol.
-
 source("inst/bench/jobs.R")
 
 fftw_cflags <- tryCatch(
@@ -30,9 +19,9 @@ install_version <- function(version, source, flags) {
     utils::download.file(source, tarball, quiet = TRUE)
     built_from <- source
   }
-  # A user Makevars is read after the package's own, so the flags are appended even if that one sets
-  # PKG_CPPFLAGS, which it would override in the environment
+  # 2.1-2's Makevars leaves out FFTW's include path
   cppflags <- if (nzchar(flags)) paste(fftw_cflags, flags) else ""
+  # a user Makevars is read after the package's own, so the flags are appended even if that sets PKG_CPPFLAGS
   withr::with_makevars(
     c(PKG_CPPFLAGS = cppflags),
     assignment = "+=",
