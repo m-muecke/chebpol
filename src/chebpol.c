@@ -37,7 +37,8 @@ static void add_rows(double *restrict out, const double *restrict in, const doub
       out[j] += b[i] * in[i * len + j];
 }
 
-// Scratch space of one thread: the basis vectors of all dimensions, the knot hit in each, and a buffer
+// Scratch space of one thread: the basis vectors of all dimensions but the first, last dimension first, the knot hit
+// in each dimension, and a buffer
 typedef struct {
   double *basis, *buf;
   int *hit;
@@ -46,7 +47,7 @@ typedef struct {
 static tensor_work *alloc_tensor_work(const int *dims, const int ndim, const int nthreads) {
   tensor_work *work = (tensor_work *)R_alloc(nthreads, sizeof(tensor_work));
   size_t nbasis = 0, nbuf = 1;
-  for (int d = 0; d < ndim; d++)
+  for (int d = 1; d < ndim; d++)
     nbasis += dims[d];
   for (int d = 0; d < ndim - 1; d++)
     nbuf *= dims[d];
@@ -62,23 +63,21 @@ static tensor_work *alloc_tensor_work(const int *dims, const int ndim, const int
   return work;
 }
 
-// The sum over all grid points of val times the basis value of each dimension. The last dimension is contracted
-// into the buffer, then the others in place. hit[d] >= 0 takes that index of dimension d instead of its basis.
-static double tensor_contract(const double *val, const int *dims, const int ndim, tensor_work *work) {
+// Sums val times the basis value of every dimension but the first, and returns the dims[0] values that are left for
+// the caller to evaluate in one dimension. The last dimension is contracted into the buffer, then the others in place.
+// hit[d] >= 0 takes that index of dimension d instead of its basis.
+static const double *tensor_contract(const double *val, const int *dims, const int ndim, tensor_work *work) {
   double *buf = work->buf;
-  const int *hit = work->hit;
-  R_xlen_t len = 1;
   const double *b = work->basis;
-  for (int d = 0; d < ndim - 1; d++) {
+  R_xlen_t len = 1;
+  for (int d = 0; d < ndim - 1; d++)
     len *= dims[d];
-    b += dims[d];
-  }
   // what is left to contract: in val, or in buf after the first contraction
   const double *cur = val;
   for (int d = ndim - 1; d >= 1; d--) {
-    const int n = dims[d];
-    if (hit[d] >= 0) {
-      cur += hit[d] * len;
+    const int n = dims[d], hit = work->hit[d];
+    if (hit >= 0) {
+      cur += hit * len;
     } else if (cur == buf) {
       // in place, into the first block
       for (R_xlen_t j = 0; j < len; j++)
@@ -89,15 +88,10 @@ static double tensor_contract(const double *val, const int *dims, const int ndim
       add_rows(buf, cur, b, n, len);
       cur = buf;
     }
+    b += n;
     len /= dims[d - 1];
-    b -= dims[d - 1];
   }
-  if (hit[0] >= 0)
-    return cur[hit[0]];
-  double sum = 0;
-  for (int i = 0; i < dims[0]; i++)
-    sum += b[i] * cur[i];
-  return sum;
+  return cur;
 }
 
 // The DCT-II of val with FFTW, scaled to Chebyshev coefficients unless dct. Returns false if FFTW can't plan it,
@@ -284,12 +278,12 @@ static int fh_basis(const double x, const double *axis, const double *w, const i
   if (n == 1)
     return 0;
   const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
+  for (int i = 0; i < n; i++)
+    if (fabs(x - axis[i]) <= tol)
+      return i;
   double sum = 0;
   for (int i = 0; i < n; i++) {
-    const double diff = x - axis[i];
-    if (fabs(diff) <= tol)
-      return i;
-    basis[i] = w[i] / diff;
+    basis[i] = w[i] / (x - axis[i]);
     sum += basis[i];
   }
   const double scale = 1 / sum;
@@ -298,31 +292,31 @@ static int fh_basis(const double x, const double *axis, const double *w, const i
   return -1;
 }
 
+// The barycentric rational interpolant of val at x, in one dimension
+static double eval_fh_1d(const double x, const double *axis, const double *w, const int n, const double *val) {
+  const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
+  for (int i = 0; i < n; i++)
+    if (fabs(x - axis[i]) <= tol)
+      return val[i];
+  double num = 0, denom = 0;
+  for (int i = 0; i < n; i++) {
+    const double pole = w[i] / (x - axis[i]);
+    num += pole * val[i];
+    denom += pole;
+  }
+  return num / denom;
+}
+
 static double eval_fh(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
                       const double **weights, tensor_work *work) {
-  if (ndim == 1) {
-    const double *axis = grid[0], *w = weights[0];
-    const int n = dims[0];
-    const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
-    for (int i = 0; i < n; i++)
-      if (fabs(x[0] - axis[i]) <= tol)
-        return val[i];
-    double num = 0, denom = 0;
-    for (int i = 0; i < n; i++) {
-      const double pole = w[i] / (x[0] - axis[i]);
-      num += pole * val[i];
-      denom += pole;
-    }
-    return num / denom;
-  }
   double *basis = work->basis;
-  for (int d = 0; d < ndim; d++) {
+  for (int d = ndim - 1; d >= 1; d--) {
     if (!R_FINITE(x[d]))
       return ISNAN(x[d]) ? x[d] : R_NaN;
     work->hit[d] = fh_basis(x[d], grid[d], weights[d], dims[d], basis);
     basis += dims[d];
   }
-  return tensor_contract(val, dims, ndim, work);
+  return eval_fh_1d(x[0], grid[0], weights[0], dims[0], tensor_contract(val, dims, ndim, work));
 }
 
 SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
@@ -465,18 +459,17 @@ static double eval_chebyshev_clenshaw(const double *x, const int ndim, const int
 
 static double eval_chebyshev(const double *x, const int ndim, const int *dims, const double *coef, tensor_work *work) {
   // T_n overflows outside [-1, 1], where only the Clenshaw algorithm stays finite
-  bool inside = ndim > 1;
-  for (int d = 0; d < ndim; d++)
-    inside = inside && fabs(x[d]) <= 1;
-  if (!inside)
-    return eval_chebyshev_clenshaw(x, ndim, dims, coef);
+  for (int d = 1; d < ndim; d++)
+    if (!(fabs(x[d]) <= 1))
+      return eval_chebyshev_clenshaw(x, ndim, dims, coef);
   double *basis = work->basis;
-  for (int d = 0; d < ndim; d++) {
+  for (int d = ndim - 1; d >= 1; d--) {
     work->hit[d] = dims[d] == 1 ? 0 : -1;
     chebyshev_basis(x[d], dims[d], basis);
     basis += dims[d];
   }
-  return tensor_contract(coef, dims, ndim, work);
+  // the first dimension by the Clenshaw algorithm, which needs no basis
+  return eval_chebyshev_clenshaw(x, 1, dims, tensor_contract(coef, dims, ndim, work));
 }
 
 SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
