@@ -8,8 +8,8 @@ file <- files[[length(files)]]
 results <- fread(file, colClasses = list(character = "version"))
 
 aggregated <- results[,
-  .(median = stats::median(median), mad = stats::mad(median)),
-  by = .(grid, version, job_id, package, name, label, op, fun, d, n, m, threads)
+  .(median = stats::median(median)),
+  by = .(grid, version, job_id, package, name, label, op, d, n, m, threads)
 ]
 # pair each chebpol method with its counterpart
 aggregated[, label := factor(label, levels = unique(methods$label))]
@@ -32,7 +32,7 @@ reference[, time := format_time(median)]
 # speedup of the development version over each version
 chebpol <- reference[version != "other"]
 chebpol[, speedup := sprintf("%.1fx", median / median[version == "dev"]), by = job_id]
-wide <- dcast(chebpol, d + fun + op + label + n + threads ~ version, value.var = c("time", "speedup"), fill = "")
+wide <- dcast(chebpol, d + op + label + n + threads ~ version, value.var = c("time", "speedup"), fill = "")
 wide[, speedup_dev := NULL]
 setnames(wide, \(x) sub("^speedup_", "speedup vs ", sub("^time_", "", x)))
 print_table(wide, "chebpol versions")
@@ -40,10 +40,9 @@ print_table(wide, "chebpol versions")
 # the development version against the other packages
 others <- reference[version %chin% c("dev", "other") & threads == 1L]
 others[, column := sprintf("%s, n = %d", op, n)]
-for (group in split(others, by = c("d", "fun"))) {
+for (group in split(others, by = "d")) {
   caption <- sprintf(
-    "chebpol (dev) and other packages, %s function, d = %d, %d evaluation points",
-    group$fun[[1L]],
+    "chebpol (dev) and other packages, d = %d, %d evaluation points",
     group$d[[1L]],
     group$m[[1L]]^group$d[[1L]]
   )

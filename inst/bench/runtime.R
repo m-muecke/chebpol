@@ -12,29 +12,29 @@ run_jobs <- function(jobs, lib) {
       source("inst/bench/functions.R")
       time_job <- function(job) {
         options(chebpol.threads = job$threads)
-        setup <- setup_functions[[job$op]](job)
-        run <- run_functions[[job$op]]
+        run <- timed_call(job)
         timing <- bench::mark(
-          do.call(run, setup),
+          run(),
           min_time = 0.2,
           min_iterations = 3L,
           check = FALSE,
+          memory = FALSE,
           filter_gc = FALSE
         )
-        list(median = as.numeric(timing$median), mem_alloc = as.numeric(timing$mem_alloc))
+        as.numeric(timing$median)
       }
       time_series <- function(series) {
-        timings <- list()
+        medians <- numeric()
         for (i in seq_len(nrow(series))) {
-          timings[[i]] <- time_job(series[i])
-          if (timings[[i]]$median > seconds_limit) {
+          medians[i] <- time_job(series[i])
+          if (medians[i] > seconds_limit) {
             break
           }
         }
-        cbind(series[seq_along(timings)], rbindlist(timings))
+        cbind(series[seq_along(medians)], median = medians)
       }
       rbind(
-        jobs[grid == "reference", c(.SD, time_job(.SD)), by = job_id],
+        jobs[grid == "reference", c(.SD, median = time_job(.SD)), by = job_id],
         jobs[grid == "scaling", time_series(.SD), by = series],
         use.names = TRUE
       )
