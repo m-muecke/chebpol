@@ -55,11 +55,11 @@ as_domain <- function(domain) {
   nms <- names(domain) %||% character(length(domain))
   unnamed <- is.na(nms) | !nzchar(nms)
   nms[unnamed] <- paste0("X", which(unnamed))
-  data.frame(
+  list2DF(list(
     name = nms,
     lower = vapply(domain, min, numeric(1L), USE.NAMES = FALSE),
     upper = vapply(domain, max, numeric(1L), USE.NAMES = FALSE)
-  )
+  ))
 }
 
 #' @export
