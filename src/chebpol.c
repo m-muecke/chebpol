@@ -281,17 +281,20 @@ SEXP c_chebyshev_coef(SEXP val, SEXP dct, SEXP threads) {
 
 // The barycentric basis at x, scaled to sum to one. Returns the index of the knot x lies on, or -1.
 static int fh_basis(const double x, const double *axis, const double *w, const int n, double *basis) {
+  if (n == 1)
+    return 0;
   const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
-  for (int i = 0; i < n; i++)
-    if (fabs(x - axis[i]) <= tol)
-      return i;
   double sum = 0;
   for (int i = 0; i < n; i++) {
-    basis[i] = w[i] / (x - axis[i]);
+    const double diff = x - axis[i];
+    if (fabs(diff) <= tol)
+      return i;
+    basis[i] = w[i] / diff;
     sum += basis[i];
   }
+  const double scale = 1 / sum;
   for (int i = 0; i < n; i++)
-    basis[i] /= sum;
+    basis[i] *= scale;
   return -1;
 }
 
@@ -314,8 +317,8 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
   }
   double *basis = work->basis;
   for (int d = 0; d < ndim; d++) {
-    if (ISNAN(x[d]))
-      return x[d];
+    if (!R_FINITE(x[d]))
+      return ISNAN(x[d]) ? x[d] : R_NaN;
     work->hit[d] = fh_basis(x[d], grid[d], weights[d], dims[d], basis);
     basis += dims[d];
   }
@@ -469,7 +472,7 @@ static double eval_chebyshev(const double *x, const int ndim, const int *dims, c
     return eval_chebyshev_clenshaw(x, ndim, dims, coef);
   double *basis = work->basis;
   for (int d = 0; d < ndim; d++) {
-    work->hit[d] = -1;
+    work->hit[d] = dims[d] == 1 ? 0 : -1;
     chebyshev_basis(x[d], dims[d], basis);
     basis += dims[d];
   }
