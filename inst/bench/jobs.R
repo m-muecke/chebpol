@@ -28,8 +28,7 @@ sizes <- rowwiseDT(
 # Every method at every size of the dimensions it supports, building and evaluating. chebpol also
 # evaluates on 4 threads. The chebpol methods run in every version from `minimum_version` on, the
 # other packages once.
-method_dims <- rbindlist(lapply(methods, \(m) data.table(method = m$name, package = m$package, d = m$d)))
-jobs <- method_dims[sizes, on = "d", allow.cartesian = TRUE, nomatch = NULL]
+jobs <- methods[sizes, .(method = name, package, d, n, m), on = "d", allow.cartesian = TRUE, nomatch = NULL]
 jobs <- jobs[, CJ(op = c("build", "eval"), threads = c(1L, 4L)), by = .(method, package, d, n, m)]
 jobs <- jobs[threads == 1L | (package == "chebpol" & op == "eval")]
 jobs[, `:=`(fun = "runge", minimum_version = fifelse(package == "chebpol", "2.1-2", NA_character_))]

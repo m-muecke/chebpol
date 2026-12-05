@@ -12,14 +12,14 @@ repls <- as.integer(Sys.getenv("CHEBPOL_BENCH_REPLS", "5"))
 
 lib_path <- function(version) file.path("inst/bench/libs", version)
 
-# Times the jobs in a fresh R process that loads chebpol from lib
+# Times the jobs in a fresh R process that loads chebpol from lib. Grouping by every column makes
+# each job a group, and .BY the job as a list.
 run_jobs <- function(jobs, lib) {
   callr::r(
     function(jobs) {
       source("inst/bench/methods.R")
       source("inst/bench/functions.R")
-      timings <- rbindlist(lapply(seq_len(nrow(jobs)), function(i) {
-        job <- jobs[i]
+      time_job <- function(job) {
         options(chebpol.threads = job$threads)
         setup <- setup_functions[[job$op]](job)
         timing <- bench::mark(
@@ -29,44 +29,45 @@ run_jobs <- function(jobs, lib) {
           check = FALSE,
           filter_gc = FALSE
         )
-        data.table(median = as.numeric(timing$median), mem_alloc = as.numeric(timing$mem_alloc))
-      }))
-      openmp <- if (exists("has_openmp", asNamespace("chebpol"))) chebpol::has_openmp() else NA
-      data.table(jobs, timings, openmp = openmp)
+        list(median = as.numeric(timing$median), mem_alloc = as.numeric(timing$mem_alloc))
+      }
+      timings <- jobs[, time_job(.BY), by = names(jobs)]
+      timings[, openmp := if (exists("has_openmp", asNamespace("chebpol"))) chebpol::has_openmp() else NA]
     },
     args = list(jobs = jobs),
     libpath = c(lib, .libPaths())
   )
 }
 
-installed <- file.exists(file.path(lib_path(versions$version), "built-from.txt"))
-if (!all(installed)) {
-  stop(sprintf("Run setup.R first, to install chebpol %s.", paste(versions$version[!installed], collapse = ", ")))
+# The jobs of a chebpol version from its `minimum_version` on, or for NA those of the other packages
+version_jobs <- function(version) {
+  if (is.na(version)) {
+    return(jobs[package != "chebpol"])
+  }
+  chebpol_jobs <- jobs[package == "chebpol"]
+  if (version == "dev") {
+    return(chebpol_jobs)
+  }
+  chebpol_jobs[numeric_version(minimum_version) <= numeric_version(version)]
+}
+
+missing <- versions[!file.exists(file.path(lib_path(version), "built-from.txt")), version]
+if (length(missing) > 0L) {
+  stop(sprintf("Run setup.R first, to install chebpol %s.", toString(missing)))
 }
 dev_built_from <- readLines(file.path(lib_path("dev"), "built-from.txt"))
 if (dev_built_from != git_sha()) {
   warning(sprintf("The installed dev version was built from %s, not %s. Rerun setup.R.", dev_built_from, git_sha()))
 }
 
-# The chebpol jobs each version runs
-version_jobs <- function(version) {
-  chebpol_jobs <- jobs[package == "chebpol"]
-  if (version == "dev") {
-    return(chebpol_jobs)
-  }
-  chebpol_jobs[vapply(minimum_version, \(v) utils::compareVersion(version, v) >= 0L, TRUE)]
-}
-
-results <- list()
-for (repl in seq_len(repls)) {
-  message(sprintf("Repetition %d of %d", repl, repls))
-  for (version in versions$version) {
-    timings <- run_jobs(version_jobs(version), lib_path(version))
-    results[[length(results) + 1L]] <- data.table(version = version, repl = repl, timings)
-  }
-  timings <- run_jobs(jobs[package != "chebpol"], lib_path("dev"))
-  results[[length(results) + 1L]] <- data.table(version = NA_character_, repl = repl, timings)
-}
-results <- rbindlist(results)
+# Every repetition runs every version, then the other packages (version NA) on the dev library
+runs <- CJ(repl = seq_len(repls), version = c(versions$version, NA_character_), sorted = FALSE)
+results <- runs[,
+  {
+    message(sprintf("Repetition %d of %d: %s", repl, repls, fcoalesce(version, "other packages")))
+    run_jobs(version_jobs(version), lib_path(fcoalesce(version, "dev")))
+  },
+  by = .(repl, version)
+]
 results[, dev_built_from := dev_built_from]
 save_results(results, "runtime")

@@ -39,10 +39,11 @@ test_points <- function(m, d) {
   list(axes = axes, x = x, xt = t(x))
 }
 
+# A method has one row per dimension d it supports, and uses the nodes of `node_set` in make_nodes().
 # `fit(nodes, y)` takes the nodes and the function values at them, and returns a function of the test
 # points that returns the interpolated values.
-method <- function(name, package, nodes, fit, d = 1:2) {
-  list(name = name, package = package, nodes = nodes, fit = fit, d = d)
+method <- function(name, package, node_set, fit, d = 1:2) {
+  data.table(name = name, package = package, node_set = node_set, d = d, fit = list(fit))
 }
 
 chebpol_fit <- function(...) {
@@ -54,7 +55,7 @@ chebpol_fit <- function(...) {
 
 spline_fit <- function(spline) function(test) spline(test$axes[[1L]])
 
-methods <- list(
+methods <- rbindlist(list(
   method("chebyshev", "chebpol", "chebyshev", function(nodes, y) {
     chebpol_fit(dims = lengths(nodes$grid), method = "chebyshev")(nodes, y)
   }),
@@ -113,18 +114,20 @@ methods <- list(
       interp::interpp(nodes$x[, 1L], nodes$x[, 2L], y, test$x[, 1L], test$x[, 2L], linear = TRUE)$z
     }
   })
-)
+))
+methods[, label := sprintf("%s::%s [%s]", package, name, node_set)]
 
-
-# Methods that compute the same interpolant from the same nodes, as c(chebpol, other)
-same_interpolant <- list(
-  c("chebyshev", "barylag"),
-  c("chebyshev", "barylag2d"),
-  c("multilinear", "approx"),
-  c("multilinear", "interp2"),
-  c("polyharmonic (k = 3)", "splinefun (natural)"),
-  c("polyharmonic (k = 2)", "Tps"),
-  c("simplexlinear", "interpp")
+# Methods that compute the same interpolant from the same nodes
+# fmt: skip
+same_interpolant <- rowwiseDT(
+  chebpol=,               other=,
+  "chebyshev",            "barylag",
+  "chebyshev",            "barylag2d",
+  "multilinear",          "approx",
+  "multilinear",          "interp2",
+  "polyharmonic (k = 3)", "splinefun (natural)",
+  "polyharmonic (k = 2)", "Tps",
+  "simplexlinear",        "interpp"
 )
 
 # The nodes each method uses. Scattered knots are capped at 1100, as a thin-plate fit is O(N^3).
@@ -136,11 +139,7 @@ make_nodes <- function(n, d) {
   )
 }
 
-methods_for <- function(d) Filter(\(m) d %in% m$d, methods)
-
-find_method <- function(name, package) Find(\(m) m$name == name && m$package == package, methods)
-
-method_label <- function(m) sprintf("%s::%s [%s]", m$package, m$name, m$nodes)
+methods_for <- function(n_dim) methods[.(n_dim), on = "d"]
 
 git_sha <- function() {
   sha <- system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE)

@@ -36,4 +36,4 @@ install_version <- function(version, source, flags) {
   writeLines(built_from, file.path(lib, "built-from.txt"))
 }
 
-versions[, invisible(Map(install_version, version, source, flags))]
+invisible(versions[, install_version(version, source, flags), by = version])
