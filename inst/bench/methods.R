@@ -128,8 +128,6 @@ same_interpolant <- rowwiseDT(
   "simplexlinear",        "interpp"
 )
 
-methods_for <- function(n_dim) methods[.(n_dim), on = "d"]
-
 # last commit to the package source, so that other commits do not make the dev library stale
 source_sha <- function() {
   paths <- c("R", "src", "configure", "cleanup", "DESCRIPTION", "NAMESPACE")
@@ -146,6 +144,16 @@ cpu_name <- function() {
     NA_character_
   )
   name[1L]
+}
+
+# the label of a method is printed as "method"
+print_table <- function(x, caption, left = "label") {
+  cat("\n", caption, sep = "")
+  print(knitr::kable(
+    x,
+    col.names = sub("^label$", "method", names(x)),
+    align = fifelse(names(x) %chin% left, "l", "r")
+  ))
 }
 
 save_results <- function(results, name) {

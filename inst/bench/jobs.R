@@ -49,5 +49,5 @@ jobs[, c("node_set", "builds") := NULL]
 jobs[, job_id := .I]
 setcolorder(jobs, "job_id")
 
-# runtime.R stops a series after the first job over its time limit
-jobs[grid == "scaling", series := .GRP, by = .(op, label, d)]
+# runtime.R stops a series after the first job over its time limit; a reference job is a series of its own
+jobs[, series := if (grid == "scaling") job_id[1L] else job_id, by = .(grid, op, label, d)]

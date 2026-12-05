@@ -16,45 +16,44 @@ fitted_values <- function(meths, n, f, test) {
 
 accuracy <- function(n_dim, ns, m) {
   test <- test_points(m, n_dim)
-  CJ(d = n_dim, fun = names(test_functions), n = ns, sorted = FALSE)[,
+  CJ(fun = names(test_functions), n = ns, sorted = FALSE)[,
     {
       f <- test_functions[[fun]]
       truth <- f(test$x)
-      values <- fitted_values(methods_for(d), n, f, test)
+      values <- fitted_values(methods[d == n_dim], n, f, test)
       values[, .(
-        method = label,
+        label,
         max = vapply(value, \(value) max(abs(value - truth)), 0),
         rms = vapply(value, \(value) sqrt(mean((value - truth)^2)), 0)
       )]
     },
-    by = .(d, fun, n)
+    by = .(fun, n)
   ]
 }
 
 # largest difference within each pair of same_interpolant
 agreement <- function(n_dim, n, m, fun = "smooth") {
   test <- test_points(m, n_dim)
-  values <- fitted_values(methods_for(n_dim), n, test_functions[[fun]], test)
+  values <- fitted_values(methods[d == n_dim], n, test_functions[[fun]], test)
   value <- setNames(values$value, values$name)
   label <- setNames(values$label, values$name)
   pairs <- same_interpolant[chebpol %chin% values$name & other %chin% values$name]
   pairs[, .(
-    d = n_dim,
     chebpol,
     other = label[other],
     max_diff = mapply(\(a, b) max(abs(a - b)), value[chebpol], value[other], USE.NAMES = FALSE)
   )]
 }
 
-print_table <- function(x, caption) {
-  cat("\n", caption, sep = "")
-  print(knitr::kable(x, align = fifelse(names(x) %chin% c("method", "chebpol", "other"), "l", "r")))
-}
-
-results <- rbind(
-  accuracy(n_dim = 1L, ns = c(5, 9, 17, 33, 65), m = 10000),
-  accuracy(n_dim = 2L, ns = c(5, 9, 17, 33, 65), m = 100)
+# test points per axis m
+# fmt: skip
+sizes <- rowwiseDT(
+  d=, m=,
+  1L, 10000,
+  2L, 100
 )
+
+results <- sizes[, accuracy(d, ns = c(5, 9, 17, 33, 65), m), by = d]
 
 errors <- melt(results, measure.vars = c("max", "rms"), variable.name = "error")
 errors[, cell := formatC(value, format = "e", digits = 1)]
@@ -65,13 +64,14 @@ for (group in split(errors, by = c("error", "d", "fun"))) {
     group$fun[[1L]],
     group$d[[1L]]
   )
-  print_table(dcast(group, method ~ n, value.var = "cell", fill = ""), caption)
+  print_table(dcast(group, label ~ n, value.var = "cell", fill = ""), caption)
 }
 
-agreements <- rbind(agreement(1L, 17, 10000), agreement(2L, 17, 100))
+agreements <- sizes[, agreement(d, n = 17, m), by = d]
 print_table(
   copy(agreements)[, max_diff := formatC(max_diff, format = "e", digits = 1)],
-  "Largest difference between methods that compute the same interpolant (smooth function, 17 nodes per axis)"
+  "Largest difference between methods that compute the same interpolant (smooth function, 17 nodes per axis)",
+  left = c("chebpol", "other")
 )
 
 stamp <- list(chebpol_version = format(packageVersion("chebpol")), git_sha = source_sha())

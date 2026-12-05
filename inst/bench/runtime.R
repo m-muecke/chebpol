@@ -23,21 +23,18 @@ run_jobs <- function(jobs, lib) {
         )
         as.numeric(timing$median)
       }
+      # NA for the jobs of a series after the first one over the time limit
       time_series <- function(series) {
-        medians <- numeric()
+        medians <- rep(NA_real_, nrow(series))
         for (i in seq_len(nrow(series))) {
           medians[i] <- time_job(series[i])
           if (medians[i] > seconds_limit) {
             break
           }
         }
-        cbind(series[seq_along(medians)], median = medians)
+        medians
       }
-      rbind(
-        jobs[grid == "reference", c(.SD, median = time_job(.SD)), by = job_id],
-        jobs[grid == "scaling", time_series(.SD), by = series],
-        use.names = TRUE
-      )
+      jobs[, median := time_series(.SD), by = series][!is.na(median)]
     },
     args = list(jobs = jobs, seconds_limit = seconds_limit),
     libpath = c(lib, .libPaths())

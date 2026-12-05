@@ -4,7 +4,7 @@ files <- sort(list.files("inst/bench/results", "^runtime_.*\\.csv$", full.names 
 if (length(files) == 0L) {
   stop("Run runtime.R first.")
 }
-file <- files[[length(files)]]
+file <- last(files)
 results <- fread(file, colClasses = list(character = "version"))
 
 aggregated <- results[,
@@ -15,10 +15,6 @@ aggregated <- results[,
 aggregated[, label := factor(label, levels = unique(methods$label))]
 
 format_time <- function(x) format(bench::as_bench_time(x))
-print_table <- function(x, caption) {
-  cat("\n", caption, sep = "")
-  print(knitr::kable(x, col.names = sub("^label$", "method", names(x)), align = fifelse(names(x) == "label", "l", "r")))
-}
 
 machine <- results[1L]
 cat(sprintf("%s\n%s, %d cores, R %s\n", file, machine$cpu, machine$cores, machine$r_version))
