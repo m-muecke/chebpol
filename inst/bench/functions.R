@@ -1,7 +1,7 @@
 # same seed for every version and repetition; test points first, so that they do not depend on the node set
 job_fixtures <- function(job) {
   set.seed(1L)
-  meth <- methods[.(job$method, job$package, job$d), on = .(name, package, d)]
+  meth <- methods[job, on = .(name = method, package, d)]
   test <- if (job$op == "eval") test_points(job$m, job$d)
   nodes <- node_sets[[meth$node_set]](job$n, job$d)
   list(fit = meth$fit[[1L]], nodes = nodes, y = test_functions[[job$fun]](nodes$x), test = test)

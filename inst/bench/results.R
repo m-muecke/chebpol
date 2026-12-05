@@ -12,11 +12,9 @@ aggregated <- results[,
   by = .(grid, version, job_id, package, method, label, op, fun, d, n, m, threads)
 ]
 
-format_time <- function(x) fifelse(is.na(x), "", format(bench::as_bench_time(x)))
-format_speedup <- function(x) fifelse(is.na(x), "", sprintf("%.1fx", x))
+format_time <- function(x) format(bench::as_bench_time(x))
 print_table <- function(x, caption) {
   cat("\n", caption, sep = "")
-  setnames(x, "label", "method")
   print(knitr::kable(x, align = fifelse(names(x) == "method", "l", "r")))
 }
 
@@ -27,20 +25,20 @@ if (!machine$dev_openmp) {
 }
 
 reference <- aggregated[grid == "reference"]
+reference[, time := format_time(median)]
+setnames(reference, c("method", "label"), c("name", "method"))
 
 # speedup of the development version over each version
 chebpol <- reference[version != "other"]
-chebpol[chebpol[version == "dev"], speedup := median / i.median, on = "job_id"]
-wide <- dcast(chebpol, d + fun + op + label + n + threads ~ version, value.var = c("median", "speedup"))
+chebpol[, speedup := sprintf("%.1fx", median / median[version == "dev"]), by = job_id]
+wide <- dcast(chebpol, d + fun + op + method + n + threads ~ version, value.var = c("time", "speedup"), fill = "")
 wide[, speedup_dev := NULL]
-wide[, names(.SD) := lapply(.SD, format_time), .SDcols = patterns("^median_")]
-wide[, names(.SD) := lapply(.SD, format_speedup), .SDcols = patterns("^speedup_")]
-setnames(wide, \(x) sub("^speedup_", "speedup vs ", sub("^median_", "", x)))
+setnames(wide, \(x) sub("^speedup_", "speedup vs ", sub("^time_", "", x)))
 print_table(wide, "chebpol versions")
 
 # the development version against the other packages
 others <- reference[version %chin% c("dev", "other") & threads == 1L]
-others[, `:=`(time = format_time(median), column = sprintf("%s, n = %d", op, n))]
+others[, column := sprintf("%s, n = %d", op, n)]
 for (group in split(others, by = c("d", "fun"))) {
   caption <- sprintf(
     "chebpol (dev) and other packages, %s function, d = %d, %d evaluation points",
@@ -48,7 +46,7 @@ for (group in split(others, by = c("d", "fun"))) {
     group$d[[1L]],
     group$m[[1L]]^group$d[[1L]]
   )
-  print_table(dcast(group, label ~ column, value.var = "time", fill = ""), caption)
+  print_table(dcast(group, method ~ column, value.var = "time", fill = ""), caption)
 }
 
 # another package's method goes in the panel of the chebpol method with the same interpolant

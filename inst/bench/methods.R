@@ -40,7 +40,8 @@ has_nodes <- function(node_set, n, d) node_set != "scattered" | n^d <= 1100
 
 # fit(nodes, y) returns a function of the test points; builds = FALSE if it only creates a closure
 method <- function(name, package, node_set, fit, d = 1:2, builds = TRUE) {
-  data.table(name = name, package = package, node_set = node_set, d = d, builds = builds, fit = list(fit))
+  label <- sprintf("%s::%s [%s]", package, name, node_set)
+  data.table(name, package, label, node_set, d, builds, fit = list(fit))
 }
 
 chebpol_fit <- function(y, ...) {
@@ -113,7 +114,6 @@ methods <- rbindlist(list(
     }
   })
 ))
-methods[, label := sprintf("%s::%s [%s]", package, name, node_set)]
 
 # methods that compute the same interpolant from the same nodes
 # fmt: skip
@@ -149,15 +149,16 @@ cpu_name <- function() {
 }
 
 save_results <- function(results, name) {
+  now <- Sys.time()
   results <- copy(results)[, `:=`(
     r_version = format(getRversion()),
     platform = R.version$platform,
     cpu = cpu_name(),
     cores = parallel::detectCores(),
-    timestamp = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
+    timestamp = format(now, "%Y-%m-%dT%H:%M:%S%z")
   )]
   dir.create("inst/bench/results", showWarnings = FALSE)
-  path <- file.path("inst/bench/results", sprintf("%s_%s.csv", name, format(Sys.time(), "%Y%m%d_%H%M%S")))
+  path <- file.path("inst/bench/results", sprintf("%s_%s.csv", name, format(now, "%Y%m%d_%H%M%S")))
   fwrite(results, path, na = "NA")
   message("Wrote ", path)
   invisible(path)
