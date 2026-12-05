@@ -31,6 +31,10 @@ test_that("chebcoef() errors when dct is not TRUE or FALSE", {
   })
 })
 
+test_that("chebcoef() errors on empty values", {
+  expect_snapshot(error = TRUE, chebcoef(numeric(0)))
+})
+
 test_that("Chebyshev interpolation reproduces values at the knots", {
   f <- function(x) exp(-sum(x^2))
   dims <- c(8, 7, 6)
@@ -120,6 +124,13 @@ test_that("chebcoef() and chebeval() error on input that is not numeric", {
     chebeval(0.5, list(1, 2))
     chebeval(TRUE, coef)
     chebcoef(TRUE)
+  })
+})
+
+test_that("chebeval() errors when the points do not match the dimensions of the coefficients", {
+  expect_snapshot(error = TRUE, {
+    chebeval(c(0, 0), c(1, 2, 3))
+    chebeval(matrix(0, 2, 2), c(1, 2, 3))
   })
 })
 

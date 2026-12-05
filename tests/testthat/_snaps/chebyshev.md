@@ -44,6 +44,14 @@
       Error in `chebcoef()`:
       ! `dct` must be `TRUE` or `FALSE`.
 
+# chebcoef() errors on empty values
+
+    Code
+      chebcoef(numeric(0))
+    Condition
+      Error in `chebcoef()`:
+      ! `val` must have at least one element.
+
 # chebcoef() and chebeval() error on input that is not numeric
 
     Code
@@ -76,6 +84,19 @@
     Condition
       Error in `chebcoef()`:
       ! `val` must be a numeric vector or array, not a logical vector.
+
+# chebeval() errors when the points do not match the dimensions of the coefficients
+
+    Code
+      chebeval(c(0, 0), c(1, 2, 3))
+    Condition
+      Error in `chebeval()`:
+      ! `x` must have length 1, one per dimension, not 2.
+    Code
+      chebeval(matrix(0, 2, 2), c(1, 2, 3))
+    Condition
+      Error in `chebeval()`:
+      ! `x` must have 1 rows, one per dimension, not 2.
 
 # ipol() errors on malformed Chebyshev intervals
 
