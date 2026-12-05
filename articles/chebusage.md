@@ -400,7 +400,7 @@ system.time(sin(a))
 ```
 
     ##    user  system elapsed 
-    ##   0.011   0.003   0.014
+    ##   0.011   0.001   0.012
 
 ``` r
 
@@ -408,7 +408,7 @@ system.time(f(a, threads = 8))
 ```
 
     ##    user  system elapsed 
-    ##   0.089   0.005   0.028
+    ##   0.076   0.002   0.023
 
 ## References
 
