@@ -1,4 +1,4 @@
-repl,version,job_id,grid,op,threads,method,package,label,d,n,m,fun,minimum_version,series,median,mem_alloc,dev_built_from,dev_openmp,seconds_limit,r_version,platform,cpu,cores,timestamp
+repl,version,job_id,grid,op,threads,name,package,label,d,n,m,fun,minimum_version,series,median,mem_alloc,dev_built_from,dev_openmp,seconds_limit,r_version,platform,cpu,cores,timestamp
 1,"2.1-2",1,"reference","build",1,"chebyshev","chebpol","chebpol::chebyshev [chebyshev]",1,17,100000,"runge","2.1-2",NA,0.000219514011405408,293432,"0f19133",FALSE,0.1,"4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T13:45:29+0100"
 1,"2.1-2",2,"reference","build",1,"multilinear","chebpol","chebpol::multilinear [uniform]",1,17,100000,"runge","2.1-2",NA,0.000219145033042878,58736,"0f19133",FALSE,0.1,"4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T13:45:29+0100"
 1,"2.1-2",3,"reference","build",1,"fh","chebpol","chebpol::fh [uniform]",1,17,100000,"runge","2.1-2",NA,0.000234848033869639,107496,"0f19133",FALSE,0.1,"4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T13:45:29+0100"

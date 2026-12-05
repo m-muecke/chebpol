@@ -25,7 +25,7 @@ build_scaling <- CJ(d = 2L, n = as.integer(2^(2:10) + 1), m = NA_integer_)
 cases <- function(sizes) {
   cases <- methods[
     sizes,
-    .(method = name, package, label, node_set, builds, d, n, m),
+    .(name, package, label, node_set, builds, d, n, m),
     on = "d",
     allow.cartesian = TRUE,
     nomatch = NULL
