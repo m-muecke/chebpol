@@ -2,7 +2,7 @@
 title: "Usage notes for package chebpol"
 author: "Simen Gaure"
 output: rmarkdown::html_vignette
-bibliography: biblio.bib
+bibliography: references.bib
 vignette: >
   %\VignetteIndexEntry{Usage notes for package chebpol}
   %\VignetteEngine{knitr::rmarkdown}

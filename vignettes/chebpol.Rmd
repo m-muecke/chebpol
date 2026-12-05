@@ -2,7 +2,7 @@
 title: "Details of chebpol"
 author: "Simen Gaure"
 output: rmarkdown::html_vignette
-bibliography: biblio.bib
+bibliography: references.bib
 vignette: >
   %\VignetteIndexEntry{Details of chebpol}
   %\VignetteEngine{knitr::rmarkdown}
