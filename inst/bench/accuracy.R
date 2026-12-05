@@ -6,7 +6,8 @@
 # Writes inst/bench/results/accuracy_<time>.csv and agreement_<time>.csv.
 
 source("inst/bench/methods.R")
-set.seed(1)
+set.seed(1L)
+options(width = max(getOption("width"), 120L))
 
 # The maximum and RMS error of each method at m random test points per axis
 accuracy <- function(d, ns, m) {
@@ -23,7 +24,7 @@ accuracy <- function(d, ns, m) {
           next
         }
         err <- abs(meth$fit(nd, f(nd$x))(test) - truth)
-        rows[[length(rows) + 1L]] <- data.frame(
+        rows[[length(rows) + 1L]] <- data.table(
           d = d,
           fun = fun,
           n = n,
@@ -34,7 +35,7 @@ accuracy <- function(d, ns, m) {
       }
     }
   }
-  do.call(rbind, rows)
+  rbindlist(rows)
 }
 
 # The largest difference between the two methods of each pair in same_interpolant
@@ -44,29 +45,29 @@ agreement <- function(d, n, m, fun = "smooth") {
   f <- test_functions[[fun]]
   by_name <- stats::setNames(methods_for(d), vapply(methods_for(d), \(m) m$name, ""))
   pairs <- Filter(\(p) all(p %in% names(by_name)), same_interpolant)
-  rows <- lapply(pairs, function(p) {
+  rbindlist(lapply(pairs, function(p) {
     values <- lapply(by_name[p], function(meth) {
       nd <- nodes[[meth$nodes]]
       meth$fit(nd, f(nd$x))(test)
     })
-    data.frame(
+    data.table(
       d = d,
       chebpol = p[[1L]],
       other = method_label(by_name[[p[[2L]]]]),
       max_diff = max(abs(values[[1L]] - values[[2L]]))
     )
-  })
-  do.call(rbind, rows)
+  }))
 }
 
 print_errors <- function(results, what = "max") {
-  keys <- unique(results[c("d", "fun")])
+  keys <- unique(results[, .(d, fun)])
   for (i in seq_len(nrow(keys))) {
-    sub <- results[results$d == keys$d[[i]] & results$fun == keys$fun[[i]], ]
-    tab <- tapply(sub[[what]], list(sub$method, sub$n), identity)
-    tab[] <- ifelse(is.na(tab), "", formatC(tab, format = "e", digits = 1))
+    tab <- dcast(results[keys[i], on = c("d", "fun")], method ~ n, value.var = what)
+    setkey(tab, NULL)
+    cols <- setdiff(names(tab), "method")
+    tab[, (cols) := lapply(.SD, \(x) fifelse(is.na(x), "", formatC(x, format = "e", digits = 1))), .SDcols = cols]
     cat(sprintf("\n%s error, %s function, d = %d, columns: nodes per axis\n", what, keys$fun[[i]], keys$d[[i]]))
-    print(noquote(tab))
+    print(tab, class = FALSE, row.names = FALSE)
   }
 }
 
@@ -79,11 +80,9 @@ print_errors(results, "rms")
 
 cat("\nLargest difference between methods that compute the same interpolant (smooth function, 17 nodes per axis)\n")
 agreements <- rbind(agreement(1L, 17, 10000), agreement(2L, 17, 100))
-print(agreements, row.names = FALSE)
+print(agreements, class = FALSE, row.names = FALSE)
 
-results$chebpol_version <- format(packageVersion("chebpol"))
-results$git_sha <- git_sha()
+results[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = git_sha())]
 save_results(results, "accuracy")
-agreements$chebpol_version <- format(packageVersion("chebpol"))
-agreements$git_sha <- git_sha()
+agreements[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = git_sha())]
 save_results(agreements, "agreement")

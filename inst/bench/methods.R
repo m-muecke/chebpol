@@ -1,9 +1,10 @@
 # Shared setup for the benchmarks: test functions, node sets, the interpolation methods of chebpol
 # and of other packages behind one interface, and saving results.
 #
-# Needs bench, callr, fields, geometry, interp and pracma.
+# Needs bench, callr, data.table, fields, geometry, interp and pracma.
 
 library(chebpol)
+suppressPackageStartupMessages(library(data.table))
 
 options(chebpol.threads = 1L)
 
@@ -160,14 +161,16 @@ cpu_name <- function() {
 # Adds the machine and R version to results and writes them to
 # inst/bench/results/<name>_<time>.csv
 save_results <- function(results, name) {
-  results$r_version <- format(getRversion())
-  results$platform <- R.version$platform
-  results$cpu <- cpu_name()
-  results$cores <- parallel::detectCores()
-  results$timestamp <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
+  results <- copy(results)[, `:=`(
+    r_version = format(getRversion()),
+    platform = R.version$platform,
+    cpu = cpu_name(),
+    cores = parallel::detectCores(),
+    timestamp = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
+  )]
   dir.create("inst/bench/results", showWarnings = FALSE)
   path <- file.path("inst/bench/results", sprintf("%s_%s.csv", name, format(Sys.time(), "%Y%m%d_%H%M%S")))
-  utils::write.csv(results, path, row.names = FALSE)
+  fwrite(results, path, na = "NA")
   message("Wrote ", path)
   invisible(path)
 }

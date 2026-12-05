@@ -4,21 +4,22 @@
 #
 # Run from the package root: Rscript inst/bench/results.R
 
+suppressPackageStartupMessages(library(data.table))
+
 options(width = max(getOption("width"), 120L))
 
 files <- sort(list.files("inst/bench/results", "^runtime_.*\\.csv$", full.names = TRUE))
 if (length(files) == 0L) {
   stop("Run runtime.R first.")
 }
-results <- utils::read.csv(files[[length(files)]])
-results$version[is.na(results$version)] <- "other"
-results$label <- sprintf("%s::%s", results$package, results$method)
+results <- fread(files[[length(files)]], colClasses = list(character = "version"))
+results[is.na(version), version := "other"]
+results[, label := sprintf("%s::%s", package, method)]
 
 keys <- c("version", "label", "op", "d", "n", "m", "threads")
-summary <- stats::aggregate(results["median"], results[keys], stats::median)
-summary$mad <- stats::aggregate(results["median"], results[keys], stats::mad)$median
+aggregated <- results[, .(median = stats::median(median), mad = stats::mad(median)), by = keys]
 
-format_time <- function(x) ifelse(is.na(x), "", format(bench::as_bench_time(x)))
+format_time <- function(x) fifelse(is.na(x), "", format(bench::as_bench_time(x)))
 
 cat(sprintf(
   "%s\n%s, %d cores, R %s\n",
@@ -29,28 +30,24 @@ cat(sprintf(
 ))
 
 # chebpol versions side by side, with the speedup of the development version over each older one
-versions <- setdiff(unique(summary$version), "other")
-chebpol <- summary[summary$version != "other", ]
-wide <- stats::reshape(
-  chebpol[c(setdiff(keys, "version"), "version", "median")],
-  idvar = setdiff(keys, "version"),
-  timevar = "version",
-  direction = "wide"
-)
-names(wide) <- sub("^median\\.", "", names(wide))
+versions <- setdiff(unique(aggregated$version), "other")
+wide <- dcast(aggregated[version != "other"], label + op + d + n + threads ~ version, value.var = "median")
 for (old in setdiff(versions, "dev")) {
-  wide[[sprintf("speedup vs %s", old)]] <- sprintf("%.1fx", wide[[old]] / wide[["dev"]])
+  wide[, (sprintf("speedup vs %s", old)) := sprintf("%.1fx", get(old) / dev)]
 }
-wide[versions] <- lapply(wide[versions], format_time)
-wide <- wide[order(wide$d, wide$op, wide$label, wide$n, wide$threads), setdiff(names(wide), "m")]
+wide[, (versions) := lapply(.SD, format_time), .SDcols = versions]
+setorder(wide, d, op, label, n, threads)
 cat("\nchebpol versions\n")
-print(wide, row.names = FALSE)
+print(wide, class = FALSE, row.names = FALSE)
 
 # The development version against the other packages, on one thread
-for (d in sort(unique(summary$d))) {
-  sub <- summary[summary$d == d & summary$version %in% c("dev", "other") & summary$threads == 1L, ]
-  tab <- tapply(sub$median, list(sub$label, sprintf("%s, n = %d", sub$op, sub$n)), identity)
-  tab[] <- format_time(tab)
-  cat(sprintf("\nchebpol (dev) and other packages, d = %d, %d evaluation points\n", d, sub$m[[1L]]^d))
-  print(noquote(tab))
+for (n_dim in sort(unique(aggregated$d))) {
+  sub <- aggregated[d == n_dim & version %in% c("dev", "other") & threads == 1L]
+  sub[, column := sprintf("%s, n = %d", op, n)]
+  tab <- dcast(sub, label ~ column, value.var = "median")
+  setkey(tab, NULL)
+  columns <- setdiff(names(tab), "label")
+  tab[, (columns) := lapply(.SD, format_time), .SDcols = columns]
+  cat(sprintf("\nchebpol (dev) and other packages, d = %d, %d evaluation points\n", n_dim, sub$m[[1L]]^n_dim))
+  print(tab, class = FALSE, row.names = FALSE)
 }

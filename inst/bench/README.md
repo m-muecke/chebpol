@@ -21,4 +21,4 @@ Rscript inst/bench/results.R
 Rscript -e 'devtools::load_all(); source("inst/bench/accuracy.R")'
 ```
 
-The scripts need bench, callr, fields, geometry, interp, pkgbuild and pracma. Timings depend on the machine, so every results file records the CPU, the number of cores, the R version and the git commit the development version was built from.
+The scripts need bench, callr, data.table (>= 1.16.0, for `rowwiseDT()`), fields, geometry, interp, pkgbuild and pracma. Timings depend on the machine, so every results file records the CPU, the number of cores, the R version and the git commit the development version was built from.

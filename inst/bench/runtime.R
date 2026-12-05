@@ -18,8 +18,8 @@ run_jobs <- function(jobs, lib) {
     function(jobs) {
       source("inst/bench/methods.R")
       source("inst/bench/functions.R")
-      rows <- lapply(seq_len(nrow(jobs)), function(i) {
-        job <- jobs[i, ]
+      timings <- rbindlist(lapply(seq_len(nrow(jobs)), function(i) {
+        job <- jobs[i]
         options(chebpol.threads = job$threads)
         setup <- setup_functions[[job$op]](job)
         timing <- bench::mark(
@@ -29,11 +29,10 @@ run_jobs <- function(jobs, lib) {
           check = FALSE,
           filter_gc = FALSE
         )
-        cbind(job, median = as.numeric(timing$median), mem_alloc = as.numeric(timing$mem_alloc))
-      })
-      results <- do.call(rbind, rows)
-      results$openmp <- if (exists("has_openmp", asNamespace("chebpol"))) chebpol::has_openmp() else NA
-      results
+        data.table(median = as.numeric(timing$median), mem_alloc = as.numeric(timing$mem_alloc))
+      }))
+      openmp <- if (exists("has_openmp", asNamespace("chebpol"))) chebpol::has_openmp() else NA
+      data.table(jobs, timings, openmp = openmp)
     },
     args = list(jobs = jobs),
     libpath = c(lib, .libPaths())
@@ -49,22 +48,25 @@ if (dev_built_from != git_sha()) {
   warning(sprintf("The installed dev version was built from %s, not %s. Rerun setup.R.", dev_built_from, git_sha()))
 }
 
+# The chebpol jobs each version runs
+version_jobs <- function(version) {
+  chebpol_jobs <- jobs[package == "chebpol"]
+  if (version == "dev") {
+    return(chebpol_jobs)
+  }
+  chebpol_jobs[vapply(minimum_version, \(v) utils::compareVersion(version, v) >= 0L, TRUE)]
+}
+
 results <- list()
 for (repl in seq_len(repls)) {
   message(sprintf("Repetition %d of %d", repl, repls))
   for (version in versions$version) {
-    eligible <- jobs$package == "chebpol"
-    if (version != "dev") {
-      eligible <- eligible & vapply(jobs$minimum_version, \(v) utils::compareVersion(version, v) >= 0L, TRUE)
-    }
-    timings <- run_jobs(jobs[eligible, ], lib_path(version))
-    timings$version <- version
-    results[[length(results) + 1L]] <- cbind(timings, repl = repl)
+    timings <- run_jobs(version_jobs(version), lib_path(version))
+    results[[length(results) + 1L]] <- data.table(version = version, repl = repl, timings)
   }
-  timings <- run_jobs(jobs[jobs$package != "chebpol", ], lib_path("dev"))
-  timings$version <- NA_character_
-  results[[length(results) + 1L]] <- cbind(timings, repl = repl)
+  timings <- run_jobs(jobs[package != "chebpol"], lib_path("dev"))
+  results[[length(results) + 1L]] <- data.table(version = NA_character_, repl = repl, timings)
 }
-results <- do.call(rbind, results)
-results$dev_built_from <- dev_built_from
+results <- rbindlist(results)
+results[, dev_built_from := dev_built_from]
 save_results(results, "runtime")
