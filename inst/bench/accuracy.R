@@ -7,81 +7,85 @@
 
 source("inst/bench/methods.R")
 set.seed(1L)
-options(
-  width = max(getOption("width"), 120L),
-  datatable.print.class = FALSE,
-  datatable.print.keys = FALSE,
-  datatable.print.rownames = FALSE
-)
 
-# The values at the test points of each method, fitted to f at its nodes, in a list column. Methods
-# whose node set make_nodes() leaves out at this size are dropped.
-fitted_values <- function(meths, node_sets, f, test) {
+# The values at the test points of each method in meths, fitted to f at n nodes per axis, in a list
+# column. The methods of a node set share its nodes, and those whose node set has_nodes() leaves out
+# at this size are dropped.
+fitted_values <- function(meths, n, f, test) {
   meths[
-    !vapply(node_sets[node_set], is.null, TRUE),
+    has_nodes(node_set, n, d),
     {
-      nodes <- node_sets[[node_set]]
-      .(value = list(fit[[1L]](nodes, f(nodes$x))(test)))
+      nodes <- node_sets[[node_set]](n, d)
+      y <- f(nodes$x)
+      .(name, label, value = lapply(fit, \(fit) fit(nodes, y)(test)))
     },
-    by = .(name, label, node_set)
+    by = .(node_set, d)
   ]
 }
 
 # The maximum and RMS error of each method at m random test points per axis
 accuracy <- function(n_dim, ns, m) {
   test <- test_points(m, n_dim)
-  errors <- CJ(fun = names(test_functions), n = ns, sorted = FALSE)[,
+  CJ(d = n_dim, fun = names(test_functions), n = ns, sorted = FALSE)[,
     {
       f <- test_functions[[fun]]
       truth <- f(test$x)
-      values <- fitted_values(methods_for(n_dim), make_nodes(n, n_dim), f, test)
-      values[,
-        {
-          err <- abs(value[[1L]] - truth)
-          .(max = max(err), rms = sqrt(mean(err^2)))
-        },
-        by = .(method = label)
-      ]
+      values <- fitted_values(methods_for(d), n, f, test)
+      values[, .(
+        method = label,
+        max = vapply(value, \(value) max(abs(value - truth)), 0),
+        rms = vapply(value, \(value) sqrt(mean((value - truth)^2)), 0)
+      )]
     },
-    by = .(fun, n)
+    by = .(d, fun, n)
   ]
-  errors[, d := n_dim]
-  setcolorder(errors, c("d", "fun", "n"))
 }
 
 # The largest difference between the two methods of each pair in same_interpolant
 agreement <- function(n_dim, n, m, fun = "smooth") {
   test <- test_points(m, n_dim)
-  values <- fitted_values(methods_for(n_dim), make_nodes(n, n_dim), test_functions[[fun]], test)
-  pairs <- same_interpolant[values, on = .(chebpol = name), nomatch = NULL]
-  pairs <- values[pairs, on = .(name = other), nomatch = NULL]
-  pairs[, .(d = n_dim, chebpol, other = label, max_diff = mapply(\(a, b) max(abs(a - b)), i.value, value))]
+  values <- fitted_values(methods_for(n_dim), n, test_functions[[fun]], test)
+  value <- setNames(values$value, values$name)
+  label <- setNames(values$label, values$name)
+  pairs <- same_interpolant[chebpol %chin% values$name & other %chin% values$name]
+  pairs[, .(
+    d = n_dim,
+    chebpol,
+    other = label[other],
+    max_diff = mapply(\(a, b) max(abs(a - b)), value[chebpol], value[other], USE.NAMES = FALSE)
+  )]
 }
 
-print_errors <- function(results, what = "max") {
-  invisible(results[,
-    {
-      cat(sprintf("\n%s error, %s function, d = %d, columns: nodes per axis\n", what, fun, d))
-      cells <- .SD[, .(method, n, cell = formatC(get(what), format = "e", digits = 1))]
-      print(dcast(cells, method ~ n, value.var = "cell", fill = ""))
-      NULL
-    },
-    by = .(d, fun)
-  ])
+print_table <- function(x, caption) {
+  cat("\n", caption, sep = "")
+  print(knitr::kable(x, align = fifelse(names(x) %chin% c("method", "chebpol", "other"), "l", "r")))
 }
 
 results <- rbind(
   accuracy(n_dim = 1L, ns = c(5, 9, 17, 33, 65), m = 10000),
   accuracy(n_dim = 2L, ns = c(5, 9, 17, 33, 65), m = 100)
 )
-print_errors(results, "max")
-print_errors(results, "rms")
 
-cat("\nLargest difference between methods that compute the same interpolant (smooth function, 17 nodes per axis)\n")
+# One table per kind of error, dimension and test function, with a column per number of nodes
+errors <- melt(results, measure.vars = c("max", "rms"), variable.name = "error")
+errors[, cell := formatC(value, format = "e", digits = 1)]
+for (group in split(errors, by = c("error", "d", "fun"))) {
+  caption <- sprintf(
+    "%s error, %s function, d = %d, columns: nodes per axis",
+    group$error[[1L]],
+    group$fun[[1L]],
+    group$d[[1L]]
+  )
+  print_table(dcast(group, method ~ n, value.var = "cell", fill = ""), caption)
+}
+
 agreements <- rbind(agreement(1L, 17, 10000), agreement(2L, 17, 100))
-print(agreements)
+print_table(
+  copy(agreements)[, max_diff := formatC(max_diff, format = "e", digits = 1)],
+  "Largest difference between methods that compute the same interpolant (smooth function, 17 nodes per axis)"
+)
 
-results[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = git_sha())]
+results[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = source_sha())]
 save_results(results, "accuracy")
-agreements[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = git_sha())]
+agreements[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = source_sha())]
 save_results(agreements, "agreement")

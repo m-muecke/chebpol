@@ -6,6 +6,8 @@
 #
 # The packages are installed with R CMD INSTALL and R's usual compiler flags. pkgload::load_all()
 # compiles with -O0, so timings of a loaded development version are not comparable.
+#
+# Needs callr, pkgbuild and withr, but no installed chebpol.
 
 source("inst/bench/jobs.R")
 
@@ -22,18 +24,23 @@ install_version <- function(version, source, flags) {
   if (dir.exists(source)) {
     # building a tarball leaves out the object files of load_all()
     tarball <- pkgbuild::build(source, dest_path = tempdir(), vignettes = FALSE, manual = FALSE, quiet = TRUE)
-    built_from <- git_sha()
+    built_from <- source_sha()
   } else {
     tarball <- file.path(tempdir(), basename(source))
     utils::download.file(source, tarball, quiet = TRUE)
     built_from <- source
   }
-  env <- if (nzchar(flags)) sprintf("PKG_CPPFLAGS='%s %s'", fftw_cflags, flags) else character()
-  status <- system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "-l", shQuote(lib), shQuote(tarball)), env = env)
-  if (status != 0L) {
-    stop(sprintf("Can't install chebpol %s.", version))
-  }
+  # A user Makevars is read after the package's own, so the flags are appended even if that one sets
+  # PKG_CPPFLAGS, which it would override in the environment
+  cppflags <- if (nzchar(flags)) paste(fftw_cflags, flags) else ""
+  withr::with_makevars(
+    c(PKG_CPPFLAGS = cppflags),
+    assignment = "+=",
+    callr::rcmd("INSTALL", c("-l", lib, tarball), show = TRUE, fail_on_status = TRUE)
+  )
   writeLines(built_from, file.path(lib, "built-from.txt"))
 }
 
-invisible(versions[, install_version(version, source, flags), by = version])
+for (i in seq_len(nrow(versions))) {
+  do.call(install_version, versions[i])
+}
