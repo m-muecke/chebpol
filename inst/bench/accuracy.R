@@ -3,6 +3,7 @@
 #
 # Run from the package root, after devtools::load_all() for the development version:
 #   source("inst/bench/accuracy.R")
+# Writes inst/bench/results/accuracy_<time>.csv and agreement_<time>.csv.
 
 source("inst/bench/methods.R")
 set.seed(1)
@@ -77,4 +78,12 @@ print_errors(results, "max")
 print_errors(results, "rms")
 
 cat("\nLargest difference between methods that compute the same interpolant (smooth function, 17 nodes per axis)\n")
-print(rbind(agreement(1L, 17, 10000), agreement(2L, 17, 100)), row.names = FALSE)
+agreements <- rbind(agreement(1L, 17, 10000), agreement(2L, 17, 100))
+print(agreements, row.names = FALSE)
+
+results$chebpol_version <- format(packageVersion("chebpol"))
+results$git_sha <- git_sha()
+save_results(results, "accuracy")
+agreements$chebpol_version <- format(packageVersion("chebpol"))
+agreements$git_sha <- git_sha()
+save_results(agreements, "agreement")

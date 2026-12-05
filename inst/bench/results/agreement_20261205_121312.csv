@@ -1,0 +1,8 @@
+"d","chebpol","other","max_diff","chebpol_version","git_sha","r_version","platform","cpu","cores","timestamp"
+1,"chebyshev","pracma::barylag [chebyshev]",8.88178419700125e-16,"3.0.0","1fba3e4","4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T12:13:12+0100"
+1,"multilinear","stats::approx [uniform]",1.11022302462516e-16,"3.0.0","1fba3e4","4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T12:13:12+0100"
+1,"polyharmonic (k = 3)","stats::splinefun (natural) [uniform]",1.63324215263216e-14,"3.0.0","1fba3e4","4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T12:13:12+0100"
+2,"chebyshev","pracma::barylag2d [chebyshev]",1.33226762955019e-15,"3.0.0","1fba3e4","4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T12:13:12+0100"
+2,"multilinear","pracma::interp2 [uniform]",4.44089209850063e-16,"3.0.0","1fba3e4","4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T12:13:12+0100"
+2,"polyharmonic (k = 2)","fields::Tps [scattered]",1.25455201782643e-14,"3.0.0","1fba3e4","4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T12:13:12+0100"
+2,"simplexlinear","interp::interpp [scattered]",3.33066907387547e-16,"3.0.0","1fba3e4","4.6.2","aarch64-apple-darwin23","Apple M2 Pro",10,"2026-12-05T12:13:12+0100"

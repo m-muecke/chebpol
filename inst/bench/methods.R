@@ -1,7 +1,7 @@
-# Shared setup for accuracy.R and speed.R: test functions, node sets, and the interpolation methods
-# of chebpol and of other packages behind one interface.
+# Shared setup for the benchmarks: test functions, node sets, the interpolation methods of chebpol
+# and of other packages behind one interface, and saving results.
 #
-# Needs bench, fields, geometry, interp and pracma.
+# Needs bench, callr, fields, geometry, interp and pracma.
 
 library(chebpol)
 
@@ -137,4 +137,37 @@ make_nodes <- function(n, d) {
 
 methods_for <- function(d) Filter(\(m) d %in% m$d, methods)
 
+find_method <- function(name, package) Find(\(m) m$name == name && m$package == package, methods)
+
 method_label <- function(m) sprintf("%s::%s [%s]", m$package, m$name, m$nodes)
+
+git_sha <- function() {
+  sha <- system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE)
+  dirty <- length(system2("git", c("status", "--porcelain", "--", "R", "src"), stdout = TRUE)) > 0L
+  if (dirty) paste0(sha, "-dirty") else sha
+}
+
+cpu_name <- function() {
+  name <- switch(
+    Sys.info()[["sysname"]],
+    Darwin = system2("sysctl", c("-n", "machdep.cpu.brand_string"), stdout = TRUE),
+    Linux = sub(".*: ", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]),
+    NA_character_
+  )
+  name[1L]
+}
+
+# Adds the machine and R version to results and writes them to
+# inst/bench/results/<name>_<time>.csv
+save_results <- function(results, name) {
+  results$r_version <- format(getRversion())
+  results$platform <- R.version$platform
+  results$cpu <- cpu_name()
+  results$cores <- parallel::detectCores()
+  results$timestamp <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
+  dir.create("inst/bench/results", showWarnings = FALSE)
+  path <- file.path("inst/bench/results", sprintf("%s_%s.csv", name, format(Sys.time(), "%Y%m%d_%H%M%S")))
+  utils::write.csv(results, path, row.names = FALSE)
+  message("Wrote ", path)
+  invisible(path)
+}
