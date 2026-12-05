@@ -11,7 +11,7 @@ aggregated <- results[,
   .(median = stats::median(median), mad = stats::mad(median)),
   by = .(grid, version, job_id, package, name, label, op, fun, d, n, m, threads)
 ]
-# in the order of methods.R, where a chebpol method is followed by the other package with the same interpolant
+# pair each chebpol method with its counterpart
 aggregated[, label := factor(label, levels = unique(methods$label))]
 
 format_time <- function(x) format(bench::as_bench_time(x))
