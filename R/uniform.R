@@ -25,10 +25,7 @@ ipol_uniform <- function(val, dims, intervals, ...) {
   to_unit <- interval_map(intervals)
   # `dims` recycles down the columns of x
   map <- crate(function(x) uniform_to_chebyshev(to_unit(x), dims), to_unit, dims)
-  fun <- function(x, threads = getOption("chebpol.threads")) {
-    x <- as_points(x, n_dim)
-    .Call(c_eval_chebyshev, map(x), coef, threads)
-  }
+  fun <- chebyshev_evaluator(coef, map, n_dim)
   domain <- stats::setNames(intervals %||% rep(list(c(-1, 1)), n_dim), names(intervals) %||% names(dims))
-  new_interpolant(crate(fun, coef, map, n_dim), method = "uniform", arity = n_dim, domain = domain)
+  new_interpolant(fun, method = "uniform", arity = n_dim, domain = domain)
 }

@@ -133,6 +133,14 @@ chebeval <- function(x, coef, intervals = NULL, threads = getOption("chebpol.thr
   .Call(c_eval_chebyshev, map(x), coef, threads)
 }
 
+chebyshev_evaluator <- function(coef, map, n_dim) {
+  fun <- function(x, threads = getOption("chebpol.threads")) {
+    x <- as_points(x, n_dim)
+    .Call(c_eval_chebyshev, map(x), coef, threads)
+  }
+  crate(fun, coef, map, n_dim)
+}
+
 ipol_chebyshev <- function(val, dims, intervals, ...) {
   if (is.function(val)) {
     val <- evalongrid(val, dims, intervals, ...)
@@ -146,12 +154,9 @@ ipol_chebyshev <- function(val, dims, intervals, ...) {
   intervals <- as_intervals(intervals, n_dim)
   coef <- chebcoef(val)
   map <- interval_map(intervals)
-  fun <- function(x, threads = getOption("chebpol.threads")) {
-    x <- as_points(x, n_dim)
-    .Call(c_eval_chebyshev, map(x), coef, threads)
-  }
+  fun <- chebyshev_evaluator(coef, map, n_dim)
   domain <- stats::setNames(intervals %||% rep(list(c(-1, 1)), n_dim), names(intervals) %||% names(dim(val)))
-  new_interpolant(crate(fun, coef, map, n_dim), method = "chebyshev", arity = n_dim, domain = domain)
+  new_interpolant(fun, method = "chebyshev", arity = n_dim, domain = domain)
 }
 
 # Interpolate on a Cartesian grid that is not a Chebyshev grid. `val` holds the function values in
@@ -186,9 +191,6 @@ ipol_general <- function(val, grid, ...) {
   )
   coef <- chebcoef(val)
   n_dim <- length(grid)
-  fun <- function(x, threads = getOption("chebpol.threads")) {
-    x <- as_points(x, n_dim)
-    .Call(c_eval_chebyshev, map(x), coef, threads)
-  }
-  new_interpolant(crate(fun, coef, map, n_dim), method = "general", arity = n_dim, domain = intervals)
+  fun <- chebyshev_evaluator(coef, map, n_dim)
+  new_interpolant(fun, method = "general", arity = n_dim, domain = intervals)
 }

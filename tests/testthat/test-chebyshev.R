@@ -47,6 +47,13 @@ test_that("Chebyshev interpolation approximates a smooth function", {
   expect_equal(ch(s), apply(s, 2, f), tolerance = 0.01)
 })
 
+test_that("a serialized Chebyshev evaluator applies its coordinate map", {
+  coef <- chebcoef(chebknots(3)[[1L]])
+  evaluate <- chebyshev_evaluator(coef, \(x) 2 * x - 1, 1L)
+  restored <- unserialize(serialize(evaluate, NULL))
+  expect_equal(restored(c(0, 0.25, 1)), c(-1, -0.5, 1))
+})
+
 test_that("Chebyshev interpolation works on custom intervals", {
   f <- function(x) exp(-sum(x^2))
   ch <- ipol(f, dims = c(8, 7, 6), intervals = list(c(1, 2), c(1, 4), c(1, 3)))
