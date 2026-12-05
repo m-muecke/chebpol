@@ -13,7 +13,7 @@
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants no longer have a `chebpol.version` attribute. Nothing in
   chebpol used it, and looking up the version took most of the time
-  needed to create a small interpolant, which is now about twice as
+  needed to create a small interpolant, which is now about five times as
   fast.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants saved with an earlier version of chebpol can no longer be
