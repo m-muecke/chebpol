@@ -58,7 +58,7 @@
 <li>
 <code>chebappx()</code>, <code>chebappxf()</code>, <code>chebappxg()</code>, <code>chebappxgf()</code>, <code>fhappx()</code>, <code>mlappx()</code>, <code>polyh()</code>, <code>slappx()</code>, <code>ucappx()</code> and <code>ucappxf()</code>, deprecated since version 1.7, have been removed. Use <code><a href="../reference/ipol.html">ipol()</a></code> instead.</li>
 <li>
-<code><a href="../reference/ipol.html">ipol()</a></code> interpolants no longer have a <code>chebpol.version</code> attribute. Nothing in chebpol used it, and looking up the version took most of the time needed to create a small interpolant, which is now about four times faster.</li>
+<code><a href="../reference/ipol.html">ipol()</a></code> interpolants no longer have a <code>chebpol.version</code> attribute. Nothing in chebpol used it, and looking up the version took most of the time needed to create a small interpolant, which is now about twice as fast.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants saved with an earlier version of chebpol can no longer be evaluated, because the internal functions they call have been renamed. Create them again with <code><a href="../reference/ipol.html">ipol()</a></code>.</li>
 <li>The C routines <code>evalcheb</code>, <code>evalmlip</code> and <code>evalongrid</code>, registered for other packages to call through <code>R_GetCCallable()</code>, have been removed. They were undocumented, had no header file, and no known package used them.</li>
@@ -83,15 +83,17 @@
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> now reports the warning about falling back to a least squares fit for the <code><a href="../reference/ipol.html">ipol()</a></code> call. Previously it showed the source of an internal function, e.g. “In (function (val, knots, k = 2, …”.</li>
 <li>
-<code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "polyharmonic"</code> evaluate about 30% faster with an odd <code>k</code>, including the default <code>k = 3</code>, and about 10% faster with an even <code>k</code>. The kernel is now computed from the squared distance without a call to a power function.</li>
+<code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "polyharmonic"</code> evaluate about 1.5 times as fast or more, both with an odd <code>k</code>, including the default <code>k = 3</code>, and with an even <code>k</code>. The kernel is now computed from the squared distance without a call to a power function.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> builds <code>method = "stalker"</code> interpolants faster when many grid points have degree 1 or 2.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "stalker"</code>, or with <code>method = "oldstalker"</code> and the default <code>k = 2</code>, evaluate about twice as fast. A degree of 2, the most common one, is now computed as a square instead of with a call to a power function.</li>
 <li>
+<code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "multilinear"</code> evaluate about 2.5 times as fast at points that are not in increasing order. The search for the grid interval of a point now makes one comparison per step instead of two.</li>
+<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "multilinear"</code>, <code>"stalker"</code> or <code>"hstalker"</code> evaluate faster in several dimensions with a blend other than <code>"linear"</code>, e.g. about four times faster for <code>"multilinear"</code> and twice as fast for the stalker methods with <code>blend = "sigmoid"</code> in five dimensions. The blending weights are now computed once per dimension instead of once per corner of the grid cell.</li>
 <li>
-<code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "simplexlinear"</code> evaluate much faster with many knots, e.g. about 200 times faster with 10,000 knots in two or three dimensions. The simplex holding a point is now looked up in a grid instead of by scanning all simplices, so the time per point no longer grows with the number of knots in up to three dimensions. The gain is smaller in higher dimensions.</li>
+<code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "simplexlinear"</code> evaluate much faster with many knots, e.g. about 75 times faster with 10,000 knots in two or three dimensions. The simplex holding a point is now looked up in a grid instead of by scanning all simplices, so the time per point no longer grows with the number of knots in up to three dimensions. The gain is smaller in higher dimensions.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "simplexlinear"</code> now record the range of their knots in the <code>domain</code> attribute, as polyharmonic interpolants do.</li>
 <li>

@@ -13,8 +13,8 @@
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants no longer have a `chebpol.version` attribute. Nothing in
   chebpol used it, and looking up the version took most of the time
-  needed to create a small interpolant, which is now about four times
-  faster.
+  needed to create a small interpolant, which is now about twice as
+  fast.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants saved with an earlier version of chebpol can no longer be
   evaluated, because the internal functions they call have been renamed.
@@ -73,10 +73,10 @@
   Previously it showed the source of an internal function, e.g. “In
   (function (val, knots, k = 2, …”.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
-  interpolants created with `method = "polyharmonic"` evaluate about 30%
-  faster with an odd `k`, including the default `k = 3`, and about 10%
-  faster with an even `k`. The kernel is now computed from the squared
-  distance without a call to a power function.
+  interpolants created with `method = "polyharmonic"` evaluate about 1.5
+  times as fast or more, both with an odd `k`, including the default
+  `k = 3`, and with an even `k`. The kernel is now computed from the
+  squared distance without a call to a power function.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   builds `method = "stalker"` interpolants faster when many grid points
   have degree 1 or 2.
@@ -86,6 +86,11 @@
   as fast. A degree of 2, the most common one, is now computed as a
   square instead of with a call to a power function.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  interpolants created with `method = "multilinear"` evaluate about 2.5
+  times as fast at points that are not in increasing order. The search
+  for the grid interval of a point now makes one comparison per step
+  instead of two.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with `method = "multilinear"`, `"stalker"` or
   `"hstalker"` evaluate faster in several dimensions with a blend other
   than `"linear"`, e.g. about four times faster for `"multilinear"` and
@@ -94,7 +99,7 @@
   instead of once per corner of the grid cell.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with `method = "simplexlinear"` evaluate much
-  faster with many knots, e.g. about 200 times faster with 10,000 knots
+  faster with many knots, e.g. about 75 times faster with 10,000 knots
   in two or three dimensions. The simplex holding a point is now looked
   up in a grid instead of by scanning all simplices, so the time per
   point no longer grows with the number of knots in up to three
