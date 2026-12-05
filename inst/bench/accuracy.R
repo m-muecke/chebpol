@@ -74,7 +74,6 @@ print_table(
   "Largest difference between methods that compute the same interpolant (smooth function, 17 nodes per axis)"
 )
 
-results[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = source_sha())]
-save_results(results, "accuracy")
-agreements[, `:=`(chebpol_version = format(packageVersion("chebpol")), git_sha = source_sha())]
-save_results(agreements, "agreement")
+stamp <- list(chebpol_version = format(packageVersion("chebpol")), git_sha = source_sha())
+save_results(results[, names(stamp) := stamp], "accuracy")
+save_results(agreements[, names(stamp) := stamp], "agreement")

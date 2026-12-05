@@ -46,7 +46,7 @@ jobs <- grids[, cases(sizes[[1L]]), by = .(grid, op, threads)]
 # only a method with a build step is built, and only chebpol runs on more than one thread
 jobs <- jobs[(builds | op == "eval") & (threads == 1L | package == "chebpol")]
 jobs[, c("node_set", "builds") := NULL]
-jobs[, `:=`(fun = "runge", minimum_version = fifelse(package == "chebpol", "2.1-2", NA_character_))]
+jobs[, fun := "runge"]
 jobs[, job_id := .I]
 setcolorder(jobs, "job_id")
 

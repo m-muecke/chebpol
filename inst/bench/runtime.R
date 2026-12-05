@@ -45,14 +45,7 @@ run_jobs <- function(jobs, lib) {
 }
 
 version_jobs <- function(version) {
-  if (version == "other") {
-    return(jobs[package != "chebpol"])
-  }
-  chebpol_jobs <- jobs[package == "chebpol"]
-  if (version == "dev") {
-    return(chebpol_jobs)
-  }
-  chebpol_jobs[numeric_version(minimum_version) <= numeric_version(version)]
+  if (version == "other") jobs[package != "chebpol"] else jobs[package == "chebpol"]
 }
 
 missing <- versions[!file.exists(file.path(lib_path(version), "built-from.txt")), version]
