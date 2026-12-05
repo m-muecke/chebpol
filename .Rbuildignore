@@ -32,6 +32,7 @@
 ^cran-comments\.md$
 ^data-raw$
 ^docs?$
+^inst/bench$
 ^inst/extdata/.+\.R$
 ^man-roxygen$
 ^paper$
