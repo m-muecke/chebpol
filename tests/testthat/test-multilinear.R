@@ -17,6 +17,17 @@ test_that("multilinear interpolation approximates a smooth function", {
   expect_equal(lip(s), apply(s, 2, f), tolerance = 0.05)
 })
 
+test_that("multilinear interpolation reproduces a multilinear function in 1 to 6 dimensions", {
+  withr::local_seed(42)
+  f <- function(x) prod(1 + seq_along(x) * x)
+  for (d in 1:6) {
+    grid <- lapply(seq_len(d), \(i) seq(0, 1, length.out = i + 2))
+    lip <- ipol(f, grid = grid, method = "multilinear")
+    s <- matrix(runif(20 * d), d)
+    expect_equal(lip(s), apply(s, 2, f))
+  }
+})
+
 test_that("multilinear blends reproduce values at the grid points", {
   f <- function(x) exp(-sum(x^2))
   grid <- list(seq(-1, 1, length.out = 9), seq(-1, 1, length.out = 7))
