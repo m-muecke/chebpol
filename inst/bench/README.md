@@ -29,4 +29,4 @@ Rscript -e 'devtools::load_all(); source("inst/bench/accuracy.R")'
 
 ## Requirements
 
-The scripts need bench, callr, data.table (>= 1.16.0, for `rowwiseDT()`), fields, geometry, ggplot2, interp, knitr, pkgbuild, pracma and withr. chebpol itself does not have to be installed: `setup.R` installs it. Timings depend on the machine, so every results file records the CPU, the number of cores, the R version and the git commit that last changed the source of the development version.
+The scripts need bench, callr, data.table (>= 1.17.0, for `rowwiseDT()`), fields, geometry, ggplot2, interp, knitr, pkgbuild, pracma and withr. chebpol itself does not have to be installed: `setup.R` installs it. Timings depend on the machine, so every results file records the CPU, the number of cores, the R version and the git commit that last changed the source of the development version.
