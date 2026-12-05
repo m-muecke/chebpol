@@ -1,0 +1,140 @@
+# Shared setup for accuracy.R and speed.R: test functions, node sets, and the interpolation methods
+# of chebpol and of other packages behind one interface.
+#
+# Needs bench, fields, geometry, interp and pracma.
+
+library(chebpol)
+
+options(chebpol.threads = 1L)
+
+# Test functions on [-1, 1]^d, evaluated at the rows of a matrix
+test_functions <- list(
+  smooth = function(x) exp(-rowSums(x^2)) * cos(2 * rowSums(x)),
+  runge = function(x) 1 / (1 + 25 * rowSums(x^2)),
+  # the kink is at 1/3, which no uniform grid of 2^k + 1 points per axis hits
+  kink = function(x) sqrt(rowSums((x - 1 / 3)^2))
+)
+
+grid_nodes <- function(axes) {
+  list(grid = axes, x = as.matrix(expand.grid(axes, KEEP.OUT.ATTRS = FALSE)))
+}
+
+chebyshev_nodes <- function(n, d) grid_nodes(chebknots(rep(n, d)))
+
+uniform_nodes <- function(n, d) grid_nodes(rep(list(seq(-1, 1, length.out = n)), d))
+
+# n^d random knots, including the corners of the cube so that their convex hull is the whole cube
+scattered_nodes <- function(n, d) {
+  corners <- as.matrix(expand.grid(rep(list(c(-1, 1)), d)))
+  list(x = rbind(corners, matrix(stats::runif((n^d - 2^d) * d, -1, 1), ncol = d)))
+}
+
+# A tensor grid of m random points per axis, which pracma::barylag2d needs; the points are also kept
+# as rows of a matrix, and transposed for chebpol. They lie in [-0.95, 0.95], inside the outermost of
+# 5 Chebyshev nodes (0.951), as pracma's barycentric interpolation refuses points outside the nodes.
+test_points <- function(m, d) {
+  axes <- replicate(d, sort(stats::runif(m, -0.95, 0.95)), simplify = FALSE)
+  x <- as.matrix(expand.grid(axes, KEEP.OUT.ATTRS = FALSE))
+  list(axes = axes, x = x, xt = t(x))
+}
+
+# `fit(nodes, y)` takes the nodes and the function values at them, and returns a function of the test
+# points that returns the interpolated values.
+method <- function(name, package, nodes, fit, d = 1:2) {
+  list(name = name, package = package, nodes = nodes, fit = fit, d = d)
+}
+
+chebpol_fit <- function(...) {
+  function(nodes, y) {
+    ip <- ipol(y, ...)
+    function(test) ip(test$xt)
+  }
+}
+
+spline_fit <- function(spline) function(test) spline(test$axes[[1L]])
+
+methods <- list(
+  method("chebyshev", "chebpol", "chebyshev", function(nodes, y) {
+    chebpol_fit(dims = lengths(nodes$grid), method = "chebyshev")(nodes, y)
+  }),
+  method("barylag", "pracma", "chebyshev", d = 1L, function(nodes, y) {
+    function(test) pracma::barylag(nodes$grid[[1L]], y, test$axes[[1L]])
+  }),
+  method("barylag2d", "pracma", "chebyshev", d = 2L, function(nodes, y) {
+    values <- matrix(y, length(nodes$grid[[1L]]))
+    function(test) {
+      c(pracma::barylag2d(values, nodes$grid[[1L]], nodes$grid[[2L]], test$axes[[1L]], test$axes[[2L]]))
+    }
+  }),
+  method("multilinear", "chebpol", "uniform", function(nodes, y) {
+    chebpol_fit(grid = nodes$grid, method = "multilinear")(nodes, y)
+  }),
+  method("approx", "stats", "uniform", d = 1L, function(nodes, y) {
+    function(test) stats::approx(nodes$grid[[1L]], y, test$axes[[1L]])$y
+  }),
+  method("interp2", "pracma", "uniform", d = 2L, function(nodes, y) {
+    # interp2() wants the rows of the value matrix along the second axis
+    values <- t(matrix(y, length(nodes$grid[[1L]])))
+    function(test) pracma::interp2(nodes$grid[[1L]], nodes$grid[[2L]], values, test$x[, 1L], test$x[, 2L])
+  }),
+  method("fh", "chebpol", "uniform", function(nodes, y) {
+    chebpol_fit(grid = nodes$grid, method = "fh")(nodes, y)
+  }),
+  method("stalker", "chebpol", "uniform", function(nodes, y) {
+    chebpol_fit(grid = nodes$grid, method = "stalker")(nodes, y)
+  }),
+  method("splinefun (fmm)", "stats", "uniform", d = 1L, function(nodes, y) {
+    stats::splinefun(nodes$grid[[1L]], y, method = "fmm") |> spline_fit()
+  }),
+  # in one dimension, a polyharmonic spline with k = 3 is the natural cubic spline
+  method("polyharmonic (k = 3)", "chebpol", "uniform", d = 1L, function(nodes, y) {
+    chebpol_fit(knots = t(nodes$x), k = 3, method = "polyharmonic")(nodes, y)
+  }),
+  method("splinefun (natural)", "stats", "uniform", d = 1L, function(nodes, y) {
+    stats::splinefun(nodes$grid[[1L]], y, method = "natural") |> spline_fit()
+  }),
+  # in two dimensions, a polyharmonic spline with k = 2 is the thin-plate spline
+  method("polyharmonic (k = 2)", "chebpol", "scattered", d = 2L, function(nodes, y) {
+    chebpol_fit(knots = t(nodes$x), k = 2, method = "polyharmonic")(nodes, y)
+  }),
+  # With lambda = 0, Tps() interpolates. It still searches lambda by GCV (and prints that the minimum
+  # is at an endpoint), as its fit without the search uses a Cholesky factorization, which fails for
+  # lambda = 0. Its build time includes that search.
+  method("Tps", "fields", "scattered", d = 2L, function(nodes, y) {
+    utils::capture.output(fit <- fields::Tps(nodes$x, y, lambda = 0))
+    function(test) c(stats::predict(fit, test$x))
+  }),
+  method("simplexlinear", "chebpol", "scattered", d = 2L, function(nodes, y) {
+    chebpol_fit(knots = t(nodes$x), method = "simplexlinear")(nodes, y)
+  }),
+  method("interpp", "interp", "scattered", d = 2L, function(nodes, y) {
+    function(test) {
+      interp::interpp(nodes$x[, 1L], nodes$x[, 2L], y, test$x[, 1L], test$x[, 2L], linear = TRUE)$z
+    }
+  })
+)
+
+
+# Methods that compute the same interpolant from the same nodes, as c(chebpol, other)
+same_interpolant <- list(
+  c("chebyshev", "barylag"),
+  c("chebyshev", "barylag2d"),
+  c("multilinear", "approx"),
+  c("multilinear", "interp2"),
+  c("polyharmonic (k = 3)", "splinefun (natural)"),
+  c("polyharmonic (k = 2)", "Tps"),
+  c("simplexlinear", "interpp")
+)
+
+# The nodes each method uses. Scattered knots are capped at 1100, as a thin-plate fit is O(N^3).
+make_nodes <- function(n, d) {
+  list(
+    chebyshev = chebyshev_nodes(n, d),
+    uniform = uniform_nodes(n, d),
+    scattered = if (d > 1L && n^d <= 1100) scattered_nodes(n, d)
+  )
+}
+
+methods_for <- function(d) Filter(\(m) d %in% m$d, methods)
+
+method_label <- function(m) sprintf("%s::%s [%s]", m$package, m$name, m$nodes)
