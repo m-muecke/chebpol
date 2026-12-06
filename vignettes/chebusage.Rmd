@@ -117,7 +117,7 @@ ml <- ipol(f, grid = grid, method = "multilinear")
 fh <- ipol(f, grid = grid, method = "fh", k = 3)
 lines(s, uni(s), col = "blue", lty = 2)
 lines(s, ml(s), col = "green", lty = 2)
-lines(s, fh(s, threads = 4), col = "red", lty = 2)
+lines(s, fh(s, threads = 2), col = "red", lty = 2)
 legend("topleft", c("fun", "uni", "ml", "fh"), fill = c("black", "blue", "green", "red"))
 ```
 
@@ -338,7 +338,7 @@ the interpolants can take a matrix of column vectors, and may calculate values i
 ```{r para}
 m <- matrix(runif(2 * 6, -1, 1), 2)
 print(m)
-print(ph2(m, threads = 3))
+print(ph2(m, threads = 2))
 ```
 
 This means
@@ -353,7 +353,7 @@ faster with `ph2(m)` than with `apply(m, 2, ph2)`.
 f <- ipol(sin, grid = seq(-pi, pi, length.out = 1000), method = "hstalker")
 a <- runif(1e6)
 system.time(sin(a))
-system.time(f(a, threads = 8))
+system.time(f(a, threads = 2))
 ```
 
 ## References
