@@ -83,6 +83,7 @@
 * `ipol()` with `method = "simplexlinear"` now accepts one-dimensional knots given as a vector, as `method = "polyharmonic"` does. Previously it failed with "argument is of length zero".
 * `ipol()` with `method = "simplexlinear"` now stops with an error when the knots can't be triangulated, e.g. three knots on a line in two dimensions. Previously it returned an interpolant that was `NA` everywhere.
 * `ipol()` with `method = "polyharmonic"` accepts `normalize` as a vector `c(a, b)` or a two-column matrix again. Both forms failed with "the condition has length > 1" on R >= 4.2, and the knots were never transformed, so the fit did not match the evaluation.
+* `ipol()` with `method = "polyharmonic"` now stops with an error when `normalize` has the wrong type, e.g. `"yes"` or `5`.
 * `ipol()` interpolants created with `method = "polyharmonic"` now report the range of the knots in their `domain` attribute. With normalization it was the range after scaling, `[0, 1]`.
 * `ipol()` with `method = "polyharmonic"` no longer drops extra arguments in `...` for the function being interpolated when neither `normalize` nor `nowarn` is given.
 * `ipol()` with `method = "polyharmonic"` now computes the size of the knots-by-knots distance matrix correctly for 46,341 or more knots. Previously the size computation overflowed, giving "negative length vectors are not allowed" or, from 65,536 knots, possibly writing outside the allocated memory. Fitting that many knots still needs enough memory for the matrix, about 17 GB at 46,341 knots.

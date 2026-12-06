@@ -79,6 +79,8 @@ test_that("ipol() errors on a malformed normalize", {
   expect_snapshot(error = TRUE, {
     ipol(f, knots = knots, method = "polyharmonic", normalize = c(1, 2, 3))
     ipol(f, knots = knots, method = "polyharmonic", normalize = matrix(1, 3L, 2L))
+    ipol(f, knots = knots, method = "polyharmonic", normalize = "yes")
+    ipol(f, knots = knots, method = "polyharmonic", normalize = 5)
   })
 })
 

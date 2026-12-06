@@ -10,6 +10,16 @@
     Condition
       Error in `ipol_polyharmonic()`:
       ! The number of rows of `normalize` (3) must divide the number of dimensions (2).
+    Code
+      ipol(f, knots = knots, method = "polyharmonic", normalize = "yes")
+    Condition
+      Error in `ipol_polyharmonic()`:
+      ! `normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.
+    Code
+      ipol(f, knots = knots, method = "polyharmonic", normalize = 5)
+    Condition
+      Error in `ipol_polyharmonic()`:
+      ! `normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.
 
 # ipol() errors when nowarn is not TRUE or FALSE
 

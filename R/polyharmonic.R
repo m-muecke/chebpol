@@ -25,8 +25,8 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   } else if (!is.matrix(normalize) && length(normalize) == 2L) {
     dim(normalize) <- c(1L, 2L)
   }
-  flag <- !is.matrix(normalize) && length(normalize) == 1L
-  pairs <- is.matrix(normalize) && ncol(normalize) == 2L
+  flag <- !is.matrix(normalize) && is.logical(normalize) && length(normalize) == 1L
+  pairs <- is.matrix(normalize) && is.numeric(normalize) && ncol(normalize) == 2L
   if (!flag && !pairs) {
     stop("`normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.")
   }
