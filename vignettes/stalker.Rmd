@@ -10,8 +10,9 @@ vignette: >
 
 ```{r, include=FALSE}
 knitr::opts_chunk$set(fig.width = 7, fig.height = 7)
-# plot3D loads tcltk, which warns on a machine without a display
-invisible(suppressWarnings(requireNamespace("plot3D", quietly = TRUE)))
+# chunks that use the suggested package plot3D are only evaluated if it is installed. Loading it
+# loads tcltk, which warns on a machine without a display
+has_plot3d <- suppressWarnings(requireNamespace("plot3D", quietly = TRUE))
 ```
 
 The idea behind the stalker spline in package **chebpol** is
@@ -749,7 +750,7 @@ first dimension, monotonic in the second. We get the parameters:
 $b_1 = -2, c_1 = -1/3, d_1 = 6, b_2=0, c_2=1/3, d_2=-4, a=-2$. An illustration
 of the function can be found in Figure 4.
 
-```{r 2dhyp, fig.dim=c(4, 4), echo=FALSE, fig.cap='Figure 4: Hyperbolic 2d function'}
+```{r 2dhyp, fig.dim=c(4, 4), echo=FALSE, fig.cap='Figure 4: Hyperbolic 2d function', eval=has_plot3d}
 a <- -2
 b.1 <- -2
 c.1 <- -1 / 3
@@ -873,7 +874,7 @@ surface. The square blender is included as a way to discern what
 the individual basis functions look like. Halfway between two points,
 the surface jumps to the other basis function.
 
-```{r meanblend, fig.dim=c(4, 4), echo=FALSE, out.width='48%', fig.show='hold', fig.cap='Figure 6: 2d blending (top left: square, top right: mean, bottom left: linear, bottom right: cubic)'}
+```{r meanblend, fig.dim=c(4, 4), echo=FALSE, out.width='48%', fig.show='hold', fig.cap='Figure 6: 2d blending (top left: square, top right: mean, bottom left: linear, bottom right: cubic)', eval=has_plot3d}
 set.seed(49)
 NN <- 3
 grid <- list(x = seq(0, NN), y = seq(0, NN))
@@ -1027,7 +1028,7 @@ legend(
 We take a look at 2d-interpolation, first the Maungawhau volcano with
 exaggerated height in Figure 7. It is quite nice with the stalker interpolation.
 
-```{r volcano, fig.dim=c(4, 4), fig.align='center', out.width='48%', fig.show='hold', fig.cap='Figure 7: Maungawhau (top left: low resolution, top right: multilinear, bottom left: stalker, bottom right: thin plate spline)'}
+```{r volcano, fig.dim=c(4, 4), fig.align='center', out.width='48%', fig.show='hold', fig.cap='Figure 7: Maungawhau (top left: low resolution, top right: multilinear, bottom left: stalker, bottom right: thin plate spline)', eval=has_plot3d}
 data(volcano)
 volc <- volcano[seq(1, nrow(volcano), 3), seq(1, ncol(volcano), 3)] / 10 #low res volcano
 grid <- list(x = seq_len(nrow(volc)), y = seq_len(ncol(volc)))
@@ -1078,7 +1079,7 @@ There is no advanced shading in
 seen if you zoom in. Higher resolution would violate space constraints for packages
 on CRAN.
 
-```{r random, fig.dim=c(4, 4), fig.align='center', out.width='48%', fig.show='hold', fig.cap='Figure 8: Random surface (top left: stalker, top right: thin plate spline, bottom left: hyperbolic stalker, bottom right: Floater-Hormann)'}
+```{r random, fig.dim=c(4, 4), fig.align='center', out.width='48%', fig.show='hold', fig.cap='Figure 8: Random surface (top left: stalker, top right: thin plate spline, bottom left: hyperbolic stalker, bottom right: Floater-Hormann)', eval=has_plot3d}
 set.seed(52)
 N <- 8
 grid <- list(
