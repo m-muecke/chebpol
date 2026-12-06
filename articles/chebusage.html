@@ -181,7 +181,7 @@ errors, so we better keep it small. We see some of the methods here:</p>
 <span><span class="va">fh</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ipol.html">ipol</a></span><span class="op">(</span><span class="va">f</span>, grid <span class="op">=</span> <span class="va">grid</span>, method <span class="op">=</span> <span class="st">"fh"</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu">uni</span><span class="op">(</span><span class="va">s</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"blue"</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu">ml</span><span class="op">(</span><span class="va">s</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"green"</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu">fh</span><span class="op">(</span><span class="va">s</span>, threads <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"red"</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">s</span>, <span class="fu">fh</span><span class="op">(</span><span class="va">s</span>, threads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"red"</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fun"</span>, <span class="st">"uni"</span>, <span class="st">"ml"</span>, <span class="st">"fh"</span><span class="op">)</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"black"</span>, <span class="st">"blue"</span>, <span class="st">"green"</span>, <span class="st">"red"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="chebusage_files/figure-html/uni-1.png" class="r-plt" alt="" width="384"></p>
 </div>
@@ -215,9 +215,9 @@ Floater-Hormann methods on a uniform <span class="math inline">\(9
 <span>  cheb <span class="op">=</span> <span class="fu">ch1</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">testset</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  stalker <span class="op">=</span> <span class="fu">st1</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">testset</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  F.H. <span class="op">=</span> <span class="fu">fh1</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">testset</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">lattice</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lattice/man/levelplot.html" class="external-link">contourplot</a></span><span class="op">(</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">lattice</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lattice/man/levelplot.html" class="external-link">contourplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">stalker</span> <span class="op">+</span> <span class="va">F.H.</span> <span class="op">+</span> <span class="va">fun</span> <span class="op">+</span> <span class="va">cheb</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
 <span>  cuts <span class="op">=</span> <span class="fl">10</span>,</span>
@@ -225,7 +225,7 @@ Floater-Hormann methods on a uniform <span class="math inline">\(9
 <span>  layout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  main <span class="op">=</span> <span class="st">"Level plots of function and interpolations"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="chebusage_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<p><img src="chebusage_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
 <p>The stalker spline is not designed for smooth surfaces, but for
 following first order features (monotonicity and local extrema) along
 the grid lines.</p>
@@ -240,7 +240,7 @@ a Gaussian radial basis function interpolation for negative <span class="math in
 of them and their polyharmonic interpolations. One of the functions is
 quite smooth, the other is quite wobbly and requires a lot of scattered
 points.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fl">1.2</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">3.1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">0.7</span> <span class="op">+</span> <span class="fl">1.8</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="op">(</span><span class="va">x</span> <span class="op">+</span> <span class="fl">0.39</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">-</span> <span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ph1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ipol.html">ipol</a></span><span class="op">(</span><span class="va">f1</span>, knots <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">200</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"polyharmonic"</span>, k <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">ph2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ipol.html">ipol</a></span><span class="op">(</span><span class="va">f2</span>, knots <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">4000</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"polyharmonic"</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
@@ -250,9 +250,9 @@ points.</p>
 <span>  poly1 <span class="op">=</span> <span class="fu">ph1</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">testset</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  fun2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">testset</span>, <span class="fl">1</span>, <span class="va">f2</span><span class="op">)</span>,</span>
 <span>  poly2 <span class="op">=</span> <span class="fu">ph2</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">testset</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">lattice</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lattice/man/levelplot.html" class="external-link">contourplot</a></span><span class="op">(</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">lattice</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lattice/man/levelplot.html" class="external-link">contourplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">fun2</span> <span class="op">+</span> <span class="va">poly2</span> <span class="op">+</span> <span class="va">fun1</span> <span class="op">+</span> <span class="va">poly1</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
 <span>  cuts <span class="op">=</span> <span class="fl">10</span>,</span>
@@ -260,8 +260,8 @@ points.</p>
 <span>  layout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  main <span class="op">=</span> <span class="st">"Level plots of functions and interpolations"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="chebusage_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<p><img src="chebusage_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># compute L2-error (rmse)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span></span>
 <span>  <span class="fu">cubature</span><span class="fu">::</span><span class="fu"><a href="https://bnaras.github.io/cubature/reference/hcubature.html" class="external-link">hcubature</a></span><span class="op">(</span></span>
@@ -283,7 +283,7 @@ MKL.</p>
 volcano (Mt. Eden, Auckland, New Zealand). We illustrate the other
 method which works on scattered data, it is piecewise linear on
 triangles (more generally on simplices).</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">volcano</span><span class="op">)</span></span>
 <span><span class="va">volc</span> <span class="op">&lt;-</span> <span class="va">volcano</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">volcano</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">volcano</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">]</span> <span class="op">/</span> <span class="fl">10</span> <span class="co">#low res volcano</span></span>
 <span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">volc</span><span class="op">)</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">volc</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -396,14 +396,14 @@ parallel.</p>
 <p>Evaluation of the interpolants are parallelized if one evaluates more
 than one point. I.e. the interpolants can take a matrix of column
 vectors, and may calculate values in parallel:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="fl">6</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##            [,1]        [,2]       [,3]       [,4]       [,5]      [,6]</span></span>
 <span><span class="co">## [1,] -0.9711147  0.04088274 -0.2114722 -0.3162226 -0.1854045 0.1936394</span></span>
 <span><span class="co">## [2,] -0.1570820 -0.52174500 -0.9379660 -0.1015732  0.6033676 0.6767862</span></span></code></pre>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">ph2</span><span class="op">(</span><span class="va">m</span>, threads <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">ph2</span><span class="op">(</span><span class="va">m</span>, threads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [1] 0.9369171 0.9713621 0.9770991 0.9693429 0.9133033 0.9146778</span></span></code></pre>
 <p>This means that even if one has a function available in R, it might
 be faster to use an interpolant since it’s automatically parallelized.
@@ -412,16 +412,16 @@ matrix interface if more than one point is to be evaluated (such as in
 the vector interface of package <a href="https://CRAN.R-project.org/package=cubature" class="external-link"><strong>cubature</strong></a>),
 it is a lot faster with <code>ph2(m)</code> than with
 <code>apply(m, 2, ph2)</code>.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ipol.html">ipol</a></span><span class="op">(</span><span class="va">sin</span>, grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="va">pi</span>, <span class="va">pi</span>, length.out <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"hstalker"</span><span class="op">)</span></span>
 <span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1e6</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.010   0.001   0.011</span></span></code></pre>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">a</span>, threads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co">##   0.011   0.004   0.014</span></span></code></pre>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">a</span>, threads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.063   0.004   0.020</span></span></code></pre>
+<span><span class="co">##   0.069   0.003   0.036</span></span></code></pre>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

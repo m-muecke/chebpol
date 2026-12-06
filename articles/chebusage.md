@@ -117,7 +117,7 @@ ml <- ipol(f, grid = grid, method = "multilinear")
 fh <- ipol(f, grid = grid, method = "fh", k = 3)
 lines(s, uni(s), col = "blue", lty = 2)
 lines(s, ml(s), col = "green", lty = 2)
-lines(s, fh(s, threads = 4), col = "red", lty = 2)
+lines(s, fh(s, threads = 2), col = "red", lty = 2)
 legend("topleft", c("fun", "uni", "ml", "fh"), fill = c("black", "blue", "green", "red"))
 ```
 
@@ -155,6 +155,9 @@ data <- cbind(
   stalker = st1(t(testset)),
   F.H. = fh1(t(testset))
 )
+```
+
+``` r
 
 lattice::contourplot(
   stalker + F.H. + fun + cheb ~ x + y,
@@ -166,7 +169,7 @@ lattice::contourplot(
 )
 ```
 
-![](chebusage_files/figure-html/unnamed-chunk-3-1.png)
+![](chebusage_files/figure-html/unnamed-chunk-4-1.png)
 
 The stalker spline is not designed for smooth surfaces, but for
 following first order features (monotonicity and local extrema) along
@@ -196,6 +199,9 @@ data <- cbind(
   fun2 = apply(testset, 1, f2),
   poly2 = ph2(t(testset))
 )
+```
+
+``` r
 
 lattice::contourplot(
   fun2 + poly2 + fun1 + poly1 ~ x + y,
@@ -207,7 +213,7 @@ lattice::contourplot(
 )
 ```
 
-![](chebusage_files/figure-html/unnamed-chunk-4-1.png)
+![](chebusage_files/figure-html/unnamed-chunk-6-1.png)
 
 ``` r
 
@@ -379,7 +385,7 @@ print(m)
 
 ``` r
 
-print(ph2(m, threads = 3))
+print(ph2(m, threads = 2))
 ```
 
     ## [1] 0.9369171 0.9713621 0.9770991 0.9693429 0.9133033 0.9146778
@@ -400,15 +406,15 @@ system.time(sin(a))
 ```
 
     ##    user  system elapsed 
-    ##   0.010   0.001   0.011
+    ##   0.011   0.004   0.014
 
 ``` r
 
-system.time(f(a, threads = 8))
+system.time(f(a, threads = 2))
 ```
 
     ##    user  system elapsed 
-    ##   0.063   0.004   0.020
+    ##   0.069   0.003   0.036
 
 ## References
 
