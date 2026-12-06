@@ -68,7 +68,7 @@ cflags=
 libs=
 
 if [ "$use_fftw" = yes ]; then
-  find_lib FFTW fftw3 fftw3.h 'fftw_cleanup()' \
+  find_lib FFTW fftw3 fftw3.h 'fftw_destroy_plan(0)' \
     'libfftw3-dev (deb), fftw-devel (rpm) or fftw (brew)'
   if [ "$have_lib" = yes ]; then
     defs="$defs -DHAVE_FFTW"

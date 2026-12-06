@@ -1,9 +1,5 @@
 #include "chebpol.h"
 
-#ifdef HAVE_FFTW
-#include <fftw3.h>
-#endif
-
 static const R_CallMethodDef CallEntries[] = {
     {"c_eval_chebyshev", (DL_FUNC)&c_eval_chebyshev, 3},
     {"c_chebyshev_coef", (DL_FUNC)&c_chebyshev_coef, 3},
@@ -31,10 +27,3 @@ void attribute_visible R_init_chebpol(DllInfo *dll) {
   R_useDynamicSymbols(dll, FALSE);
   R_forceSymbols(dll, TRUE);
 }
-
-#ifdef HAVE_FFTW
-void attribute_visible R_unload_chebpol(DllInfo *dll) {
-  (void)dll;
-  fftw_cleanup();
-}
-#endif
