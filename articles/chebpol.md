@@ -281,9 +281,10 @@ ml <- ipol(f, grid = grid, method = "multilinear")
 st <- ipol(f, grid = grid, method = "hstalker")
 s <- seq(-1, 1, length = 400)
 curve <- function(x) c(cos(1.2 * pi * x), sin(1.5 * pi * x^3), x^2, -x / (1 + x^2))
-wf <- sapply(s, function(x) f(curve(x)))
-wml <- sapply(s, function(x) ml(curve(x)))
-wst <- sapply(s, function(x) st(curve(x)))
+points <- vapply(s, curve, numeric(4))
+wf <- apply(points, 2L, f)
+wml <- ml(points)
+wst <- st(points)
 plot(s, wf, typ = "l") # function
 lines(s, wml, col = "blue") # multilinear interpolation
 lines(s, wst, col = "green", lty = 2) # hyperbolic stalker
