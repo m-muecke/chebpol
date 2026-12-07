@@ -61,6 +61,17 @@ test_that("polyharmonic splines accept a vector or matrix for normalize", {
   }
 })
 
+test_that("polyharmonic splines normalize automatically only outside the unit cube", {
+  for (shift in c(0, -0.5, 0.5)) {
+    knots <- rbind(c(0, 1, 0, 1), c(0.25, 0.25, 0.75, 0.75) + shift)
+    val <- c(1, 0, 0, 0)
+    x <- c(0.2, 0.4 + shift)
+    auto <- ipol(val, knots = knots, method = "polyharmonic")
+    explicit <- ipol(val, knots = knots, method = "polyharmonic", normalize = shift != 0)
+    expect_equal(auto(x), explicit(x))
+  }
+})
+
 test_that("normalize = TRUE equals the matrix it stands for", {
   withr::local_seed(42)
   f <- function(x) 10 / (10 + sum(sqrt(x)))

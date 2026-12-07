@@ -21,7 +21,8 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   }
 
   if (length(normalize) == 1L && is.na(normalize)) {
-    normalize <- min(knots) < 0 || max(knots) > 1
+    bounds <- range(domain)
+    normalize <- bounds[1L] < 0 || bounds[2L] > 1
   } else if (!is.matrix(normalize) && length(normalize) == 2L) {
     dim(normalize) <- c(1L, 2L)
   }
