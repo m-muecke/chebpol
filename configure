@@ -33,7 +33,7 @@ try_link() {
   # shellcheck disable=SC2086
   ${CC} ${CPPFLAGS} ${CFLAGS} $3 conftest.c ${LDFLAGS} $4 -o conftest >> config.log 2>&1
   status=$?
-  rm -rf conftest conftest.c conftest.o conftest.dSYM
+  rm -rf conftest conftest.* conftest-*
   return $status
 }
 
