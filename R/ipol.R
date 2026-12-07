@@ -161,18 +161,18 @@ ipol <- function(
       if (!is.function(val) && is.null(dim(val)) && !is.null(dims)) {
         dim(val) <- dims
       }
-      ipol_chebyshev(val, dims, intervals, ...)
+      ipol_chebyshev(val = val, dims = dims, intervals = intervals, ...)
     },
     multilinear = {
       assert_grid(grid, method, min_points = 2L)
-      ipol_multilinear(val, grid, ...)
+      ipol_multilinear(val = val, grid = grid, ...)
     },
     simplexlinear = {
       if (is.null(knots) && is.null(grid)) {
         stop("`knots` or `grid` must be given for method = \"simplexlinear\".")
       }
       knots <- as_knots(knots) %||% grid_knots(grid)
-      ipol_simplexlinear(val, knots, ...)
+      ipol_simplexlinear(val = val, knots = knots, ...)
     },
     fh = {
       assert_grid(grid, method)
@@ -188,7 +188,7 @@ ipol <- function(
       if (!is_whole(k) || any(k < 0 | k > lengths(grid) - 1L)) {
         stop("`k` must be whole numbers between 0 and one less than the number of grid points in each dimension.")
       }
-      ipol_fh(val, grid, k = k, ...)
+      ipol_fh(val = val, grid = grid, k = k, ...)
     },
     uniform = {
       if (is.function(val) && is.null(dims)) {
@@ -201,11 +201,11 @@ ipol <- function(
       if (!is.function(val) && is.null(dim(val)) && !is.null(dims)) {
         dim(val) <- dims
       }
-      ipol_uniform(val, dims, intervals, ...)
+      ipol_uniform(val = val, dims = dims, intervals = intervals, ...)
     },
     general = {
       assert_grid(grid, method)
-      ipol_general(val, grid, ...)
+      ipol_general(val = val, grid = grid, ...)
     },
     polyharmonic = {
       if (is.null(knots) && is.null(grid)) {
@@ -213,17 +213,17 @@ ipol <- function(
       }
       knots <- as_knots(knots) %||% grid_knots(grid)
       k <- k %||% 3
-      ipol_polyharmonic(val, knots, k = k, ...)
+      ipol_polyharmonic(val = val, knots = knots, k = k, ...)
     },
     oldstalker = {
       assert_grid(grid, method, min_points = 2L)
       k <- k %||% 2
-      ipol_oldstalker(val, grid, k = k, ...)
+      ipol_oldstalker(val = val, grid = grid, k = k, ...)
     },
     hstalker = ,
     stalker = {
       assert_grid(grid, method, min_points = 2L)
-      ipol_stalker(val, grid, ..., method = method)
+      ipol_stalker(val = val, grid = grid, ..., method = method)
     }
   )
 }
