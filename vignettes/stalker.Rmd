@@ -338,7 +338,7 @@ for (i in seq_along(vseq)) {
   m[[i]] <- abs(c) <= b
   v[[i]] <- b * s + c * abs(s)^r
 }
-plot(range(s), do.call(range, c(v, list(finite = TRUE))), pch = "", xlab = "x", ylab = "y")
+plot(range(s), range(v, finite = TRUE), pch = "", xlab = "x", ylab = "y")
 for (i in seq_along(v)) {
   cl <- if (identical(rr[[i]], 2)) {
     "darkblue"
