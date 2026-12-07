@@ -43,7 +43,7 @@ ipol_polyharmonic <- function(val, knots, k, normalize = NA, nowarn = FALSE, ...
   } else if (normalize) {
     spans <- vapply(domain, diff, numeric(1L), USE.NAMES = FALSE)
     scale <- 1 / ifelse(spans > 0, spans, 1)
-    offset <- apply(knots, 1L, min)
+    offset <- vapply(domain, \(x) x[[1L]], numeric(1L))
   }
   normalized <- pairs || normalize
   normfun <- if (normalized) crate(function(x) scale * (x - offset), scale, offset) else identity
