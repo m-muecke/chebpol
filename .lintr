@@ -20,6 +20,7 @@ linters: all_linters(
     ))
   )
 exclusions: list(
+    "inst/bench",
     "tests/testthat.R",
     "tests" = list(undesirable_operator_linter = Inf),
     "vignettes" = list(

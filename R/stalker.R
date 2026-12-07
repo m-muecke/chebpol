@@ -47,7 +47,7 @@ ipol_oldstalker <- function(val, grid, k, ..., blend = NULL) {
   new_interpolant(fun, method = "oldstalker", arity = n_dim, domain = lapply(grid, range))
 }
 
-ipol_stalker <- function(val, grid, ..., blend = NULL, method) {
+ipol_stalker <- function(val, grid, method, ..., blend = NULL) {
   grid <- sort_grid(grid, method, sortable = is.function(val))
   if (is.function(val)) {
     val <- evalongrid(\(x) val(x, ...), grid = grid)
