@@ -147,8 +147,10 @@ ipol <- function(
     stop("`dims` must be non-negative whole numbers.")
   }
   grid <- as_grid(grid)
-  if (!all(is.finite(unlist(grid, use.names = FALSE)))) {
-    stop("`grid` must not contain missing or infinite values.")
+  for (axis in grid) {
+    if (!all(is.finite(axis))) {
+      stop("`grid` must not contain missing or infinite values.")
+    }
   }
   switch(
     method,
