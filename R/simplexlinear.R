@@ -3,7 +3,7 @@ ipol_simplexlinear <- function(val, knots, ..., blend = NULL) {
     stop("method = \"simplexlinear\" requires the geometry package.")
   }
   if (is.function(val)) {
-    val <- apply(knots, 2L, val, ...)
+    val <- apply(knots, 2L, \(x) val(x, ...))
   }
   assert_length(val, ncol(knots), what = "knot")
   val <- as_double(val)

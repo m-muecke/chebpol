@@ -6,17 +6,17 @@ oldstalker_precomp <- function(dmin, dplus, degree) {
   list(inv_det = inv_det, pmin = powmin, pplus = powplus)
 }
 
-ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
+ipol_oldstalker <- function(val, grid, k, ..., blend = NULL) {
   grid <- sort_grid(grid, "oldstalker", sortable = is.function(val))
   n_dim <- length(grid)
-  default_degree <- rep_len(as.numeric(degree), n_dim)
+  default_degree <- rep_len(as.numeric(k), n_dim)
   # relative to the extent of the grid, so that it does not depend on its scale
   uniform <- vapply(grid, \(x) all(abs(diff(x, differences = 2L)) < 1e-8 * diff(range(x))), logical(1L))
   if (!has_gsl() && any(is.na(default_degree) & !uniform)) {
     stop("`k = NA` on a non-uniform grid requires chebpol built with GSL.")
   }
   if (is.function(val)) {
-    val <- evalongrid(val, grid = grid, ...)
+    val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
   assert_length(val, prod(lengths(grid)), what = "grid point")
 
@@ -50,7 +50,7 @@ ipol_oldstalker <- function(val, grid, degree, ..., blend = NULL) {
 ipol_stalker <- function(val, grid, ..., blend = NULL, method) {
   grid <- sort_grid(grid, method, sortable = is.function(val))
   if (is.function(val)) {
-    val <- evalongrid(val, grid = grid, ...)
+    val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
   stalker <- switch(
     method,

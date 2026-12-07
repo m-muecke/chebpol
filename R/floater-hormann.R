@@ -1,6 +1,6 @@
-ipol_fh <- function(val, grid, degree, ...) {
+ipol_fh <- function(val, grid, k, ...) {
   if (is.function(val)) {
-    val <- evalongrid(val, grid = grid, ...)
+    val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
   dims <- lengths(grid, use.names = FALSE)
   if (!is.array(val)) {
@@ -13,7 +13,7 @@ ipol_fh <- function(val, grid, degree, ...) {
     )
   }
   # calculate weights, formula 18 in Floater & Hormann, in C, parallelized
-  weights <- .Call(c_fh_weights, grid, degree, getOption("chebpol.threads"))
+  weights <- .Call(c_fh_weights, grid, k, getOption("chebpol.threads"))
   n_dim <- length(grid)
   fun <- function(x, threads = getOption("chebpol.threads")) {
     x <- as_points(x, n_dim)

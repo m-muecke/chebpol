@@ -71,14 +71,13 @@
 * `ipol()` interpolants created with `method = "simplexlinear"` no longer return `NaN` with `blend = "square"` or `blend = "sigmoid"`. Square blending now uses the value at the vertex with the largest barycentric coordinate, and coordinates are clamped to `[0, 1]` before blending. `NA` or `NaN` input now gives `NA` for every blend.
 * `ipol()` with `method = "fh"` now stops with an error when the degree `k` is negative, not a whole number or not smaller than the number of grid points in a dimension. Before, the interpolant returned `NaN` between the grid points, and `k = 1.5` was silently used as 1.
 * `ipol()` with `method = "fh"` now stops with an error when `k` has neither length 1 nor one value per grid dimension. Previously a shorter `k` was silently repeated, or failed with "Length of grid (3) should equal length of d (2)".
-* `ipol()` with `method = "fh"` now forwards extra arguments in `...` to the function being interpolated.
+* `ipol()` now forwards all extra arguments in `...` to the function being interpolated. Previously most methods silently dropped unnamed arguments, and some lost arguments named like those of internal helpers, such as `simplify`.
 * `ipol()` with `method = "fh"` now stops with an error when the dimensions of the values do not match the grid lengths. Previously the interpolant read past the end of the grid and returned meaningless values.
 * `ipol()` with `method = "fh"` no longer depends on the scale of the grid. Previously any point within 2e-15 of a grid point got the value at that grid point, which made the interpolant inaccurate on grids spaced less than about 1e-12 apart.
 * `ipol()` with `method = "uniform"` now accepts a one-dimensional `grid` given as a bare vector, as the other grid methods do. Previously the interpolant returned `NaN`s.
 * `ipol()` with `method = "general"` now handles a grid dimension with a single point, along which the interpolant is constant, as `method = "fh"` does. Previously the interpolant returned `NA` everywhere.
 * `ipol()` with `method = "uniform"` now handles a reversed interval such as `c(1, 0)` when given a function. Previously the interpolant was silently wrong.
 * `ipol()` with `method = "uniform"` now accepts a single interval given as a vector `c(a, b)` together with values. It already did when given a function.
-* `ipol()` with `method = "simplexlinear"` now forwards extra arguments in `...` to the function being interpolated.
 * `ipol()` with `method = "simplexlinear"` now stops with an error when the number of values differs from the number of knots. Previously the interpolant read past the end of the values and returned meaningless values or `NA`.
 * `ipol()` with `method = "simplexlinear"` now accepts a function that returns integer or logical values, as the other methods do. Previously the interpolant failed with "REAL() can only be applied to a 'numeric', not a 'integer'" when it was evaluated.
 * `ipol()` with `method = "simplexlinear"` now accepts one-dimensional knots given as a vector, as `method = "polyharmonic"` does. Previously it failed with "argument is of length zero".

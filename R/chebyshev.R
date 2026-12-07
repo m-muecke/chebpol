@@ -143,7 +143,7 @@ chebyshev_evaluator <- function(coef, map, n_dim) {
 
 ipol_chebyshev <- function(val, dims, intervals, ...) {
   if (is.function(val)) {
-    val <- evalongrid(val, dims, intervals, ...)
+    val <- evalongrid(\(x) val(x, ...), dims, intervals)
     if (length(dim(val)) != length(dims)) {
       stopf("The function `val` must return a single number, not %d values.", dim(val)[1L])
     }
@@ -164,7 +164,7 @@ ipol_chebyshev <- function(val, dims, intervals, ...) {
 # the Chebyshev knots in [-1, 1]. This may be less accurate than a Chebyshev interpolation.
 ipol_general <- function(val, grid, ...) {
   if (is.function(val)) {
-    val <- evalongrid(val, ..., grid = grid)
+    val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
   assert_length(val, prod(lengths(grid)), what = "grid point")
   dim(val) <- lengths(grid)

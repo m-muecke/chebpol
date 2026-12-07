@@ -1,7 +1,7 @@
 ipol_multilinear <- function(val, grid, ..., blend = NULL) {
   grid <- sort_grid(grid, "multilinear", sortable = is.function(val))
   if (is.function(val)) {
-    val <- evalongrid(val, grid = grid, ...)
+    val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
   assert_length(val, prod(lengths(grid)), what = "grid point")
   val <- as.numeric(val)

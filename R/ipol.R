@@ -188,7 +188,7 @@ ipol <- function(
       if (!is_whole(k) || any(k < 0 | k > lengths(grid) - 1L)) {
         stop("`k` must be whole numbers between 0 and one less than the number of grid points in each dimension.")
       }
-      ipol_fh(val, grid, degree = k, ...)
+      ipol_fh(val, grid, k = k, ...)
     },
     uniform = {
       if (is.function(val) && is.null(dims)) {
@@ -218,7 +218,7 @@ ipol <- function(
     oldstalker = {
       assert_grid(grid, method, min_points = 2L)
       k <- k %||% 2
-      ipol_oldstalker(val, grid, degree = k, ...)
+      ipol_oldstalker(val, grid, k = k, ...)
     },
     hstalker = ,
     stalker = {

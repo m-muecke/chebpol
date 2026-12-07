@@ -129,6 +129,39 @@ test_that("ipol() errors on knots that are not a numeric vector or matrix of fin
   })
 })
 
+test_that("ipol() forwards unnamed extra arguments to the function", {
+  f <- function(x, multiplier = 1) multiplier * sum(x)
+  intervals <- list(c(0, 2), c(0, 2))
+  grid <- list(0:2, 0:2)
+  methods <- c("chebyshev", "uniform", "multilinear", "fh", "general", "stalker", "hstalker", "oldstalker")
+  methods <- c(methods, "polyharmonic", if (requireNamespace("geometry", quietly = TRUE)) "simplexlinear")
+  values <- vapply(
+    methods,
+    function(method) {
+      dims <- if (method %in% c("chebyshev", "uniform")) c(3, 3)
+      ints <- if (!is.null(dims)) intervals
+      grd <- if (is.null(dims)) grid
+      ip <- ipol(f, dims = dims, intervals = ints, grid = grd, knots = NULL, k = NULL, method = method, 3)
+      ip(c(1, 1))
+    },
+    numeric(1L)
+  )
+  expect_equal(values, setNames(rep(6, length(methods)), methods))
+})
+
+test_that("ipol() forwards extra arguments named like those of internal helpers", {
+  f <- function(x, simplify, X, fu, degree) simplify * X * fu * degree * sum(x)
+  grid <- list(0:2, 0:2)
+  methods <- c("multilinear", "fh", "oldstalker", "polyharmonic")
+  methods <- c(methods, if (requireNamespace("geometry", quietly = TRUE)) "simplexlinear")
+  values <- vapply(
+    methods,
+    \(method) ipol(f, grid = grid, method = method, simplify = 2, X = 3, fu = 4, degree = 5)(c(1, 1)),
+    numeric(1L)
+  )
+  expect_equal(values, setNames(rep(240, length(methods)), methods))
+})
+
 test_that("ipol() errors when the function does not return a single number", {
   expect_snapshot(error = TRUE, {
     ipol(\(x) c(x, 1), dims = 3, method = "chebyshev")
