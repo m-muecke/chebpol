@@ -268,7 +268,7 @@ for (f in list(ph, fh, sl)) {
   plot3D::persp3D(
     g$x,
     g$y,
-    evalongridV(f, grid = g),
+    evalongrid(f, grid = g, vectorized = TRUE),
     colvar = NULL,
     lighting = light,
     theta = 135,

@@ -2,12 +2,9 @@
 % Please edit documentation in R/evalongrid.R
 \name{evalongrid}
 \alias{evalongrid}
-\alias{evalongridV}
 \title{Evaluate a function on a grid}
 \usage{
-evalongrid(fun, dims, intervals = NULL, ..., grid = NULL)
-
-evalongridV(fun, dims, intervals = NULL, ..., grid = NULL)
+evalongrid(fun, dims, intervals = NULL, ..., grid = NULL, vectorized = FALSE)
 }
 \arguments{
 \item{fun}{(\verb{function()})\cr
@@ -30,6 +27,10 @@ Further arguments to \code{fun}.}
 Rather than specifying \code{dims} and \code{intervals} to get a Chebyshev grid, you may specify your own
 \code{grid} as a list of vectors whose Cartesian product will be the grid, as in
 \code{expand.grid(grid)}. Default \code{NULL}.}
+
+\item{vectorized}{(\code{logical(1)})\cr
+Whether \code{fun} is vectorized, i.e. takes a matrix with one point per column and returns the
+values at all of them. Default \code{FALSE}, which calls \code{fun} once per grid point.}
 }
 \value{
 An array with the value of \code{fun} on each grid point. The \code{dim} attribute has been
@@ -59,8 +60,11 @@ The grid itself may be produced by \code{expand.grid(chebknots(dims, intervals))
 This function does the same as \code{apply(expand.grid(grid), 1, fun)}, but it's faster and more
 memory-efficient for large grids because it does not actually expand the grid.
 
-The function \code{evalongridV()} is for vectorized functions, i.e. those that can take a matrix of
-column vectors as argument. It's equivalent to \code{fun(t(expand.grid(grid)))}.
+With \code{vectorized = TRUE}, \code{fun} is called once with a matrix that has one grid point per column,
+as in \code{fun(t(expand.grid(grid)))}. It must return one value per grid point, or for a vector
+valued function a matrix with one column per grid point. The result is the same as with
+\code{vectorized = FALSE}. A single call is much faster for a function that is cheap to evaluate, but
+it expands the grid, so it needs more memory.
 }
 \examples{
 f <- function(x) {
@@ -75,7 +79,8 @@ evalongrid(f, dims = c(3, 5), intervals = list(c(0, 1), c(2, 3)))
 grid <- list(sort(rnorm(3)), sort(rnorm(5)))
 evalongrid(f, grid = grid)
 g <- ipol(f, grid = grid, method = "fh")
-evalongridV(g, grid = grid, threads = 2)
+# an interpolant is vectorized, so it can be evaluated on the whole grid in one call
+evalongrid(g, grid = grid, vectorized = TRUE, threads = 2)
 # vector valued function
 f <- function(x) c(prod(x), sum(x^2))
 evalongrid(f, grid = grid)

@@ -20,12 +20,32 @@ test_that("evalongrid() stores vector results in grid order across singleton axe
 test_that("evalongrid() accepts functions returning integer or logical values", {
   expect_equal(evalongrid(\(x) 1L, 4), array(1, 4))
   expect_equal(evalongrid(\(x) x > 0, 3), array(c(1, 0, 0), 3))
+  expect_identical(evalongrid(\(x) rep(1L, ncol(x)), 4, vectorized = TRUE), array(1, 4))
+  expect_identical(evalongrid(\(x) x[1, ] > 0, 3, vectorized = TRUE), array(c(1, 0, 0), 3))
 })
 
-test_that("evalongridV() returns doubles for functions returning integer or logical values", {
-  expect_identical(evalongridV(\(x) rep(1L, ncol(x)), 4), c(1, 1, 1, 1))
-  expect_identical(evalongridV(\(x) x[1, ] > 0, 3), c(1, 0, 0))
-  expect_type(evalongridV(\(x) x[1, ] > x[2, ], c(2, 3)), "double")
+test_that("evalongrid() with vectorized = TRUE gives the same array as one call per point", {
+  grid <- list(x = c(0, 1, 3), y = c(2, 5))
+  expect_identical(evalongrid(\(x) x[1, ] * x[2, ], grid = grid, vectorized = TRUE), evalongrid(prod, grid = grid))
+  expect_identical(
+    evalongrid(\(x) rbind(colSums(x), x[1, ]), grid = grid, vectorized = TRUE),
+    evalongrid(\(x) c(sum(x), x[1]), grid = grid)
+  )
+  expect_identical(evalongrid(\(x) x^2, 4, vectorized = TRUE), evalongrid(\(x) x^2, 4))
+  expect_identical(
+    evalongrid(\(x, a) a * colSums(x), c(3, 2), a = 2, vectorized = TRUE),
+    evalongrid(\(x) 2 * sum(x), c(3, 2))
+  )
+})
+
+test_that("evalongrid() with vectorized = TRUE errors when the function value is not usable", {
+  expect_snapshot(error = TRUE, {
+    evalongrid(sum, c(3, 4), vectorized = TRUE)
+    evalongrid(\(x) t(x), c(3, 4), vectorized = TRUE)
+    evalongrid(\(x) "a", 3, vectorized = TRUE)
+    evalongrid(colSums, dims = c(2, 0), vectorized = TRUE)
+    evalongrid(sum, 3, vectorized = NA)
+  })
 })
 
 test_that("evalongrid() errors when the function value is not usable", {
@@ -49,10 +69,10 @@ test_that("evalongrid() errors on an empty grid dimension", {
   })
 })
 
-test_that("evalongrid() and evalongridV() error on a grid that is not numeric", {
+test_that("evalongrid() errors on a grid that is not numeric", {
   expect_snapshot(error = TRUE, {
     evalongrid(sum, grid = list(0:1, c("a", "b")))
-    evalongridV(colSums, grid = "a")
+    evalongrid(colSums, grid = "a", vectorized = TRUE)
   })
 })
 

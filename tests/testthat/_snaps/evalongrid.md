@@ -1,3 +1,31 @@
+# evalongrid() with vectorized = TRUE errors when the function value is not usable
+
+    Code
+      evalongrid(sum, c(3, 4), vectorized = TRUE)
+    Condition
+      Error in `evalongrid()`:
+      ! `fun` must return one value or one column per grid point (12) when `vectorized = TRUE`, not 1 value.
+    Code
+      evalongrid(function(x) t(x), c(3, 4), vectorized = TRUE)
+    Condition
+      Error in `evalongrid()`:
+      ! `fun` must return one value or one column per grid point (12) when `vectorized = TRUE`, not a 12 x 2 matrix.
+    Code
+      evalongrid(function(x) "a", 3, vectorized = TRUE)
+    Condition
+      Error in `evalongrid()`:
+      ! `fun` must return a numeric value.
+    Code
+      evalongrid(colSums, dims = c(2, 0), vectorized = TRUE)
+    Condition
+      Error in `evalongrid()`:
+      ! `grid` dimension 2 must have at least one point.
+    Code
+      evalongrid(sum, 3, vectorized = NA)
+    Condition
+      Error in `evalongrid()`:
+      ! `vectorized` must be `TRUE` or `FALSE`.
+
 # evalongrid() errors when the function value is not usable
 
     Code
@@ -34,7 +62,7 @@
       Error in `evalongrid()`:
       ! `grid` must have at least one dimension.
 
-# evalongrid() and evalongridV() error on a grid that is not numeric
+# evalongrid() errors on a grid that is not numeric
 
     Code
       evalongrid(sum, grid = list(0:1, c("a", "b")))
@@ -42,9 +70,9 @@
       Error in `evalongrid()`:
       ! Each `grid` dimension must be a numeric vector, not a character vector.
     Code
-      evalongridV(colSums, grid = "a")
+      evalongrid(colSums, grid = "a", vectorized = TRUE)
     Condition
-      Error in `evalongridV()`:
+      Error in `evalongrid()`:
       ! Each `grid` dimension must be a numeric vector, not a character vector.
 
 # evalongrid() errors on a grid with too many points

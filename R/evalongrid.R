@@ -21,8 +21,11 @@
 #' This function does the same as `apply(expand.grid(grid), 1, fun)`, but it's faster and more
 #' memory-efficient for large grids because it does not actually expand the grid.
 #'
-#' The function `evalongridV()` is for vectorized functions, i.e. those that can take a matrix of
-#' column vectors as argument. It's equivalent to `fun(t(expand.grid(grid)))`.
+#' With `vectorized = TRUE`, `fun` is called once with a matrix that has one grid point per column,
+#' as in `fun(t(expand.grid(grid)))`. It must return one value per grid point, or for a vector
+#' valued function a matrix with one column per grid point. The result is the same as with
+#' `vectorized = FALSE`. A single call is much faster for a function that is cheap to evaluate, but
+#' it expands the grid, so it needs more memory.
 #'
 #' @param fun (`function()`)\cr
 #'   A multivariate real-valued function to be evaluated. Must be defined on the hypercube described
@@ -34,6 +37,9 @@
 #'   Rather than specifying `dims` and `intervals` to get a Chebyshev grid, you may specify your own
 #'   `grid` as a list of vectors whose Cartesian product will be the grid, as in
 #'   `expand.grid(grid)`. Default `NULL`.
+#' @param vectorized (`logical(1)`)\cr
+#'   Whether `fun` is vectorized, i.e. takes a matrix with one point per column and returns the
+#'   values at all of them. Default `FALSE`, which calls `fun` once per grid point.
 #' @return An array with the value of `fun` on each grid point. The `dim` attribute has been
 #'   appropriately set for the grid. If `fun` returns a vector, this will be the first dimension of
 #'   the returned array.
@@ -52,24 +58,45 @@
 #' grid <- list(sort(rnorm(3)), sort(rnorm(5)))
 #' evalongrid(f, grid = grid)
 #' g <- ipol(f, grid = grid, method = "fh")
-#' evalongridV(g, grid = grid, threads = 2)
+#' # an interpolant is vectorized, so it can be evaluated on the whole grid in one call
+#' evalongrid(g, grid = grid, vectorized = TRUE, threads = 2)
 #' # vector valued function
 #' f <- function(x) c(prod(x), sum(x^2))
 #' evalongrid(f, grid = grid)
-evalongrid <- function(fun, dims, intervals = NULL, ..., grid = NULL) {
-  # the C code steps through the grid points without expanding the grid
+evalongrid <- function(fun, dims, intervals = NULL, ..., grid = NULL, vectorized = FALSE) {
+  assert_flag(vectorized)
   grid <- as_grid(grid) %||% chebknots(dims, intervals)
   fun <- match.fun(fun)
-  .Call(c_eval_on_grid, \(x) fun(x, ...), grid)
-}
-
-#' @rdname evalongrid
-#' @export
-evalongridV <- function(fun, dims, intervals = NULL, ..., grid = NULL) {
-  grid <- as_grid(grid) %||% chebknots(dims, intervals)
-  fun <- match.fun(fun)
-  structure(
-    as_double(fun(t(expand.grid(grid, KEEP.OUT.ATTRS = FALSE)), ...)),
-    dim = if (length(grid) > 1L) lengths(grid) else NULL
-  )
+  if (!vectorized) {
+    # the C code steps through the grid points without expanding the grid
+    return(.Call(c_eval_on_grid, \(x) fun(x, ...), grid))
+  }
+  out_dim <- lengths(grid, use.names = FALSE)
+  n_points <- prod(out_dim)
+  if (n_points == 0) {
+    stopf("`grid` dimension %d must have at least one point.", which.min(out_dim))
+  }
+  val <- fun(t(expand.grid(grid, KEEP.OUT.ATTRS = FALSE)), ...)
+  if (!is.numeric(val) && !is.logical(val)) {
+    stop("`fun` must return a numeric value.")
+  }
+  if (length(val) != n_points) {
+    # a vector valued function gives a matrix with one column per grid point
+    if (!is.matrix(val) || ncol(val) != n_points) {
+      got <- if (is.matrix(val)) {
+        sprintf("a %d x %d matrix", nrow(val), ncol(val))
+      } else {
+        sprintf("%.0f value%s", length(val), if (length(val) == 1L) "" else "s")
+      }
+      stopf(
+        "`fun` must return one value or one column per grid point (%.0f) when `vectorized = TRUE`, not %s.",
+        n_points,
+        got
+      )
+    }
+    out_dim <- c(nrow(val), out_dim)
+  }
+  val <- as_double(val)
+  dim(val) <- out_dim
+  val
 }

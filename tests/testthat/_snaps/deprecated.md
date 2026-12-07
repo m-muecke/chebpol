@@ -13,3 +13,11 @@
       Warning in `havealglib()`:
       'havealglib' is deprecated. chebpol no longer supports ALGLIB.
 
+# evalongridV() is deprecated
+
+    Code
+      . <- evalongridV(colSums, 3)
+    Condition
+      Warning in `evalongridV()`:
+      'evalongridV' is deprecated. Use 'evalongrid' with `vectorized = TRUE` instead.
+

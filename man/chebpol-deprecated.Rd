@@ -2,17 +2,43 @@
 % Please edit documentation in R/deprecated.R
 \name{chebpol-deprecated}
 \alias{chebpol-deprecated}
+\alias{evalongridV}
 \alias{havefftw}
 \alias{havealglib}
 \title{Deprecated functions}
 \usage{
+evalongridV(fun, dims, intervals = NULL, ..., grid = NULL)
+
 havefftw()
 
 havealglib()
 }
+\arguments{
+\item{fun}{(\verb{function()})\cr
+A multivariate real-valued function to be evaluated. Must be defined on the hypercube described
+by \code{intervals}.}
+
+\item{dims}{(\code{integer()})\cr
+The number of grid points in each dimension. A dimension with \code{n} points gives a Chebyshev
+polynomial of degree \code{n - 1}.}
+
+\item{intervals}{(\code{list()} | \code{numeric(2)} | \code{NULL})\cr
+The lower and upper bounds of the hypercube, one \code{c(lower, upper)} pair per dimension. In one
+dimension the pair can be given without a list. Default \code{NULL}, which means \verb{[-1, 1]} in each
+dimension.}
+
+\item{...}{(\code{any})\cr
+Further arguments to \code{fun}.}
+
+\item{grid}{(\code{list()} | \code{NULL})\cr
+Rather than specifying \code{dims} and \code{intervals} to get a Chebyshev grid, you may specify your own
+\code{grid} as a list of vectors whose Cartesian product will be the grid, as in
+\code{expand.grid(grid)}. Default \code{NULL}.}
+}
 \description{
 These functions are deprecated:
 \itemize{
+\item \code{evalongridV()} is replaced by \code{\link[=evalongrid]{evalongrid()}} with \code{vectorized = TRUE}.
 \item \code{havefftw()} is replaced by \code{\link[=has_fftw]{has_fftw()}}.
 \item \code{havealglib()} always returns \code{FALSE}, since chebpol no longer supports ALGLIB.
 }

@@ -13,12 +13,14 @@
 
 ## Lifecycle changes
 
+* `evalongridV()` is deprecated in favor of `evalongrid()` with the new argument `vectorized = TRUE`.
 * `havefftw()` is deprecated in favor of `has_fftw()`. `havealglib()` is deprecated and always returns `FALSE`. The new `has_gsl()` reports whether chebpol was built with GSL, which the stalker methods need to solve for the degree on a non-uniform grid.
 
 ## Minor improvements
 
 * Attaching chebpol no longer prints a message when it was built without FFTW. Use `has_fftw()` to check.
 * chebpol can be built without FFTW or GSL by setting the environment variable `CHEBPOL_DISABLE_FFTW` or `CHEBPOL_DISABLE_GSL` before installing, as an alternative to `--configure-args`.
+* `evalongrid()` gains the argument `vectorized`. With `vectorized = TRUE` the function is called once with a matrix that has one grid point per column, as `evalongridV()` did, and the result is the same array as with `vectorized = FALSE`. Compared with `evalongridV()`, the result keeps its dimension on a one-dimensional grid, a vector valued function can return a matrix with one column per grid point, and a result of the wrong size gives an error that says what is expected.
 * `evalongridV()` and `ipol()` methods that convert a grid to knots now build the point matrix faster on grids with long axes.
 * New `has_openmp()` reports whether chebpol was built with OpenMP. Without it, `threads` has no effect.
 * `ipol()` with `method = "polyharmonic"` now reports the warning about falling back to a least squares fit for the `ipol()` call. Previously it showed the source of an internal function, e.g. "In (function (val, knots, k = 2, ...".

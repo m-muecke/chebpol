@@ -887,7 +887,7 @@ for (bl in c("square", "mean", "linear", "cubic")) {
   plot3D::persp3D(
     g$x,
     g$y,
-    evalongridV(ip, grid = g, blend = bl),
+    evalongrid(ip, grid = g, vectorized = TRUE, blend = bl),
     colvar = NULL,
     lighting = light,
     theta = 45,
@@ -1057,7 +1057,7 @@ for (f in list(ml, st, ph)) {
   plot3D::persp3D(
     g$x,
     g$y,
-    evalongridV(f, grid = g),
+    evalongrid(f, grid = g, vectorized = TRUE),
     colvar = NULL,
     lighting = light,
     theta = 45,
@@ -1097,7 +1097,7 @@ for (f in list(st, ph, hst, fh)) {
   plot3D::persp3D(
     g$x,
     g$y,
-    evalongridV(f, grid = g),
+    evalongrid(f, grid = g, vectorized = TRUE),
     colvar = NULL,
     lighting = light,
     phi = 60,
@@ -1110,7 +1110,7 @@ for (f in list(st, ph, hst, fh)) {
     scale = FALSE,
     zlim = c(0, 1)
   )
-  pts <- evalongridV(f, grid = grid) + 0.00
+  pts <- evalongrid(f, grid = grid, vectorized = TRUE) + 0.00
   plot3D::points3D(rep(grid$x, N), rep(grid$y, each = N), pts, add = TRUE, colvar = NULL, pch = 20)
 }
 ```
