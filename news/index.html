@@ -112,6 +112,7 @@
 <li>chebpol compiles again with current versions of R. FFTW is now found when it is installed outside the default include path.</li>
 <li>Error messages are now consistent across interpolation methods and report the value that was given, e.g. “<code>x</code> must have 2 rows, not 3.” instead of four differently worded messages for the same mistake.</li>
 <li>Integer input is now accepted everywhere a number is expected: the points passed to an interpolant, the values, grids and knots passed to <code><a href="../reference/ipol.html">ipol()</a></code>, the grid in <code><a href="../reference/evalongrid.html">evalongrid()</a></code>, and the arguments of <code><a href="../reference/chebcoef.html">chebcoef()</a></code> and <code><a href="../reference/chebeval.html">chebeval()</a></code>. Previously most of these failed with “REAL() can only be applied to a ‘numeric’”.</li>
+<li>Unloading chebpol’s shared library no longer calls <code>fftw_cleanup()</code>, which invalidated the FFTW plans of other packages using the same FFTW library.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "fh"</code>, <code>"stalker"</code> or <code>"hstalker"</code> now accepts logical values, as the other methods do. Previously these failed with “REAL() can only be applied to a ‘numeric’, not a ‘logical’”.</li>
 <li>
@@ -197,6 +198,8 @@
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "simplexlinear"</code> now stops with an error when the knots can’t be triangulated, e.g. three knots on a line in two dimensions. Previously it returned an interpolant that was <code>NA</code> everywhere.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> accepts <code>normalize</code> as a vector <code>c(a, b)</code> or a two-column matrix again. Both forms failed with “the condition has length &gt; 1” on R &gt;= 4.2, and the knots were never transformed, so the fit did not match the evaluation.</li>
+<li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "polyharmonic"</code> now stops with an error when <code>normalize</code> has the wrong type, e.g. <code>"yes"</code> or <code>5</code>.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "polyharmonic"</code> now report the range of the knots in their <code>domain</code> attribute. With normalization it was the range after scaling, <code>[0, 1]</code>.</li>
 <li>

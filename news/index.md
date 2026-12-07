@@ -155,6 +155,9 @@
   [`chebeval()`](https://m-muecke.github.io/chebpol/reference/chebeval.md).
   Previously most of these failed with “REAL() can only be applied to a
   ‘numeric’”.
+- Unloading chebpol’s shared library no longer calls `fftw_cleanup()`,
+  which invalidated the FFTW plans of other packages using the same FFTW
+  library.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "fh"`, `"stalker"` or `"hstalker"` now accepts logical
   values, as the other methods do. Previously these failed with “REAL()
@@ -364,6 +367,9 @@
   a two-column matrix again. Both forms failed with “the condition has
   length \> 1” on R \>= 4.2, and the knots were never transformed, so
   the fit did not match the evaluation.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "polyharmonic"` now stops with an error when `normalize` has
+  the wrong type, e.g. `"yes"` or `5`.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with `method = "polyharmonic"` now report the
   range of the knots in their `domain` attribute. With normalization it
