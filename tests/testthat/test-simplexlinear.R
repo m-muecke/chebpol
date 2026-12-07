@@ -123,7 +123,7 @@ test_that("simplex linear blends are finite on the edges of a grid triangulation
   sl <- ipol(f, grid = grid, method = "simplexlinear")
   x <- grid_points(list(seq(-1, 1, length.out = 9), seq(-1, 1, length.out = 9)))
   for (blend in c("cubic", "linear", "sigmoid", "parodic", "square", "mean")) {
-    expect_false(anyNA(sl(x, blend = blend)))
+    expect_all_false(is.na(sl(x, blend = blend)))
   }
 })
 
@@ -139,7 +139,7 @@ test_that("simplex linear blends work in three dimensions", {
     expect_equal(sl(knots, blend = blend), apply(knots, 2L, f))
   }
   for (blend in c("cubic", "linear", "sigmoid", "parodic", "square", "mean")) {
-    expect_false(anyNA(sl(x, blend = blend)))
+    expect_all_false(is.na(sl(x, blend = blend)))
   }
 })
 
