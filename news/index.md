@@ -315,9 +315,11 @@
   nor one value per grid dimension. Previously a shorter `k` was
   silently repeated, or failed with “Length of grid (3) should equal
   length of d (2)”.
-- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
-  `method = "fh"` now forwards extra arguments in `...` to the function
-  being interpolated.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) now
+  forwards all extra arguments in `...` to the function being
+  interpolated. Previously most methods silently dropped unnamed
+  arguments, and some lost arguments named like those of internal
+  helpers, such as `simplify`.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "fh"` now stops with an error when the dimensions of the
   values do not match the grid lengths. Previously the interpolant read
@@ -341,9 +343,6 @@
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "uniform"` now accepts a single interval given as a vector
   `c(a, b)` together with values. It already did when given a function.
-- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
-  `method = "simplexlinear"` now forwards extra arguments in `...` to
-  the function being interpolated.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "simplexlinear"` now stops with an error when the number of
   values differs from the number of knots. Previously the interpolant
