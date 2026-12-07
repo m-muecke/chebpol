@@ -143,8 +143,8 @@ ipol <- function(
     stopf("`val` must be numeric values or a function, not %s.", obj_type(val))
   }
   val <- as_double(val)
-  if (!is.null(dims) && (!is_whole(dims) || any(dims < 0))) {
-    stop("`dims` must be non-negative whole numbers.")
+  if (!is.null(dims) && (!is_whole(dims) || any(dims < 1))) {
+    stop("`dims` must be positive whole numbers.")
   }
   grid <- as_grid(grid)
   for (axis in grid) {

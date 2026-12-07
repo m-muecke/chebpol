@@ -108,11 +108,12 @@ test_that("ipol() errors on a grid that is not numeric", {
   })
 })
 
-test_that("ipol() errors when dims is not non-negative whole numbers", {
+test_that("ipol() errors when dims is not positive whole numbers", {
   expect_snapshot(error = TRUE, {
     ipol(1:4, dims = c(2.5, 2))
     ipol(1:4, dims = c(2.5, 2), method = "uniform")
     ipol(1:6, dims = c(-2, -3))
+    ipol(sin, dims = 0)
     ipol(1:6, dims = "a")
   })
 })

@@ -129,7 +129,7 @@
       ipol(sin, dims = 2.5, method = "chebyshev")
     Condition
       Error in `ipol()`:
-      ! `dims` must be non-negative whole numbers.
+      ! `dims` must be positive whole numbers.
 
 # chebeval() errors on malformed intervals
 
