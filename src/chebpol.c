@@ -34,7 +34,7 @@ static bool dct_fftw(const double *val, const int *dims, const int ndim, const R
       dim.n = tlen;
       dim.is = stride;
       dim.os = stride;
-      plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, coef, coef, &kind, FFTW_ESTIMATE);
+      plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, coef, coef, &kind, FFTW_ESTIMATE | FFTW_UNALIGNED);
       if (plan == NULL) {
         if (tlen > 10000)
           Rf_warning("FFTW can't transform a dimension of length %d, falling back to a matrix product. This happens "
