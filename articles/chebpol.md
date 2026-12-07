@@ -369,8 +369,9 @@ phs <- ipol(f, knots = knots, k = 3, method = "polyharmonic")
 rr <- runif(20)
 curve <- function(x) abs(cos(5 * pi * rr * x))
 s <- seq(0, 1, length.out = 1000)
-plot(s, sapply(s, function(x) f(curve(x))), typ = "l")
-lines(s, sapply(s, function(x) phs(curve(x))), col = "blue", lty = 2)
+points <- vapply(s, curve, numeric(20))
+plot(s, apply(points, 2L, f), type = "l")
+lines(s, phs(points), col = "blue", lty = 2)
 ```
 
 ![](chebpol_files/figure-html/poly-1.png)
