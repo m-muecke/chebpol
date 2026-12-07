@@ -63,13 +63,13 @@ Here are typical examples in two dimensions.
 library(chebpol)
 par(mfrow = c(2, 2))
 grid <- list(x = seq(-1, 1, length.out = 12), y = seq(-1, 1, length.out = 10))
-plot(y ~ x, data = expand.grid(grid), typ = "p", col = "blue", main = "Uniform 2d-grid")
+plot(y ~ x, data = expand.grid(grid), type = "p", col = "blue", main = "Uniform 2d-grid")
 grid <- chebknots(c(x = 12, y = 10))
-plot(y ~ x, data = expand.grid(grid), typ = "p", col = "blue", main = "Chebyshev 2d-grid")
+plot(y ~ x, data = expand.grid(grid), type = "p", col = "blue", main = "Chebyshev 2d-grid")
 grid <- list(x = seq(-1, 1, length.out = 12)^3L, y = sort(c(0, runif(10, -1, 1), 1)))
-plot(y ~ x, data = expand.grid(grid), typ = "p", col = "blue", main = "Irregular 2d-grid")
+plot(y ~ x, data = expand.grid(grid), type = "p", col = "blue", main = "Irregular 2d-grid")
 data <- cbind(x = runif(120, -1, 1), y = runif(120, -1, 1))
-plot(y ~ x, data = data, typ = "p", col = "blue", main = "Scattered data")
+plot(y ~ x, data = data, type = "p", col = "blue", main = "Scattered data")
 ```
 
 ## The chebpol package
@@ -81,7 +81,8 @@ function:
 ```{r fundef, fig.dim=c(4, 4)}
 f <- function(x) 1 / mean(log1p(0.5 + sin(0.8 + 2.3 * pi * c(0.6, 1.4) * (x + 0.09)^3)^2))
 s <- seq(-1, 1, length.out = 1000)
-plot(s, sapply(s, f), typ = "l")
+f_values <- vapply(s, f, numeric(1))
+plot(s, f_values, type = "l")
 ```
 
 Since this is a toy function, we can illustrate all sorts of knots. The first one out is the
@@ -89,20 +90,18 @@ traditional Chebyshev interpolation. The oscillations are typical for polynomial
 with too few knots, that’s how polynomials are.
 
 ```{r cheb, fig.dim=c(4, 4)}
-ch30 <- ipol(f, dims = 30, method = "cheb")
-ch60 <- ipol(f, dims = 60, method = "cheb")
-plot(s, sapply(s, f), typ = "l")
+ch30 <- ipol(f, dims = 30, method = "chebyshev")
+ch60 <- ipol(f, dims = 60, method = "chebyshev")
+plot(s, f_values, type = "l")
 lines(s, ch30(s), col = "blue", lty = 2)
 lines(s, ch60(s), col = "red", lty = 2)
 legend("topleft", c("fun", "30 knots", "60 knots"), fill = c("black", "blue", "red"))
 ```
 
-We see that with 60 knots we follow the peaks quite well. There is another thing to
-note also. We can’t evaluate the function `f` in all points at once, with `f(s)`,
-we must `sapply(s, f)`. However, the interpolants produced by package **chebpol** can
-evaluate in a series of points. It is even able to parallelize the evaluation, if you have
-more than one CPU in your computing contraption. It’s just to feed
-it a `threads=` argument.
+With 60 knots the interpolant follows the peaks quite well. The reference function `f` takes
+one point at a time, so we use `vapply(s, f, numeric(1))` to collect one value per point.
+The interpolants accept the whole vector in a single call, as in `ch60(s)`. When OpenMP is
+available, the `threads` argument lets you evaluate those points in parallel.
 
 Then, what if we can’t pick Chebyshev knots, but for some reason have to stick to
 uniformly spaced knots, say 20 or 40 of them. We then have a couple of methods to choose
@@ -114,9 +113,9 @@ number of knots, but in practice high degrees introduce round off errors, so we 
 it small. We see some of the methods here:
 
 ```{r uni, fig.dim=c(4, 4)}
-plot(s, sapply(s, f), typ = "l")
+plot(s, f_values, type = "l")
 uni <- ipol(f, dims = 20, method = "uniform")
-grid <- seq(-1, 1, len = 20)
+grid <- seq(-1, 1, length.out = 20)
 ml <- ipol(f, grid = grid, method = "multilinear")
 fh <- ipol(f, grid = grid, method = "fh", k = 3)
 lines(s, uni(s), col = "blue", lty = 2)
@@ -148,11 +147,11 @@ set.seed(46)
 
 ```{r}
 f1 <- function(x) 1.5 / log(5 + sin(pi / 2 * (x[1]^2 - 2 * x[2]^2)))
-ch1 <- ipol(f1, dims = c(9, 9), method = "cheb")
-igrid <- list(x = seq(-1, 1, len = 9), y = seq(-1, 1, len = 9))
+ch1 <- ipol(f1, dims = c(9, 9), method = "chebyshev")
+igrid <- list(x = seq(-1, 1, length.out = 9), y = seq(-1, 1, length.out = 9))
 st1 <- ipol(f1, grid = igrid, method = "hstalker")
 fh1 <- ipol(f1, grid = igrid, method = "fh", k = 3)
-y <- x <- seq(-1, 1, len = 70)
+y <- x <- seq(-1, 1, length.out = 70)
 testset <- expand.grid(list(x = x, y = y))
 data <- cbind(
   testset,
@@ -245,9 +244,9 @@ volc <- volcano[seq(1, nrow(volcano), 3), seq(1, ncol(volcano), 3)] / 10 #low re
 grid <- list(x = seq_len(nrow(volc)), y = seq_len(ncol(volc)))
 fh <- ipol(volc, grid = grid, method = "fh", k = 0)
 knots <- t(expand.grid(grid))
-sl <- ipol(volc, knots = knots, method = "simplex")
+sl <- ipol(volc, knots = knots, method = "simplexlinear")
 ph <- ipol(volc, knots = knots, method = "polyharmonic")
-g <- list(x = seq(1, nrow(volc), len = 50), y = seq(1, ncol(volc), len = 50))
+g <- list(x = seq(1, nrow(volc), length.out = 50), y = seq(1, ncol(volc), length.out = 50))
 par(mar = rep(0, 4))
 col <- "green"
 light <- list(specular = 0.2, ambient = 0.0, diffuse = 0.6)
