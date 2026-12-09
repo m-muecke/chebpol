@@ -48,6 +48,18 @@ test_that("Floater-Hormann interpolation in several dimensions composes the one-
   expect_equal(fh(c(0.5, NA, 0, 0.5)), NA_real_)
 })
 
+test_that("Floater-Hormann interpolation in several dimensions handles a decreasing grid", {
+  withr::local_seed(42)
+  grid <- list(seq(0, 1, length.out = 6), seq(-1, 1, length.out = 5))
+  val <- array(rnorm(30), c(6, 5))
+  val[2, 3] <- -0
+  fh <- ipol(val, grid = grid, method = "fh")
+  reversed <- ipol(val[6:1, ], grid = list(rev(grid[[1]]), grid[[2]]), method = "fh")
+  x <- rbind(c(runif(5), grid[[1]][2], 0.3), c(runif(5), grid[[2]][3], grid[[2]][3]))
+  expect_equal(reversed(x), fh(x))
+  expect_identical(1 / reversed(x[, 6]), -Inf)
+})
+
 test_that("Floater-Hormann interpolation is constant along a dimension with a single grid point", {
   withr::local_seed(42)
   grid <- list(seq(0, 1, length.out = 6), 0.5, seq(0, 1, length.out = 4))

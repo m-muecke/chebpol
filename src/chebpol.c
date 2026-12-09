@@ -1,4 +1,7 @@
 #include "chebpol.h"
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 #ifdef HAVE_FFTW
 #include <fftw3.h>
 #endif
@@ -196,48 +199,75 @@ static inline int nearest_knot(const double *axis, const int n, const double x) 
   return fabs(x - axis[lo]) <= fabs(x - axis[hi]) ? lo : hi;
 }
 
-static double eval_fh(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
-                      const double **weights) {
-  if (ndim == 0)
-    return val[0];
-  R_xlen_t stride = 1;
-  const int last = ndim - 1;
-  const int n = dims[last];
-  const double xx = x[last];
-  const double *axis = grid[last];
-  const double *w = weights[last];
-  for (int i = 0; i < last; i++)
-    stride *= dims[i];
-  double num = 0, denom = 0;
-
+// The knot whose value the interpolant takes at xx along one dimension, or -1. Sets dist to the distance from xx to
+// the nearest knot.
+static inline int fh_knot(const double *axis, const int n, const double xx, double *dist) {
   // the interpolant is constant along a dimension with a single knot
   if (n == 1 && R_FINITE(xx))
-    return eval_fh(x, last, dims, grid, val, weights);
-
+    return 0;
   // The knot nearest to x. Next to a knot the barycentric formula is stable, so only an exact match needs the value.
   const int nearest = nearest_knot(axis, n, xx);
-  const double dist = xx - axis[nearest];
-  if (dist == 0)
-    return eval_fh(x, last, dims, grid, &val[nearest * stride], weights);
+  *dist = xx - axis[nearest];
+  return *dist == 0 ? nearest : -1;
+}
 
-  // The barycentric formula with the poles w[i] / (xx - axis[i]) multiplied by dist. That leaves the quotient
-  // unchanged and keeps every term within its weight, so a point very close to a knot does not overflow.
-  // save a recursion step
-  if (last == 0) {
-    for (int i = 0; i < n; i++) {
-      const double term = w[i] * (dist / (xx - axis[i]));
-      num += term * val[i];
-      denom += term;
-    }
-    return num / denom;
-  }
+// The barycentric formula along a single dimension.
+static inline double fh_1d(const double *axis, const double *w, const int n, const double xx, const double *val) {
+  double dist = 0;
+  const int knot = fh_knot(axis, n, xx, &dist);
+  if (knot >= 0)
+    return val[knot];
+  // The poles w[i] / (xx - axis[i]) multiplied by dist. That leaves the quotient unchanged and keeps every term within
+  // its weight, so a point very close to a knot does not overflow.
+  double num = 0, denom = 0;
   for (int i = 0; i < n; i++) {
-    const double v = eval_fh(x, last, dims, grid, &val[i * stride], weights);
     const double term = w[i] * (dist / (xx - axis[i]));
-    num += term * v;
+    num += term * val[i];
     denom += term;
   }
   return num / denom;
+}
+
+// The barycentric basis along one dimension, the weight of each knot in the interpolant at xx. The weights sum to 1.
+static inline void fh_basis(const double *axis, const double *w, const int n, const double xx, const double dist,
+                            double *lambda) {
+  double denom = 0;
+  for (int i = 0; i < n; i++) {
+    lambda[i] = w[i] * (dist / (xx - axis[i]));
+    denom += lambda[i];
+  }
+  for (int i = 0; i < n; i++)
+    lambda[i] /= denom;
+}
+
+// Sum factorization: contract the values with the basis of one dimension after the other, each time leaving an array a
+// factor dims[d] smaller. Along a dimension on a knot, take the slice there instead, so the values elsewhere, such as
+// NA or Inf, do not matter. The scratch arrays a and b hold ngrid / dims[0] values each.
+static double fh_contract(const double *val, const R_xlen_t ngrid, const int ndim, const int *dims,
+                          const double **lambda, const int *knot, double *a, double *b) {
+  const double *src = val;
+  R_xlen_t len = ngrid;
+  for (int d = 0; d < ndim; d++) {
+    const int n = dims[d];
+    const R_xlen_t m = len / n;
+    double *dst = (d % 2 == 0) ? a : b;
+    if (knot[d] >= 0) {
+      for (R_xlen_t j = 0; j < m; j++)
+        dst[j] = src[knot[d] + j * n];
+    } else {
+      const double *l = lambda[d];
+      for (R_xlen_t j = 0; j < m; j++) {
+        const double *s = &src[j * n];
+        double sum = 0;
+        for (int i = 0; i < n; i++)
+          sum += l[i] * s[i];
+        dst[j] = sum;
+      }
+    }
+    src = dst;
+    len = m;
+  }
+  return src[0];
 }
 
 SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
@@ -281,11 +311,55 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
+
+  // Per thread, the basis of every dimension and two scratch arrays for the contraction, a cache line (128 bytes on
+  // Apple silicon) apart. Allocated here since R_alloc() is not thread safe, and per thread only when the loop below
+  // runs in parallel.
+  R_xlen_t *offset = (R_xlen_t *)R_alloc(ndim, sizeof(R_xlen_t));
+  R_xlen_t nterms = 0;
+  for (int i = 0; i < ndim; i++) {
+    offset[i] = nterms;
+    nterms += dims[i];
+  }
+  const R_xlen_t scratch = ndim > 1 ? ngrid / dims[0] : 0;
+  const R_xlen_t buffer_size = nterms + 2 * scratch + 16;
+  int nbuffers = 1;
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
+  if (npoints > 1 && nthreads > 1)
+    nbuffers = nthreads;
 #endif
-  for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp);
+  double *buffers = (double *)R_alloc((size_t)nbuffers * buffer_size, sizeof(double));
+#ifdef _OPENMP
+#pragma omp parallel num_threads(nthreads) if (npoints > 1 && nthreads > 1)
+#endif
+  {
+    int thread = 0;
+#ifdef _OPENMP
+    thread = omp_get_thread_num();
+#endif
+    double *buffer = &buffers[thread * buffer_size];
+    double *a = &buffer[nterms], *b = &buffer[nterms + scratch];
+    const double *lambda[ndim];
+    int knot[ndim];
+    for (int d = 0; d < ndim; d++)
+      lambda[d] = &buffer[offset[d]];
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+    for (R_xlen_t i = 0; i < npoints; i++) {
+      const double *xi = xp + i * ndim;
+      if (ndim == 1) {
+        outp[i] = fh_1d(gridp[0], weightsp[0], dims[0], xi[0], valp);
+        continue;
+      }
+      for (int d = 0; d < ndim; d++) {
+        double dist = 0;
+        knot[d] = fh_knot(gridp[d], dims[d], xi[d], &dist);
+        if (knot[d] < 0)
+          fh_basis(gridp[d], weightsp[d], dims[d], xi[d], dist, &buffer[offset[d]]);
+      }
+      outp[i] = fh_contract(valp, ngrid, ndim, dims, lambda, knot, a, b);
+    }
   }
   UNPROTECT(1);
   return out;
