@@ -10,6 +10,10 @@ havefftw()
 
 havealglib()
 }
+\value{
+\code{havefftw()} returns \code{TRUE} if chebpol was built with FFTW, otherwise \code{FALSE}.
+\code{havealglib()} returns \code{FALSE}.
+}
 \description{
 These functions are deprecated:
 \itemize{
