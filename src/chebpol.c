@@ -196,10 +196,14 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
     stride *= dims[i];
   double num = 0, denom = 0;
 
-  // x lies on a knot, to within the rounding of a grid of this extent
-  const double tol = 10.0 * DBL_EPSILON * fabs(axis[n - 1] - axis[0]);
+  // x lies on a knot, to within the rounding of the gap to the nearer neighboring knot. No gap exceeds the extent of
+  // the grid, which rejects most knots cheaply.
+  const double eps = 10.0 * DBL_EPSILON;
+  const double tol = eps * fabs(axis[n - 1] - axis[0]);
   for (int i = 0; i < n; i++) {
-    if (fabs(xx - axis[i]) <= tol)
+    const double dist = fabs(xx - axis[i]);
+    if (dist <= tol && (i == 0 || dist <= eps * fabs(axis[i] - axis[i - 1])) &&
+        (i + 1 == n || dist <= eps * fabs(axis[i + 1] - axis[i])))
       return eval_fh(x, last, dims, grid, &val[i * stride], weights);
   }
 

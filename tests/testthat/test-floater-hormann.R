@@ -69,6 +69,21 @@ test_that("Floater-Hormann interpolation does not depend on the scale of the gri
   }
 })
 
+test_that("Floater-Hormann interpolation distinguishes nearby knots on uneven grids", {
+  grid <- c(0, 1, 1e15)
+  for (axis in list(grid, rev(grid))) {
+    fh <- ipol(axis, grid = axis, method = "fh")
+    expect_identical(fh(axis), axis)
+    expect_equal(fh(c(0.25, 0.75)), c(0.25, 0.75))
+  }
+})
+
+test_that("Floater-Hormann interpolation only returns the value at a grid point within rounding distance of it", {
+  step <- 64 * .Machine$double.eps
+  fh <- ipol(c(-1, 0, 1) / step, grid = c(0, 1, 2), method = "fh")
+  expect_equal(fh(1 + step), 1)
+})
+
 test_that("Floater-Hormann interpolation is finite at the smallest distances from a grid point", {
   fh <- ipol(c(7, 1, 4, 9, 16), grid = list(0:4), method = "fh", k = 2)
   expect_equal(fh(c(4.9e-324, 1e-310, -1e-310)), c(7, 7, 7))
