@@ -401,9 +401,10 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
 }
 
 // Find the parameters of the hyperbolic stalker in each grid point. In each dimension, with the grid point at 0 and
-// f(0) = 0, the function there is x * (a + b * x) / (1 + c * x). It turns into a line or a parabola as c goes to 0,
-// so nearly linear and nearly parabolic values need no special case. b holds the signed square root of the
-// quadratic coefficient, a value over a squared grid step, which could overflow or underflow.
+// f(0) = 0, the function there is u * (a + b * u) / (1 + c * u), where u is the distance from the grid point in units
+// of the step to the next grid point, or to the previous one at the upper end of the grid. It turns into a line or a
+// parabola as c goes to 0, so nearly linear and nearly parabolic values need no special case. a and b are on the
+// scale of the values and c has no unit, so no coefficient overflows on a very fine or very coarse grid.
 static void make_hstalker(const int ndim, const int *dims, const double **grid, const double *val, double *a, double *b,
                           double *c, int depth, int *point) {
   // Recurse over the dimensions to visit every grid point
@@ -436,10 +437,10 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
     // Check border, we do it linearly there
     if (idx == 0) {
       // Nothing below us, we are linear upwards
-      aa[i] = (val[pos + stride] - val[pos]) / (axis[idx + 1] - axis[idx]);
+      aa[i] = val[pos + stride] - val[pos];
     } else if (idx == dims[i] - 1) {
       // Nothing above us, linear downwards
-      aa[i] = (val[pos - stride] - val[pos]) / (axis[idx - 1] - axis[idx]);
+      aa[i] = val[pos] - val[pos - stride];
     } else {
       // interior grid point
       double v0 = val[pos];
@@ -448,8 +449,8 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
       // the signed steps to the neighboring grid points, hmin < 0 < hplus
       double hplus = axis[idx + 1] - axis[idx];
       double hmin = axis[idx - 1] - axis[idx];
-      // Work in normalized coordinates, x / hplus and f / vscale, so that the intermediate products do not depend
-      // on the scale of the values or of the grid. The function is constant zero when vscale is 0.
+      // Work with f / vscale, so that the intermediate products do not depend on the scale of the values. The
+      // function is constant zero when vscale is 0.
       const double vscale = fmax(fabs(vplus), fabs(vmin));
       if (vscale > 0) {
         const double p = vplus / vscale;
@@ -462,14 +463,13 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
           // other neighbor, where evaluating it would give 0 / 0.
         } else if (p * m <= 0) {
           // Monotonic, a hyperbola through the grid point. It is a line when D is 0.
-          aa[i] = -p * m * (ratio - 1) / (ratio * (p - m)) * vscale / hplus;
-          cc[i] = -D / (ratio * (p - m)) / hplus;
+          aa[i] = -p * m * (ratio - 1) / (ratio * (p - m)) * vscale;
+          cc[i] = -D / (ratio * (p - m));
         } else {
           // Non-monotonic, a hyperbola with its extremum in the grid point. It is a parabola when D2 is 0.
           const double D2 = ratio * ratio * p - m;
-          const double quad = -p * m * (ratio - 1) / (ratio * D);
-          bb[i] = copysign(sqrt(fabs(quad)) * sqrt(vscale) / hplus, quad);
-          cc[i] = -D2 / (ratio * D) / hplus;
+          bb[i] = -p * m * (ratio - 1) / (ratio * D) * vscale;
+          cc[i] = -D2 / (ratio * D);
         }
       }
     }
@@ -486,15 +486,17 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
   R_xlen_t stride = 1;
   // the blended weights of the lower and upper end of the interval in each dimension
   double wlo[ndim], whi[ndim];
-  int lo_idx[ndim];
+  // the distance of x from the lower and upper end of the interval, in the units of the function at that grid point
+  double ulo[ndim], uhi[ndim];
   R_xlen_t lo_corner = 0;
-  // lo_idx holds the index of the lower end of the interval in each dimension, lo_corner the position of the
-  // grid point with those indices
+  // lo_corner is the position of the grid point at the lower end of the interval in every dimension
   for (int i = 0; i < ndim; i++) {
     const double *axis = grid[i];
     int lo = find_interval(axis, dims[i], x[i]);
-    lo_idx[i] = lo;
-    double weight = 1 - (x[i] - axis[lo]) / (axis[lo + 1] - axis[lo]);
+    const double step = axis[lo + 1] - axis[lo];
+    ulo[i] = (x[i] - axis[lo]) / step;
+    uhi[i] = (x[i] - axis[lo + 1]) / (lo + 2 < dims[i] ? axis[lo + 2] - axis[lo + 1] : step);
+    double weight = 1 - ulo[i];
     // This ensures extrapolation is linear
     if (weight < 0)
       weight = 0;
@@ -507,7 +509,7 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
   }
 
   double sum = 0.0;
-  double zx[ndim];
+  double u[ndim];
   double wsum = 0.0;
   for (int i = 0; i < (1 << ndim); i++) {
     // i is a corner represented as ndim bits
@@ -517,14 +519,13 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
     R_xlen_t corner = lo_corner;
     double cw = 1.0;
     for (int j = 0; j < ndim; j++) {
-      const double *axis = grid[j];
       if (i & (1 << j)) {
         cw *= whi[j];
         corner += stride;
         // zero based in this corner
-        zx[j] = x[j] - axis[lo_idx[j] + 1];
+        u[j] = uhi[j];
       } else {
-        zx[j] = x[j] - axis[lo_idx[j]];
+        u[j] = ulo[j];
         cw *= wlo[j];
       }
       stride *= dims[j];
@@ -536,13 +537,10 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
     // These are for a zero-based function, i.e. based on the corner being 0,
     // and f(0)=0
     // Compute the hyperbolic stalker in x
-    // The zero-based x is in zx
+    // The zero-based x is in u
     double fval = val[corner];
-    for (int j = 0; j < ndim; j++) {
-      const double z = zx[j];
-      // b is the signed square root of the quadratic coefficient
-      fval += (aa[j] * z + (bb[j] * z) * (fabs(bb[j]) * z)) / (1.0 + cc[j] * z);
-    }
+    for (int j = 0; j < ndim; j++)
+      fval += u[j] * (aa[j] + bb[j] * u[j]) / (1.0 + cc[j] * u[j]);
     wsum += cw;
     sum += cw * fval;
   }

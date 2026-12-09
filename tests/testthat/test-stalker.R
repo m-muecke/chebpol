@@ -173,6 +173,14 @@ test_that("the hyperbolic stalker does not depend on the scale of the values or 
   }
 })
 
+test_that("the hyperbolic stalker does not overflow with large values on a fine grid", {
+  values <- c(0, 1, 3, 4, 8, 9)
+  x <- c(0.5, 1.5, 2.5, 3.5, 4.5)
+  expected <- ipol(values, grid = 0:5, method = "hstalker")(x)
+  hst <- ipol(values * 1e300, grid = (0:5) * 1e-10, method = "hstalker")
+  expect_equal(hst(x * 1e-10) / 1e300, expected)
+})
+
 test_that("the hyperbolic stalker varies smoothly as values move off a line or a parabola", {
   d <- c(1e-8, 1e-6, 1e-5, 1e-4)
   off_line <- function(d) ipol(c(0, 1, 2 + d, 3), grid = 0:3, method = "hstalker")(1.5)
