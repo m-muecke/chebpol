@@ -325,11 +325,11 @@
   values do not match the grid lengths. Previously the interpolant read
   past the end of the grid and returned meaningless values.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
-  `method = "fh"` now uses the spacing between neighboring grid points
-  to decide when to return the value at a grid point. Previously any
-  point within 2e-15 of a grid point got the value at that grid point,
-  which made the interpolant inaccurate on grids spaced less than about
-  1e-12 apart.
+  `method = "fh"` now returns the value at a grid point only for a point
+  exactly on it, and evaluates the interpolant everywhere else.
+  Previously any point within 2e-15 of a grid point got the value at
+  that grid point, which made the interpolant inaccurate on grids spaced
+  less than about 1e-12 apart.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "uniform"` now accepts a one-dimensional `grid` given as a
   bare vector, as the other grid methods do. Previously the interpolant
