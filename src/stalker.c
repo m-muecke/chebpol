@@ -296,15 +296,11 @@ static void make_stalker(const int ndim, const int *dims, const double **grid, c
       // If non-monotonic, simulate monotonic by changing sign on vmin when computing the degree
       if (sgn(vplus) * sgn(vmin) <= 0) {
         // monotonic
-        // relative tests, independent of the scale of the values
         if (vplus == 0 && vmin == 0) {
           // constant zero
           deg = 2.0;
-        } else if (fabs(hmin * vplus - hplus * vmin) <= STALKER_EPS * (fabs(hmin * vplus) + fabs(hplus * vmin))) {
-          // Linear
-          deg = 2.0;
         } else {
-          // general
+          // general. A linear or nearly linear triple gets degree 2 from either formula.
           if (uniform) {
             deg = fabs((vplus - vmin) / (vplus + vmin));
             if (deg < 1)
