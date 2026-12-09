@@ -196,6 +196,10 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
     stride *= dims[i];
   double num = 0, denom = 0;
 
+  // the interpolant is constant along a dimension with a single knot
+  if (n == 1 && R_FINITE(xx))
+    return eval_fh(x, last, dims, grid, val, weights);
+
   // x lies on a knot, to within the rounding of the gap to the nearer neighboring knot. No gap exceeds the extent of
   // the grid, which rejects most knots cheaply.
   const double eps = 10.0 * DBL_EPSILON;

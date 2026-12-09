@@ -89,6 +89,8 @@ test_that("Floater-Hormann interpolation is finite at the smallest distances fro
   expect_equal(fh(c(4.9e-324, 1e-310, -1e-310)), c(7, 7, 7))
   fh2 <- ipol(\(x) 7 + sum(x), grid = list(0:4, 0:4), method = "fh", k = 2)
   expect_equal(fh2(cbind(c(1e-310, 2), c(3, -1e-310), c(1e-310, 1e-310))), c(9, 10, 7))
+  fh3 <- ipol(5, grid = 0, method = "fh", k = 0)
+  expect_equal(fh3(c(4.9e-324, -1e-310, 0.3)), c(5, 5, 5))
 })
 
 test_that("Floater-Hormann interpolation forwards extra arguments to the function", {
