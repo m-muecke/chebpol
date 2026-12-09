@@ -293,8 +293,8 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
 
 static void fh_weights(const int last, const double *axis, const int degree, double *w, int threads) {
   // Only the ratios of the weights matter. Measuring the distances between knots in units of the extent of the grid
-  // keeps the weights from overflowing or underflowing on a very fine or very coarse grid.
-  // halved, so that the extent of a grid that spans most of the range of a double does not overflow
+  // keeps the weights from overflowing or underflowing on a very fine or very coarse grid. The extent is halved, so
+  // that it does not overflow on a grid that spans most of the range of a double.
   const double extent = fabs(axis[last] / 2 - axis[0] / 2);
   const double unit = extent > 0 ? extent : 1.0;
 #ifdef _OPENMP
