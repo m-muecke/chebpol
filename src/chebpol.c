@@ -199,45 +199,80 @@ static inline int nearest_knot(const double *axis, const int n, const double x) 
   return fabs(x - axis[lo]) <= fabs(x - axis[hi]) ? lo : hi;
 }
 
-// The knot whose value the interpolant takes at xx along one dimension, or -1. Sets dist to the distance from xx to
-// the nearest knot.
-static inline int fh_knot(const double *axis, const int n, const double xx, double *dist) {
-  // the interpolant is constant along a dimension with a single knot
-  if (n == 1 && R_FINITE(xx))
+// Next to a knot, or on an extremely fine or coarse grid, the terms w[i] / (xx - axis[i]) of the barycentric formula
+// overflow or underflow. Dividing the distances xx - axis[i] by a power of two no larger than the distance to the
+// nearest knot keeps every term within its weight, and is exact, since it only scales them up. Returns that power of
+// two, or 0 with knot set to the knot xx is on, whose value the interpolant takes there.
+static inline double fh_scale(const double *axis, const int n, const double xx, int *knot) {
+  *knot = nearest_knot(axis, n, xx);
+  const double dist = xx - axis[*knot];
+  if (dist == 0)
     return 0;
-  // The knot nearest to x. Next to a knot the barycentric formula is stable, so only an exact match needs the value.
-  const int nearest = nearest_knot(axis, n, xx);
-  *dist = xx - axis[nearest];
-  return *dist == 0 ? nearest : -1;
+  *knot = -1;
+  return ldexp(1.0, ilogb(dist));
+}
+
+// Whether a sum of barycentric terms neither overflowed nor underflowed. The terms that matter are then not subnormal.
+static inline bool fh_in_range(const double denom) {
+  return R_FINITE(denom) && fabs(denom) >= DBL_MIN / DBL_EPSILON;
+}
+
+// The barycentric formula along a single dimension, with the distances to the knots divided by scale. Stores the sum
+// of the terms in denom.
+static inline double fh_1d_scaled(const double *axis, const double *w, const int n, const double xx, const double *val,
+                                  const double scale, double *denom) {
+  double num = 0, sum = 0;
+  for (int i = 0; i < n; i++) {
+    const double term = w[i] / ((xx - axis[i]) / scale);
+    num += term * val[i];
+    sum += term;
+  }
+  *denom = sum;
+  return num / sum;
 }
 
 // The barycentric formula along a single dimension.
 static inline double fh_1d(const double *axis, const double *w, const int n, const double xx, const double *val) {
-  double dist = 0;
-  const int knot = fh_knot(axis, n, xx, &dist);
-  if (knot >= 0)
-    return val[knot];
-  // The poles w[i] / (xx - axis[i]) multiplied by dist. That leaves the quotient unchanged and keeps every term within
-  // its weight, so a point very close to a knot does not overflow.
-  double num = 0, denom = 0;
-  for (int i = 0; i < n; i++) {
-    const double term = w[i] * (dist / (xx - axis[i]));
-    num += term * val[i];
-    denom += term;
-  }
-  return num / denom;
+  // the interpolant is constant along a dimension with a single knot
+  if (n == 1 && R_FINITE(xx))
+    return val[0];
+  double denom;
+  const double value = fh_1d_scaled(axis, w, n, xx, val, 1.0, &denom);
+  if (R_FINITE(value) && fh_in_range(denom))
+    return value;
+  int knot;
+  const double scale = fh_scale(axis, n, xx, &knot);
+  return knot >= 0 ? val[knot] : fh_1d_scaled(axis, w, n, xx, val, scale, &denom);
 }
 
-// The barycentric basis along one dimension, the weight of each knot in the interpolant at xx. The weights sum to 1.
-static inline void fh_basis(const double *axis, const double *w, const int n, const double xx, const double dist,
-                            double *lambda) {
-  double denom = 0;
+// The terms of the barycentric formula along one dimension, with the distances divided by scale, and their sum.
+static inline double fh_terms(const double *axis, const double *w, const int n, const double xx, const double scale,
+                              double *term) {
+  double sum = 0;
   for (int i = 0; i < n; i++) {
-    lambda[i] = w[i] * (dist / (xx - axis[i]));
-    denom += lambda[i];
+    term[i] = w[i] / ((xx - axis[i]) / scale);
+    sum += term[i];
+  }
+  return sum;
+}
+
+// The barycentric basis along one dimension at xx, the weight of each knot in the interpolant. The weights sum to 1.
+// Returns the knot xx is on, whose value the interpolant takes there, or -1.
+static inline int fh_basis(const double *axis, const double *w, const int n, const double xx, double *lambda) {
+  // the interpolant is constant along a dimension with a single knot
+  if (n == 1 && R_FINITE(xx))
+    return 0;
+  double denom = fh_terms(axis, w, n, xx, 1.0, lambda);
+  if (!fh_in_range(denom)) {
+    int knot;
+    const double scale = fh_scale(axis, n, xx, &knot);
+    if (knot >= 0)
+      return knot;
+    denom = fh_terms(axis, w, n, xx, scale, lambda);
   }
   for (int i = 0; i < n; i++)
     lambda[i] /= denom;
+  return -1;
 }
 
 // Sum factorization: contract the values with the basis of one dimension after the other, each time leaving an array a
@@ -352,12 +387,8 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
         outp[i] = fh_1d(gridp[0], weightsp[0], dims[0], xi[0], valp);
         continue;
       }
-      for (int d = 0; d < ndim; d++) {
-        double dist = 0;
-        knot[d] = fh_knot(gridp[d], dims[d], xi[d], &dist);
-        if (knot[d] < 0)
-          fh_basis(gridp[d], weightsp[d], dims[d], xi[d], dist, &buffer[offset[d]]);
-      }
+      for (int d = 0; d < ndim; d++)
+        knot[d] = fh_basis(gridp[d], weightsp[d], dims[d], xi[d], &buffer[offset[d]]);
       outp[i] = fh_contract(valp, ngrid, ndim, dims, lambda, knot, a, b);
     }
   }
@@ -366,11 +397,11 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
 }
 
 static void fh_weights(const int last, const double *axis, const int degree, double *w, int threads) {
-  // Only the ratios of the weights matter. Measuring the distances between knots in units of the extent of the grid
-  // keeps the weights from overflowing or underflowing on a very fine or very coarse grid. The extent is halved, so
-  // that it does not overflow on a grid that spans most of the range of a double.
+  // Only the ratios of the weights matter. Measuring the distances between knots in units of a power of two near the
+  // extent of the grid keeps the weights from overflowing or underflowing on a very fine or very coarse grid, and adds
+  // no rounding. The extent is halved, so that it does not overflow on a grid that spans most of the range of a double.
   const double extent = fabs(axis[last] / 2 - axis[0] / 2);
-  const double unit = extent > 0 ? extent : 1.0;
+  const double unit = extent > 0 ? ldexp(1.0, ilogb(extent)) : 1.0;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(threads) if (threads > 1)
 #endif
@@ -388,13 +419,15 @@ static void fh_weights(const int last, const double *axis, const int degree, dou
     }
     w[k] = sum * ((k % 2 != degree % 2) ? -1.0 : 1.0);
   }
-  // Scale the largest weight to 1, so that the terms of the barycentric formula stay within the values.
+  // Scale the largest weight to between 1/2 and 1 by a power of two, which adds no rounding, so that the scaled terms
+  // of the barycentric formula stay within the values.
   double largest = 0;
   for (int k = 0; k <= last; k++)
     largest = fmax(largest, fabs(w[k]));
   if (largest > 0 && R_FINITE(largest)) {
+    const double scale = ldexp(1.0, -ilogb(largest) - 1);
     for (int k = 0; k <= last; k++)
-      w[k] /= largest;
+      w[k] *= scale;
   }
 }
 
