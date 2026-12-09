@@ -200,14 +200,9 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
   if (n == 1 && R_FINITE(xx))
     return eval_fh(x, last, dims, grid, val, weights);
 
-  // x lies on a knot, to within the rounding of the gap to the nearer neighboring knot. No gap exceeds the extent of
-  // the grid, which rejects most knots cheaply.
-  const double eps = 10.0 * DBL_EPSILON;
-  const double tol = eps * fabs(axis[n - 1] - axis[0]);
+  // x lies on a knot. Next to a knot the barycentric formula is stable, so only an exact match needs the value.
   for (int i = 0; i < n; i++) {
-    const double dist = fabs(xx - axis[i]);
-    if (dist <= tol && (i == 0 || dist <= eps * fabs(axis[i] - axis[i - 1])) &&
-        (i + 1 == n || dist <= eps * fabs(axis[i + 1] - axis[i])))
+    if (xx == axis[i])
       return eval_fh(x, last, dims, grid, &val[i * stride], weights);
   }
 
@@ -215,7 +210,10 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
   if (last == 0) {
     for (int i = 0; i < n; i++) {
       const double v = val[i];
-      double pole = w[i] / (xx - axis[i]);
+      const double pole = w[i] / (xx - axis[i]);
+      // x is so close to the knot that the pole overflows. Infinite weights give NaN instead.
+      if (isinf(pole) && R_FINITE(w[i]))
+        return v;
       num += pole * v;
       denom += pole;
     }
@@ -223,7 +221,9 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
   }
   for (int i = 0; i < n; i++) {
     const double v = eval_fh(x, last, dims, grid, &val[i * stride], weights);
-    double pole = w[i] / (xx - axis[i]);
+    const double pole = w[i] / (xx - axis[i]);
+    if (isinf(pole) && R_FINITE(w[i]))
+      return v;
     num += pole * v;
     denom += pole;
   }

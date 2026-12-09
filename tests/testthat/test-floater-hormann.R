@@ -78,10 +78,10 @@ test_that("Floater-Hormann interpolation distinguishes nearby knots on uneven gr
   }
 })
 
-test_that("Floater-Hormann interpolation only returns the value at a grid point within rounding distance of it", {
-  step <- 64 * .Machine$double.eps
+test_that("Floater-Hormann interpolation only returns the value at a grid point for a point exactly on it", {
+  step <- .Machine$double.eps
   fh <- ipol(c(-1, 0, 1) / step, grid = c(0, 1, 2), method = "fh")
-  expect_equal(fh(1 + step), 1)
+  expect_equal(fh(c(1, 1 + step)), c(0, 1))
 })
 
 test_that("Floater-Hormann interpolation is finite at the smallest distances from a grid point", {
@@ -91,6 +91,8 @@ test_that("Floater-Hormann interpolation is finite at the smallest distances fro
   expect_equal(fh2(cbind(c(1e-310, 2), c(3, -1e-310), c(1e-310, 1e-310))), c(9, 10, 7))
   fh3 <- ipol(5, grid = 0, method = "fh", k = 0)
   expect_equal(fh3(c(4.9e-324, -1e-310, 0.3)), c(5, 5, 5))
+  fh4 <- ipol(c(3, 4, 5), grid = c(0, 1e-300, 1), method = "fh", k = 0)
+  expect_equal(fh4(c(1e-310, -5e-321)), c(3, 3))
 })
 
 test_that("Floater-Hormann interpolation forwards extra arguments to the function", {
