@@ -95,6 +95,18 @@ test_that("Floater-Hormann interpolation is finite at the smallest distances fro
   expect_equal(fh4(c(1e-310, -5e-321)), c(3, 3))
 })
 
+test_that("Floater-Hormann interpolation does not overflow next to a grid point with large values", {
+  fh <- ipol(c(1e10, 2e10, 3e10), grid = c(0, 1, 2), method = "fh")
+  expect_equal(fh(1e-300), 1e10)
+  fh <- ipol(c(1e300, -1e300, 1e300), grid = c(0, 1, 2), method = "fh")
+  expect_equal(fh(1 + 3e-15), -1e300)
+})
+
+test_that("Floater-Hormann interpolation handles a grid whose extent exceeds the largest double", {
+  fh <- ipol(c(1, 2, 3, 4), grid = c(-1.5e308, -1, 1, 1.5e308), method = "fh", k = 1)
+  expect_equal(fh(c(0, 2, 5, -7)), c(2.5, 3.5, 5, -1))
+})
+
 test_that("Floater-Hormann interpolation forwards extra arguments to the function", {
   f <- function(x, a) a * sum(x^2)
   grid <- list(seq(0, 1, length.out = 6), seq(0, 1, length.out = 6))

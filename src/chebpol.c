@@ -182,6 +182,20 @@ SEXP c_chebyshev_coef(SEXP val, SEXP dct, SEXP threads) {
   return out;
 }
 
+// Index of the knot nearest to x, by bisection. The knots are strictly increasing or strictly decreasing.
+static inline int nearest_knot(const double *axis, const int n, const double x) {
+  const bool increasing = axis[n - 1] > axis[0];
+  int lo = 0, hi = n - 1;
+  while (hi - lo > 1) {
+    const int mid = (lo + hi) / 2;
+    if ((x >= axis[mid]) == increasing)
+      lo = mid;
+    else
+      hi = mid;
+  }
+  return fabs(x - axis[lo]) <= fabs(x - axis[hi]) ? lo : hi;
+}
+
 static double eval_fh(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
                       const double **weights) {
   if (ndim == 0)
@@ -200,32 +214,28 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
   if (n == 1 && R_FINITE(xx))
     return eval_fh(x, last, dims, grid, val, weights);
 
-  // x lies on a knot. Next to a knot the barycentric formula is stable, so only an exact match needs the value.
-  for (int i = 0; i < n; i++) {
-    if (xx == axis[i])
-      return eval_fh(x, last, dims, grid, &val[i * stride], weights);
-  }
+  // The knot nearest to x. Next to a knot the barycentric formula is stable, so only an exact match needs the value.
+  const int nearest = nearest_knot(axis, n, xx);
+  const double dist = xx - axis[nearest];
+  if (dist == 0)
+    return eval_fh(x, last, dims, grid, &val[nearest * stride], weights);
 
+  // The barycentric formula with the poles w[i] / (xx - axis[i]) multiplied by dist. That leaves the quotient
+  // unchanged and keeps every term within its weight, so a point very close to a knot does not overflow.
   // save a recursion step
   if (last == 0) {
     for (int i = 0; i < n; i++) {
-      const double v = val[i];
-      const double pole = w[i] / (xx - axis[i]);
-      // x is so close to the knot that the pole overflows. Infinite weights give NaN instead.
-      if (isinf(pole) && R_FINITE(w[i]))
-        return v;
-      num += pole * v;
-      denom += pole;
+      const double term = w[i] * (dist / (xx - axis[i]));
+      num += term * val[i];
+      denom += term;
     }
     return num / denom;
   }
   for (int i = 0; i < n; i++) {
     const double v = eval_fh(x, last, dims, grid, &val[i * stride], weights);
-    const double pole = w[i] / (xx - axis[i]);
-    if (isinf(pole) && R_FINITE(w[i]))
-      return v;
-    num += pole * v;
-    denom += pole;
+    const double term = w[i] * (dist / (xx - axis[i]));
+    num += term * v;
+    denom += term;
   }
   return num / denom;
 }
@@ -284,7 +294,8 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
 static void fh_weights(const int last, const double *axis, const int degree, double *w, int threads) {
   // Only the ratios of the weights matter. Measuring the distances between knots in units of the extent of the grid
   // keeps the weights from overflowing or underflowing on a very fine or very coarse grid.
-  const double extent = fabs(axis[last] - axis[0]);
+  // halved, so that the extent of a grid that spans most of the range of a double does not overflow
+  const double extent = fabs(axis[last] / 2 - axis[0] / 2);
   const double unit = extent > 0 ? extent : 1.0;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(threads) if (threads > 1)
@@ -302,6 +313,14 @@ static void fh_weights(const int last, const double *axis, const int degree, dou
       sum += 1.0 / fabs(prod);
     }
     w[k] = sum * ((k % 2 != degree % 2) ? -1.0 : 1.0);
+  }
+  // Scale the largest weight to 1, so that the terms of the barycentric formula stay within the values.
+  double largest = 0;
+  for (int k = 0; k <= last; k++)
+    largest = fmax(largest, fabs(w[k]));
+  if (largest > 0 && R_FINITE(largest)) {
+    for (int k = 0; k <= last; k++)
+      w[k] /= largest;
   }
 }
 
