@@ -325,6 +325,11 @@
   values do not match the grid lengths. Previously the interpolant read
   past the end of the grid and returned meaningless values.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "fh"` no longer returns `NaN` between the grid points of a
+  very fine or very coarse grid, e.g. one spaced 1e-90 or 1e90 apart
+  with the default `k`. The weights are now computed relative to the
+  extent of the grid.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "fh"` now returns the value at a grid point only for a point
   exactly on it, and evaluates the interpolant everywhere else.
   Previously any point within 2e-15 of a grid point got the value at
