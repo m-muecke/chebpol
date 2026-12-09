@@ -15,3 +15,8 @@ havefftw()
 
 havealglib()
 ```
+
+## Value
+
+`havefftw()` returns `TRUE` if chebpol was built with FFTW, otherwise
+`FALSE`. `havealglib()` returns `FALSE`.
