@@ -330,6 +330,9 @@
   with the default `k`. The weights are now computed relative to the
   extent of the grid.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "fh"` no longer overflows to `Inf` very close to a grid
+  point when the values are very large, e.g. 1e300.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "fh"` now returns the value at a grid point only for a point
   exactly on it, and evaluates the interpolant everywhere else.
   Previously any point within 2e-15 of a grid point got the value at
@@ -429,6 +432,16 @@
   of the grid. Previously small differences between neighboring values
   were treated as constant or linear, and could produce a narrow spike
   between grid points.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "hstalker"` now varies smoothly as the values approach a
+  line or a parabola. Previously nearly linear or nearly parabolic
+  values were interpolated by a line or a parabola through only one of
+  the two neighboring values, so the interpolant jumped when the values
+  crossed that threshold.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "hstalker"` no longer overflows when the values are very
+  large relative to the grid spacing, e.g. values of 1e300 on a grid
+  spaced 1e-10 apart.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
   `method = "stalker"` no longer depends on the scale of the values.
   Previously small differences between neighboring values were treated

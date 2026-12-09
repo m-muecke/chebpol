@@ -179,6 +179,8 @@
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "fh"</code> no longer returns <code>NaN</code> between the grid points of a very fine or very coarse grid, e.g. one spaced 1e-90 or 1e90 apart with the default <code>k</code>. The weights are now computed relative to the extent of the grid.</li>
 <li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "fh"</code> no longer overflows to <code>Inf</code> very close to a grid point when the values are very large, e.g. 1e300.</li>
+<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "fh"</code> now returns the value at a grid point only for a point exactly on it, and evaluates the interpolant everywhere else. Previously any point within 2e-15 of a grid point got the value at that grid point, which made the interpolant inaccurate on grids spaced less than about 1e-12 apart.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "uniform"</code> now accepts a one-dimensional <code>grid</code> given as a bare vector, as the other grid methods do. Previously the interpolant returned <code>NaN</code>s.</li>
@@ -224,6 +226,10 @@
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "hstalker"</code> no longer return <code>NaN</code> at a grid point with <code>blend = "mean"</code> when two neighboring values are equal.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "hstalker"</code> no longer depends on the scale of the values or of the grid. Previously small differences between neighboring values were treated as constant or linear, and could produce a narrow spike between grid points.</li>
+<li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "hstalker"</code> now varies smoothly as the values approach a line or a parabola. Previously nearly linear or nearly parabolic values were interpolated by a line or a parabola through only one of the two neighboring values, so the interpolant jumped when the values crossed that threshold.</li>
+<li>
+<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "hstalker"</code> no longer overflows when the values are very large relative to the grid spacing, e.g. values of 1e300 on a grid spaced 1e-10 apart.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "stalker"</code> no longer depends on the scale of the values. Previously small differences between neighboring values were treated as constant or linear, so interpolating small values, e.g. <code>1e-6 * f</code>, gave a different curve than interpolating <code>f</code> and scaling the result.</li>
 <li>
