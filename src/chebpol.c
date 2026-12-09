@@ -282,6 +282,10 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
 }
 
 static void fh_weights(const int last, const double *axis, const int degree, double *w, int threads) {
+  // Only the ratios of the weights matter. Measuring the distances between knots in units of the extent of the grid
+  // keeps the weights from overflowing or underflowing on a very fine or very coarse grid.
+  const double extent = fabs(axis[last] - axis[0]);
+  const double unit = extent > 0 ? extent : 1.0;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(threads) if (threads > 1)
 #endif
@@ -293,7 +297,7 @@ static void fh_weights(const int last, const double *axis, const int degree, dou
       for (int j = i; j <= i + degree; j++) {
         if (j == k)
           continue;
-        prod *= axis[k] - axis[j];
+        prod *= (axis[k] - axis[j]) / unit;
       }
       sum += 1.0 / fabs(prod);
     }

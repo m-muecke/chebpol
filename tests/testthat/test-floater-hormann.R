@@ -63,7 +63,7 @@ test_that("Floater-Hormann interpolation does not depend on the scale of the gri
   grid <- seq(0, 1, length.out = 9)
   x <- seq(0, 1, length.out = 101)
   expected <- ipol(f, grid = list(grid), method = "fh")(x)
-  for (scale in c(1e-14, 1e-7, 1e5, 1e14)) {
+  for (scale in c(1e-100, 1e-14, 1e-7, 1e5, 1e14, 1e100)) {
     stretched <- ipol(\(x) f(x / scale), grid = list(grid * scale), method = "fh")
     expect_equal(stretched(x * scale), expected)
   }
