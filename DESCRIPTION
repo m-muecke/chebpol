@@ -9,7 +9,7 @@ Authors@R: c(
   )
 Description: Contains methods for creating multivariate/multidimensional
     interpolations of functions on a hypercube. If available through
-    fftw3, the DCT-II/FFT is used to compute coefficients for a Chebyshev
+    'FFTW', the DCT-II/FFT is used to compute coefficients for a Chebyshev
     interpolation. Other interpolation methods for arbitrary Cartesian
     grids are also provided, a piecewise multilinear, and the barycentric
     rational interpolation of Floater and Hormann (2007)
