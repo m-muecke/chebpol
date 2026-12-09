@@ -173,6 +173,14 @@ test_that("the hyperbolic stalker does not depend on the scale of the values or 
   }
 })
 
+test_that("the hyperbolic stalker varies smoothly as values move off a line or a parabola", {
+  d <- c(1e-8, 1e-6, 1e-5, 1e-4)
+  off_line <- function(d) ipol(c(0, 1, 2 + d, 3), grid = 0:3, method = "hstalker")(1.5)
+  expect_equal((vapply(d, off_line, numeric(1L)) - 1.5) / d, rep(0.5625, 4L), tolerance = 1e-4)
+  off_parabola <- function(d) ipol(c(4, 1, 0, 1 + d, 4), grid = -2:2, method = "hstalker")(0.5)
+  expect_equal((vapply(d, off_parabola, numeric(1L)) - off_parabola(0)) / d, rep(0.33375, 4L), tolerance = 1e-4)
+})
+
 test_that("the stalker spline does not depend on the scale of the values or the grid", {
   f <- function(x) exp(2 * x) * sin(5 * x)
   x <- seq(0, 1, length.out = 101)

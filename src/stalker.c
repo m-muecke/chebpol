@@ -400,18 +400,17 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
   return sum / wsum;
 }
 
-// Find the parameters for the hyperbolic stalker in each grid point
-// use normalized coordinates as in the formulas, f(0) = 0
+// Find the parameters of the hyperbolic stalker in each grid point. In each dimension, with the grid point at 0 and
+// f(0) = 0, the function there is x * (a + b * x) / (1 + c * x). It turns into a line or a parabola as c goes to 0,
+// so nearly linear and nearly parabolic values need no special case. b holds the signed square root of the
+// quadratic coefficient, a value over a squared grid step, which could overflow or underflow.
 static void make_hstalker(const int ndim, const int *dims, const double **grid, const double *val, double *a, double *b,
-                          double *c, double *d, int depth, int *point) {
-  // Loop over every grid point
-  // In each grid point, find the function living there, i.e. an a,
-  // and b,c,d for each dimension.
+                          double *c, int depth, int *point) {
   // Recurse over the dimensions to visit every grid point
   if (depth < ndim) {
     for (int i = 0; i < dims[depth]; i++) {
       point[depth] = i;
-      make_hstalker(ndim, dims, grid, val, a, b, c, d, depth + 1, point);
+      make_hstalker(ndim, dims, grid, val, a, b, c, depth + 1, point);
     }
     return;
   }
@@ -425,26 +424,22 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
   }
 
   // Inner loop, we have a grid point in 'point'
-  // loop over the dimensions, collecting b, c, and d
+  // loop over the dimensions, collecting a, b and c
 
-  double *bb = &b[ndim * pos], *cc = &c[ndim * pos], *dd = &d[ndim * pos];
-  a[pos] = 0.0;
+  double *aa = &a[ndim * pos], *bb = &b[ndim * pos], *cc = &c[ndim * pos];
   stride = 1;
   for (int i = 0; i < ndim; i++) {
     const double *axis = grid[i];
     int idx = point[i];
+    aa[i] = bb[i] = cc[i] = 0.0;
 
     // Check border, we do it linearly there
     if (idx == 0) {
       // Nothing below us, we are linear upwards
-      bb[i] = (val[pos + stride] - val[pos]) / (axis[idx + 1] - axis[idx]);
-      cc[i] = dd[i] = 0.0;
-
+      aa[i] = (val[pos + stride] - val[pos]) / (axis[idx + 1] - axis[idx]);
     } else if (idx == dims[i] - 1) {
       // Nothing above us, linear downwards
-      bb[i] = (val[pos - stride] - val[pos]) / (axis[idx - 1] - axis[idx]);
-      cc[i] = dd[i] = 0.0;
-
+      aa[i] = (val[pos - stride] - val[pos]) / (axis[idx - 1] - axis[idx]);
     } else {
       // interior grid point
       double v0 = val[pos];
@@ -453,58 +448,37 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
       // the signed steps to the neighboring grid points, hmin < 0 < hplus
       double hplus = axis[idx + 1] - axis[idx];
       double hmin = axis[idx - 1] - axis[idx];
-      // Work in normalized coordinates, x / hplus and f / vscale, so that the special cases
-      // and the intermediate products do not depend on the scale of the values or of the grid.
+      // Work in normalized coordinates, x / hplus and f / vscale, so that the intermediate products do not depend
+      // on the scale of the values or of the grid. The function is constant zero when vscale is 0.
       const double vscale = fmax(fabs(vplus), fabs(vmin));
-      if (vscale == 0) {
-        // constant zero
-        bb[i] = cc[i] = dd[i] = 0.0;
-      } else {
+      if (vscale > 0) {
         const double p = vplus / vscale;
         const double m = vmin / vscale;
         const double ratio = hmin / hplus;
+        // ratio < 0, so no terms cancel in p - m for a monotonic triple, nor in D for a non-monotonic one
         const double D = ratio * p - m;
-        const double D2 = ratio * ratio * p - m;
-        // The special cases are detected relative to the size of the terms that cancel
         if (fabs(p) <= 4 * DBL_EPSILON || fabs(m) <= 4 * DBL_EPSILON) {
           // Flat towards one neighbor. The hyperbola degenerates to zero with its pole on the
           // other neighbor, where evaluating it would give 0 / 0.
-          bb[i] = cc[i] = dd[i] = 0.0;
         } else if (p * m <= 0) {
-          // Monotonic
-          if (fabs(D) <= STALKER_EPS * (fabs(ratio * p) + fabs(m))) {
-            // Linear
-            bb[i] = vplus / hplus;
-            cc[i] = dd[i] = 0.0;
-          } else {
-            // general
-            bb[i] = 0.0;
-            cc[i] = -D / (ratio * (p - m)) / hplus;
-            dd[i] = -p * m * (ratio - 1) / D * vscale;
-          }
+          // Monotonic, a hyperbola through the grid point. It is a line when D is 0.
+          aa[i] = -p * m * (ratio - 1) / (ratio * (p - m)) * vscale / hplus;
+          cc[i] = -D / (ratio * (p - m)) / hplus;
         } else {
-          // Non-monotonic
-          if (fabs(D2) <= STALKER_EPS * (fabs(ratio * ratio * p) + fabs(m))) {
-            // Parabola
-            bb[i] = vplus / hplus / hplus;
-            dd[i] = 0.0;
-            cc[i] = NA_REAL; // signals parabola
-          } else {
-            // general
-            bb[i] = p * m * (ratio - 1) / D2 * vscale / hplus;
-            cc[i] = -D2 / (ratio * D) / hplus;
-            dd[i] = -ratio * p * m * (ratio - 1) * D / (D2 * D2) * vscale;
-          }
+          // Non-monotonic, a hyperbola with its extremum in the grid point. It is a parabola when D2 is 0.
+          const double D2 = ratio * ratio * p - m;
+          const double quad = -p * m * (ratio - 1) / (ratio * D);
+          bb[i] = copysign(sqrt(fabs(quad)) * sqrt(vscale) / hplus, quad);
+          cc[i] = -D2 / (ratio * D) / hplus;
         }
       }
     }
-    a[pos] -= dd[i];
     stride *= dims[i];
   }
 }
 
 static double eval_hstalker(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
-                            blend_type blend, const double *a, const double *b, const double *c, const double *d) {
+                            blend_type blend, const double *a, const double *b, const double *c) {
   // loop over the corners of the hypercube surrounding x.
   // For each corner, evaluate the function there.
   // Make weighted sum.
@@ -557,20 +531,17 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
     }
     if (cw == 0.0)
       continue;
-    // Find b, c, and d for the corner. These have stride 'ndim'
-    const double *bb = &b[ndim * corner], *cc = &c[ndim * corner], *dd = &d[ndim * corner];
+    // Find a, b, and c for the corner. These have stride 'ndim'
+    const double *aa = &a[ndim * corner], *bb = &b[ndim * corner], *cc = &c[ndim * corner];
     // These are for a zero-based function, i.e. based on the corner being 0,
     // and f(0)=0
     // Compute the hyperbolic stalker in x
     // The zero-based x is in zx
-    double fval = val[corner] + a[corner];
+    double fval = val[corner];
     for (int j = 0; j < ndim; j++) {
-      // It might be a parabola, but typically a hyperbola
-      if (!ISNAN(cc[j])) {
-        fval += bb[j] * zx[j] + dd[j] / (1.0 + cc[j] * zx[j]);
-      } else {
-        fval += bb[j] * zx[j] * zx[j];
-      }
+      const double z = zx[j];
+      // b is the signed square root of the quadratic coefficient
+      fval += (aa[j] * z + (bb[j] * z) * (fabs(bb[j]) * z)) / (1.0 + cc[j] * z);
     }
     wsum += cw;
     sum += cw * fval;
@@ -722,21 +693,19 @@ SEXP c_make_hstalker(SEXP val, SEXP grid) {
   for (int i = 0; i < ndim; i++)
     gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   int point[ndim];
-  SEXP a = PROTECT(Rf_allocVector(REALSXP, ngrid));
+  SEXP a = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   SEXP b = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   SEXP c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
-  SEXP d = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
-  const char *names[] = {"a", "b", "c", "d", "val", "grid", ""};
+  const char *names[] = {"a", "b", "c", "val", "grid", ""};
   SEXP out = PROTECT(Rf_mkNamed(VECSXP, names));
   SET_VECTOR_ELT(out, 0, a);
   SET_VECTOR_ELT(out, 1, b);
   SET_VECTOR_ELT(out, 2, c);
-  SET_VECTOR_ELT(out, 3, d);
-  SET_VECTOR_ELT(out, 4, val);
-  SET_VECTOR_ELT(out, 5, grid);
+  SET_VECTOR_ELT(out, 3, val);
+  SET_VECTOR_ELT(out, 4, grid);
 
-  make_hstalker(ndim, dims, gridp, valp, REAL(a), REAL(b), REAL(c), REAL(d), 0, point);
-  UNPROTECT(5);
+  make_hstalker(ndim, dims, gridp, valp, REAL(a), REAL(b), REAL(c), 0, point);
+  UNPROTECT(4);
   return out;
 }
 
@@ -786,9 +755,8 @@ SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
   const double *ap = REAL_RO(VECTOR_ELT(stalker, 0));
   const double *bp = REAL_RO(VECTOR_ELT(stalker, 1));
   const double *cp = REAL_RO(VECTOR_ELT(stalker, 2));
-  const double *dp = REAL_RO(VECTOR_ELT(stalker, 3));
-  const double *valp = REAL_RO(VECTOR_ELT(stalker, 4));
-  SEXP grid = VECTOR_ELT(stalker, 5);
+  const double *valp = REAL_RO(VECTOR_ELT(stalker, 3));
+  SEXP grid = VECTOR_ELT(stalker, 4);
   const int ndim = LENGTH(grid);
   if (Rf_nrows(x) != ndim)
     Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
@@ -805,7 +773,7 @@ SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
 #pragma omp parallel for num_threads(nthreads) schedule(guided) if (npoints > 1 && nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_hstalker(xp + i * ndim, ndim, dims, gridp, valp, btype, ap, bp, cp, dp);
+    outp[i] = eval_hstalker(xp + i * ndim, ndim, dims, gridp, valp, btype, ap, bp, cp);
   }
 
   UNPROTECT(1);
