@@ -6,6 +6,120 @@
 #include <fftw3.h>
 #endif
 
+// At least one thread, and at most one per processor and per point.
+static int clamp_threads(int nthreads, const int npoints) {
+#ifdef _OPENMP
+  if (nthreads > npoints)
+    nthreads = npoints;
+  if (nthreads < 1) // also NA
+    return 1;
+  const int nprocs = omp_get_num_procs();
+  return nthreads > nprocs ? nprocs : nthreads;
+#else
+  return 1;
+#endif
+}
+
+static inline int thread_num(void) {
+#ifdef _OPENMP
+  return omp_get_thread_num();
+#else
+  return 0;
+#endif
+}
+
+// Scratch space of one thread for tensor_contract(): the basis of every dimension but the first, the last dimension
+// first, the knot each of these dimensions is on, or -1, and a buffer for the contracted values.
+typedef struct {
+  double *basis, *buf;
+  int *knot;
+} tensor_work;
+
+// Allocated before the threads start, since R_alloc() is not thread safe. The padding keeps the space of two threads a
+// cache line (128 bytes on Apple silicon) apart.
+static tensor_work *alloc_tensor_work(const int *dims, const int ndim, const int nthreads) {
+  tensor_work *work = (tensor_work *)R_alloc(nthreads, sizeof(tensor_work));
+  size_t nbasis = 0, nbuf = 1;
+  for (int d = 1; d < ndim; d++)
+    nbasis += dims[d];
+  for (int d = 0; d < ndim - 1; d++)
+    nbuf *= dims[d];
+  for (int t = 0; t < nthreads; t++) {
+    // one dimension needs no scratch space
+    if (ndim == 1) {
+      work[t] = (tensor_work){NULL, NULL, NULL};
+      continue;
+    }
+    work[t].basis = (double *)R_alloc(nbasis + nbuf + 16, sizeof(double));
+    work[t].buf = work[t].basis + nbasis;
+    work[t].knot = (int *)R_alloc(ndim + 32, sizeof(int));
+  }
+  return work;
+}
+
+// out[j] = sum_i b[i] * in[(i * len + j) * step], for the len values j of each of the n rows i. out may be the first
+// row of in, if step is 1.
+static void contract_rows(double *out, const double *in, const double *b, const int n, const R_xlen_t len,
+                          const R_xlen_t step) {
+  // short rows: one sum per value, since the loops over the values below only pay off once they vectorize
+  if (len < 8) {
+    for (R_xlen_t j = 0; j < len; j++) {
+      double sum = 0;
+      for (int i = 0; i < n; i++)
+        sum += b[i] * in[(i * len + j) * step];
+      out[j] = sum;
+    }
+    return;
+  }
+  for (R_xlen_t j = 0; j < len; j++)
+    out[j] = b[0] * in[j * step];
+  for (int i = 1; i < n; i++) {
+    double *restrict sum = out;
+    const double *restrict row = in + i * len * step;
+    const double bi = b[i];
+    // the loop the compiler vectorizes
+    if (step == 1) {
+      for (R_xlen_t j = 0; j < len; j++)
+        sum[j] += bi * row[j];
+    } else {
+      for (R_xlen_t j = 0; j < len; j++)
+        sum[j] += bi * row[j * step];
+    }
+  }
+}
+
+// Sum factorization: contract the values with the basis of one dimension after the other, the last dimension first,
+// each time leaving an array a factor dims[d] smaller. Every dimension but the first is contracted, and the dims[0]
+// values that are left are returned for the caller to evaluate in one dimension. Along a dimension on a knot, the
+// slice there is taken instead, which needs no copy, so the values elsewhere, such as NA or Inf, do not matter. With
+// first >= 0, only the values at that index of the first dimension are contracted, and one value is left.
+static const double *tensor_contract(const double *val, const int *dims, const int ndim, const int first,
+                                     const tensor_work *work) {
+  const double *b = work->basis;
+  const bool sliced = first >= 0;
+  // the values left to contract: step apart in val, and adjacent once they are in the buffer
+  const double *cur = sliced ? val + first : val;
+  R_xlen_t step = sliced ? dims[0] : 1;
+  // the number of values in a slice of the dimension that is contracted
+  R_xlen_t len = 1;
+  for (int d = sliced ? 1 : 0; d < ndim - 1; d++)
+    len *= dims[d];
+  for (int d = ndim - 1; d >= 1; d--) {
+    const int n = dims[d], knot = work->knot[d];
+    if (knot >= 0) {
+      cur += knot * len * step;
+    } else {
+      contract_rows(work->buf, cur, b, n, len, step);
+      cur = work->buf;
+      step = 1;
+    }
+    b += n;
+    if (d > 1)
+      len /= dims[d - 1];
+  }
+  return cur;
+}
+
 // The DCT-II of val with FFTW, scaled to Chebyshev coefficients unless dct. Returns false if FFTW can't plan it,
 // and always when chebpol is built without FFTW.
 #ifdef HAVE_FFTW
@@ -276,49 +390,35 @@ static inline int fh_basis(const double *axis, const double *w, const int n, con
   return -1;
 }
 
-// Sum factorization: contract the values with the basis of one dimension after the other, each time leaving an array a
-// factor dims[d] smaller. Along a dimension on a knot, take the slice there instead, so the values elsewhere, such as
-// NA or Inf, do not matter. The scratch arrays a and b hold ngrid / dims[0] values each.
-static double fh_contract(const double *val, const R_xlen_t ngrid, const int ndim, const int *dims,
-                          const double **lambda, const int *knot, double *a, double *b) {
-  const double *src = val;
-  R_xlen_t len = ngrid;
-  int nd = ndim;
-  // The last dimensions that are on a knot select a block of the values, which needs no copy.
-  while (nd > 0 && knot[nd - 1] >= 0) {
-    len /= dims[nd - 1];
-    src += knot[nd - 1] * len;
-    nd--;
+// The knot xx is on, or -1. A point is on the knot of a dimension with a single knot, along which the interpolant is
+// constant.
+static inline int fh_knot(const double *axis, const int n, const double xx) {
+  if (n == 1)
+    return R_FINITE(xx) ? 0 : -1;
+  const int knot = nearest_knot(axis, n, xx);
+  return xx == axis[knot] ? knot : -1;
+}
+
+// Contracts the values with the basis of every dimension but the first, and evaluates the values that are left with
+// the barycentric formula, which needs no basis. A knot of the first dimension is looked up before the contraction, so
+// that only the values there are contracted.
+static double eval_fh(const double *x, const int ndim, const int *dims, const double **grid, const double **weights,
+                      const double *val, const tensor_work *work) {
+  if (ndim == 1)
+    return fh_1d(grid[0], weights[0], dims[0], x[0], val);
+  double *basis = work->basis;
+  for (int d = ndim - 1; d >= 1; d--) {
+    work->knot[d] = fh_basis(grid[d], weights[d], dims[d], x[d], basis);
+    basis += dims[d];
   }
-  for (int d = 0; d < nd; d++) {
-    const int n = dims[d];
-    const R_xlen_t m = len / n;
-    double *dst = (d % 2 == 0) ? a : b;
-    if (knot[d] >= 0) {
-      for (R_xlen_t j = 0; j < m; j++)
-        dst[j] = src[knot[d] + j * n];
-    } else {
-      const double *l = lambda[d];
-      for (R_xlen_t j = 0; j < m; j++) {
-        const double *s = &src[j * n];
-        double sum = 0;
-        for (int i = 0; i < n; i++)
-          sum += l[i] * s[i];
-        dst[j] = sum;
-      }
-    }
-    src = dst;
-    len = m;
-  }
-  return src[0];
+  const int first = fh_knot(grid[0], dims[0], x[0]);
+  const double *left = tensor_contract(val, dims, ndim, first, work);
+  return first >= 0 ? left[0] : fh_1d(grid[0], weights[0], dims[0], x[0], left);
 }
 
 SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   R_xlen_t ngrid = 1;
   const double *valp = REAL_RO(val);
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
   SEXP dim = Rf_getAttrib(val, R_DimSymbol);
   const int *dims = INTEGER_RO(dim);
   const int ndim = LENGTH(dim);
@@ -354,51 +454,13 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
-
-  // Per thread, the basis of every dimension and two scratch arrays for the contraction, a cache line (128 bytes on
-  // Apple silicon) apart. Allocated here since R_alloc() is not thread safe, and per thread only when the loop below
-  // runs in parallel.
-  R_xlen_t *offset = (R_xlen_t *)R_alloc(ndim, sizeof(R_xlen_t));
-  R_xlen_t nterms = 0;
-  for (int i = 0; i < ndim; i++) {
-    offset[i] = nterms;
-    nterms += dims[i];
-  }
-  const R_xlen_t scratch = ndim > 1 ? ngrid / dims[0] : 0;
-  const R_xlen_t buffer_size = nterms + 2 * scratch + 16;
-  int nbuffers = 1;
+  const int nthreads = clamp_threads(Rf_asInteger(threads), npoints);
+  const tensor_work *work = alloc_tensor_work(dims, ndim, nthreads);
 #ifdef _OPENMP
-  if (npoints > 1 && nthreads > 1)
-    nbuffers = nthreads;
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
-  double *buffers = (double *)R_alloc((size_t)nbuffers * buffer_size, sizeof(double));
-#ifdef _OPENMP
-#pragma omp parallel num_threads(nthreads) if (npoints > 1 && nthreads > 1)
-#endif
-  {
-    int thread = 0;
-#ifdef _OPENMP
-    thread = omp_get_thread_num();
-#endif
-    double *buffer = &buffers[thread * buffer_size];
-    double *a = &buffer[nterms], *b = &buffer[nterms + scratch];
-    const double *lambda[ndim];
-    int knot[ndim];
-    for (int d = 0; d < ndim; d++)
-      lambda[d] = &buffer[offset[d]];
-#ifdef _OPENMP
-#pragma omp for schedule(static)
-#endif
-    for (R_xlen_t i = 0; i < npoints; i++) {
-      const double *xi = xp + i * ndim;
-      if (ndim == 1) {
-        outp[i] = fh_1d(gridp[0], weightsp[0], dims[0], xi[0], valp);
-        continue;
-      }
-      for (int d = 0; d < ndim; d++)
-        knot[d] = fh_basis(gridp[d], weightsp[d], dims[d], xi[d], &buffer[offset[d]]);
-      outp[i] = fh_contract(valp, ngrid, ndim, dims, lambda, knot, a, b);
-    }
+  for (R_xlen_t i = 0; i < npoints; i++) {
+    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, weightsp, valp, &work[thread_num()]);
   }
   UNPROTECT(1);
   return out;

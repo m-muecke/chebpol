@@ -43,6 +43,10 @@ test_that("Floater-Hormann interpolation in several dimensions composes the one-
   x[4, 5] <- grid[[4]][4]
   x[3:4, 6] <- c(grid[[3]][2], grid[[4]][1])
   x[, 7] <- c(grid[[1]][6], grid[[2]][2], grid[[3]][5], grid[[4]][3])
+  # on a knot in the first dimension and one other
+  x[c(1, 2), 8] <- c(grid[[1]][1], grid[[2]][1])
+  x[c(1, 3), 9] <- c(grid[[1]][4], grid[[3]][3])
+  x[c(1, 4), 10] <- c(grid[[1]][6], grid[[4]][2])
   expect_equal(fh(x), apply(x, 2, composed))
   expect_equal(fh(x, threads = 2), fh(x))
   expect_equal(fh(c(0.5, NA, 0, 0.5)), NA_real_)
