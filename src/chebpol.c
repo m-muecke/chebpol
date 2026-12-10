@@ -28,15 +28,17 @@ static inline int thread_num(void) {
 #endif
 }
 
-// Scratch space of one thread for tensor_contract(): the basis of every dimension but the first, the last dimension
-// first, the knot each of these dimensions is on, or -1, and a buffer for the contracted values.
+// Bytes between the scratch space of two threads, so that they do not share a cache line (128 bytes on Apple silicon).
+enum { CACHE_LINE = 128 };
+
+// Scratch space of one thread for tensor_contract(): for every dimension but the first its basis and the index of the
+// slice to take instead of contracting, or -1, and a buffer for the contracted values.
 typedef struct {
-  double *basis, *buf;
-  int *knot;
+  double **basis, *buf;
+  int *slice;
 } tensor_work;
 
-// Allocated before the threads start, since R_alloc() is not thread safe. The padding keeps the space of two threads a
-// cache line (128 bytes on Apple silicon) apart.
+// Allocated before the threads start, since R_alloc() is not thread safe.
 static tensor_work *alloc_tensor_work(const int *dims, const int ndim, const int nthreads) {
   tensor_work *work = (tensor_work *)R_alloc(nthreads, sizeof(tensor_work));
   size_t nbasis = 0, nbuf = 1;
@@ -45,23 +47,36 @@ static tensor_work *alloc_tensor_work(const int *dims, const int ndim, const int
   for (int d = 0; d < ndim - 1; d++)
     nbuf *= dims[d];
   for (int t = 0; t < nthreads; t++) {
-    // one dimension needs no scratch space
-    if (ndim == 1) {
-      work[t] = (tensor_work){NULL, NULL, NULL};
-      continue;
+    double *space = (double *)R_alloc(nbasis + nbuf + CACHE_LINE / sizeof(double), sizeof(double));
+    work[t].basis = (double **)R_alloc(ndim, sizeof(double *));
+    work[t].slice = (int *)R_alloc(ndim + CACHE_LINE / sizeof(int), sizeof(int));
+    for (int d = 1; d < ndim; d++) {
+      work[t].basis[d] = space;
+      work[t].slice[d] = -1;
+      space += dims[d];
     }
-    work[t].basis = (double *)R_alloc(nbasis + nbuf + 16, sizeof(double));
-    work[t].buf = work[t].basis + nbasis;
-    work[t].knot = (int *)R_alloc(ndim + 32, sizeof(int));
+    work[t].buf = space;
   }
   return work;
+}
+
+// y[j] += a * x[j * step], which the compiler vectorizes if step is 1.
+static inline void axpy(double *restrict y, const double *restrict x, const double a, const R_xlen_t len,
+                        const R_xlen_t step) {
+  if (step == 1) {
+    for (R_xlen_t j = 0; j < len; j++)
+      y[j] += a * x[j];
+  } else {
+    for (R_xlen_t j = 0; j < len; j++)
+      y[j] += a * x[j * step];
+  }
 }
 
 // out[j] = sum_i b[i] * in[(i * len + j) * step], for the len values j of each of the n rows i. out may be the first
 // row of in, if step is 1.
 static void contract_rows(double *out, const double *in, const double *b, const int n, const R_xlen_t len,
                           const R_xlen_t step) {
-  // short rows: one sum per value, since the loops over the values below only pay off once they vectorize
+  // short rows: one sum per value, since axpy() only pays off once it vectorizes
   if (len < 8) {
     for (R_xlen_t j = 0; j < len; j++) {
       double sum = 0;
@@ -73,49 +88,33 @@ static void contract_rows(double *out, const double *in, const double *b, const 
   }
   for (R_xlen_t j = 0; j < len; j++)
     out[j] = b[0] * in[j * step];
-  for (int i = 1; i < n; i++) {
-    double *restrict sum = out;
-    const double *restrict row = in + i * len * step;
-    const double bi = b[i];
-    // the loop the compiler vectorizes
-    if (step == 1) {
-      for (R_xlen_t j = 0; j < len; j++)
-        sum[j] += bi * row[j];
-    } else {
-      for (R_xlen_t j = 0; j < len; j++)
-        sum[j] += bi * row[j * step];
-    }
-  }
+  for (int i = 1; i < n; i++)
+    axpy(out, in + i * len * step, b[i], len, step);
 }
 
 // Sum factorization: contract the values with the basis of one dimension after the other, the last dimension first,
-// each time leaving an array a factor dims[d] smaller. Every dimension but the first is contracted, and the dims[0]
-// values that are left are returned for the caller to evaluate in one dimension. Along a dimension on a knot, the
-// slice there is taken instead, which needs no copy, so the values elsewhere, such as NA or Inf, do not matter. With
-// first >= 0, only the values at that index of the first dimension are contracted, and one value is left.
+// each time leaving an array a factor dims[d] smaller. The first dimension is not contracted: the dims[0] values that
+// are left are returned for the caller to evaluate in one dimension. A dimension with a slice takes the values there
+// instead, which needs no copy, so the values elsewhere, such as NA or Inf, do not matter. With first >= 0, only the
+// values in that slice of the first dimension are contracted, and one value is left.
 static const double *tensor_contract(const double *val, const int *dims, const int ndim, const int first,
                                      const tensor_work *work) {
-  const double *b = work->basis;
-  const bool sliced = first >= 0;
   // the values left to contract: step apart in val, and adjacent once they are in the buffer
-  const double *cur = sliced ? val + first : val;
-  R_xlen_t step = sliced ? dims[0] : 1;
-  // the number of values in a slice of the dimension that is contracted
+  const double *cur = first >= 0 ? val + first : val;
+  R_xlen_t step = first >= 0 ? dims[0] : 1;
   R_xlen_t len = 1;
-  for (int d = sliced ? 1 : 0; d < ndim - 1; d++)
+  for (int d = first >= 0 ? 1 : 0; d < ndim; d++)
     len *= dims[d];
   for (int d = ndim - 1; d >= 1; d--) {
-    const int n = dims[d], knot = work->knot[d];
-    if (knot >= 0) {
-      cur += knot * len * step;
+    // the number of values in a slice of dimension d
+    len /= dims[d];
+    if (work->slice[d] >= 0) {
+      cur += work->slice[d] * len * step;
     } else {
-      contract_rows(work->buf, cur, b, n, len, step);
+      contract_rows(work->buf, cur, work->basis[d], dims[d], len, step);
       cur = work->buf;
       step = 1;
     }
-    b += n;
-    if (d > 1)
-      len /= dims[d - 1];
   }
   return cur;
 }
@@ -316,15 +315,9 @@ static inline int nearest_knot(const double *axis, const int n, const double x) 
 // Next to a knot, or on an extremely fine or coarse grid, the terms w[i] / (xx - axis[i]) of the barycentric formula
 // overflow or underflow. Dividing the distances xx - axis[i] by a power of two no larger than the distance to the
 // nearest knot leaves every quotient at least 1 in magnitude. That keeps every term within its weight, and adds no
-// rounding, since a division by a power of two is exact unless the quotient underflows. Returns that power of two, or
-// 0 with knot set to the knot xx is on, whose value the interpolant takes there.
-static inline double fh_scale(const double *axis, const int n, const double xx, int *knot) {
-  *knot = nearest_knot(axis, n, xx);
-  const double dist = xx - axis[*knot];
-  if (dist == 0)
-    return 0;
-  *knot = -1;
-  return ldexp(1.0, ilogb(dist));
+// rounding, since a division by a power of two is exact unless the quotient underflows.
+static inline double fh_scale(const double nearest_dist) {
+  return ldexp(1.0, ilogb(nearest_dist));
 }
 
 // Whether a sum of barycentric terms neither overflowed nor underflowed. The terms that matter are then not subnormal.
@@ -355,9 +348,10 @@ static inline double fh_1d(const double *axis, const double *w, const int n, con
   const double value = fh_1d_scaled(axis, w, n, xx, val, 1.0, &denom);
   if (R_FINITE(value) && fh_in_range(denom))
     return value;
-  int knot;
-  const double scale = fh_scale(axis, n, xx, &knot);
-  return knot >= 0 ? val[knot] : fh_1d_scaled(axis, w, n, xx, val, scale, &denom);
+  const int nearest = nearest_knot(axis, n, xx);
+  if (xx == axis[nearest])
+    return val[nearest];
+  return fh_1d_scaled(axis, w, n, xx, val, fh_scale(xx - axis[nearest]), &denom);
 }
 
 // The terms of the barycentric formula along one dimension, with the distances divided by scale, and their sum.
@@ -379,11 +373,10 @@ static inline int fh_basis(const double *axis, const double *w, const int n, con
     return 0;
   double denom = fh_terms(axis, w, n, xx, 1.0, lambda);
   if (!fh_in_range(denom)) {
-    int knot;
-    const double scale = fh_scale(axis, n, xx, &knot);
-    if (knot >= 0)
-      return knot;
-    denom = fh_terms(axis, w, n, xx, scale, lambda);
+    const int nearest = nearest_knot(axis, n, xx);
+    if (xx == axis[nearest])
+      return nearest;
+    denom = fh_terms(axis, w, n, xx, fh_scale(xx - axis[nearest]), lambda);
   }
   for (int i = 0; i < n; i++)
     lambda[i] /= denom;
@@ -406,11 +399,8 @@ static double eval_fh(const double *x, const int ndim, const int *dims, const do
                       const double *val, const tensor_work *work) {
   if (ndim == 1)
     return fh_1d(grid[0], weights[0], dims[0], x[0], val);
-  double *basis = work->basis;
-  for (int d = ndim - 1; d >= 1; d--) {
-    work->knot[d] = fh_basis(grid[d], weights[d], dims[d], x[d], basis);
-    basis += dims[d];
-  }
+  for (int d = 1; d < ndim; d++)
+    work->slice[d] = fh_basis(grid[d], weights[d], dims[d], x[d], work->basis[d]);
   const int first = fh_knot(grid[0], dims[0], x[0]);
   const double *left = tensor_contract(val, dims, ndim, first, work);
   return first >= 0 ? left[0] : fh_1d(grid[0], weights[0], dims[0], x[0], left);
@@ -546,7 +536,6 @@ static inline double chebyshev_clenshaw_1d(const double x, const int n, const do
 
 // The Clenshaw algorithm, recursing over the dimensions.
 static double chebyshev_clenshaw(const double *x, const int ndim, const int *dims, const double *coef) {
-  // not needed for correctness, it saves a recursion level
   if (ndim == 1)
     return chebyshev_clenshaw_1d(x[0], dims[0], coef);
   R_xlen_t stride = 1;
@@ -584,13 +573,8 @@ static double eval_chebyshev(const double *x, const int ndim, const int *dims, c
     if (!(fabs(x[d]) <= 1))
       return chebyshev_clenshaw(x, ndim, dims, coef);
   }
-  double *basis = work->basis;
-  for (int d = ndim - 1; d >= 1; d--) {
-    // T_0 is 1, so a dimension with a single coefficient is on its knot
-    work->knot[d] = dims[d] == 1 ? 0 : -1;
-    chebyshev_basis(x[d], dims[d], basis);
-    basis += dims[d];
-  }
+  for (int d = 1; d < ndim; d++)
+    chebyshev_basis(x[d], dims[d], work->basis[d]);
   return chebyshev_clenshaw_1d(x[0], dims[0], tensor_contract(coef, dims, ndim, -1, work));
 }
 
