@@ -142,6 +142,7 @@ test_that("chebeval() in several dimensions sums the products of Chebyshev polyn
   expected <- apply(x, 2, \(p) sum(coef * outer(outer(cheb(p[1], 5), cheb(p[2], 3)), cheb(p[3], 9))))
   expect_equal(chebeval(x, coef), expected)
   expect_equal(chebeval(x, coef, threads = 2), expected)
+  expect_equal(chebeval(x, array(coef[, 2, ], c(5, 1, 9))), chebeval(x[-2, ], coef[, 2, ]))
   expect_equal(chebeval(c(0.5, NA, 0), coef), NA_real_)
   expect_equal(chebeval(c(NA, 0.3), array(1:5, c(1, 5))), NA_real_)
 })
@@ -150,6 +151,7 @@ test_that("chebeval() in several dimensions stays finite far outside [-1, 1]", {
   coef <- array(0, c(600, 2))
   coef[1:3, ] <- 1
   expect_equal(chebeval(c(2, 0.5), coef), 15)
+  expect_equal(chebeval(c(0.5, 2), t(coef)), 15)
 })
 
 test_that("chebeval() maps points into the given intervals", {

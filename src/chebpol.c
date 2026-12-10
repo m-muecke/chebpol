@@ -532,32 +532,66 @@ SEXP c_fh_weights(SEXP grid, SEXP degree, SEXP threads) {
   return out;
 }
 
-static double eval_chebyshev(const double *x, const int ndim, const int *dims, const double *coef) {
-  if (ndim == 0)
-    return coef[0];
-  // Otherwise, use the Clenshaw algorithm
+// The Clenshaw algorithm in one dimension.
+static inline double chebyshev_clenshaw_1d(const double x, const int n, const double *coef) {
+  const double x2 = 2.0 * x;
+  double bn1 = 0, bn2 = 0, bn = 0;
+  for (int i = n - 1; i > 0; i--) {
+    bn2 = bn1;
+    bn1 = bn;
+    bn = x2 * bn1 - bn2 + coef[i];
+  }
+  return x * bn - bn1 + coef[0];
+}
+
+// The Clenshaw algorithm, recursing over the dimensions.
+static double chebyshev_clenshaw(const double *x, const int ndim, const int *dims, const double *coef) {
+  // not needed for correctness, it saves a recursion level
+  if (ndim == 1)
+    return chebyshev_clenshaw_1d(x[0], dims[0], coef);
   R_xlen_t stride = 1;
   const int last = ndim - 1;
   const int n = dims[last];
   double x2 = 2.0 * x[last], bn1 = 0, bn2 = 0, bn = 0;
-
-  // not needed for correctness, it saves a recursion level
-  if (last == 0) {
-    for (int i = n - 1; i > 0; i--) {
-      bn2 = bn1;
-      bn1 = bn;
-      bn = x2 * bn1 - bn2 + coef[i];
-    }
-    return x[0] * bn - bn1 + coef[0];
-  }
   for (int i = 0; i < last; i++)
     stride *= dims[i];
   for (int i = n - 1; i >= 0; i--) {
     bn2 = bn1;
     bn1 = bn;
-    bn = x2 * bn1 - bn2 + eval_chebyshev(x, last, dims, &coef[i * stride]);
+    bn = x2 * bn1 - bn2 + chebyshev_clenshaw(x, last, dims, &coef[i * stride]);
   }
   return bn - x[last] * bn1;
+}
+
+// The Chebyshev polynomials T_0, ..., T_{n - 1} at x.
+static inline void chebyshev_basis(const double x, const int n, double *basis) {
+  basis[0] = 1;
+  if (n > 1)
+    basis[1] = x;
+  for (int i = 2; i < n; i++)
+    basis[i] = 2 * x * basis[i - 1] - basis[i - 2];
+}
+
+// Contracts the coefficients with the Chebyshev polynomials of every dimension but the first, and evaluates the
+// coefficients that are left with the Clenshaw algorithm, which needs no basis.
+static double eval_chebyshev(const double *x, const int ndim, const int *dims, const double *coef,
+                             const tensor_work *work) {
+  if (ndim == 1)
+    return chebyshev_clenshaw_1d(x[0], dims[0], coef);
+  // Outside [-1, 1] the Chebyshev polynomials grow fast, and overflow where the Clenshaw recursion stays finite. It
+  // also takes the missing and infinite coordinates.
+  for (int d = 1; d < ndim; d++) {
+    if (!(fabs(x[d]) <= 1))
+      return chebyshev_clenshaw(x, ndim, dims, coef);
+  }
+  double *basis = work->basis;
+  for (int d = ndim - 1; d >= 1; d--) {
+    // T_0 is 1, so a dimension with a single coefficient is on its knot
+    work->knot[d] = dims[d] == 1 ? 0 : -1;
+    chebyshev_basis(x[d], dims[d], basis);
+    basis += dims[d];
+  }
+  return chebyshev_clenshaw_1d(x[0], dims[0], tensor_contract(coef, dims, ndim, -1, work));
 }
 
 SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
@@ -565,9 +599,6 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
     Rf_error("`coef` must have at least one element.");
   R_xlen_t ncoef = 1;
   const double *coefp = REAL_RO(coef);
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
   SEXP dim = Rf_getAttrib(coef, R_DimSymbol);
   const int *dims = INTEGER_RO(dim);
   const int ndim = LENGTH(dim);
@@ -591,11 +622,13 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
   const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
+  const int nthreads = clamp_threads(Rf_asInteger(threads), npoints);
+  const tensor_work *work = alloc_tensor_work(dims, ndim, nthreads);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp);
+    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp, &work[thread_num()]);
   }
   UNPROTECT(1);
   return out;
