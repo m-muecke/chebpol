@@ -282,7 +282,14 @@ static double fh_contract(const double *val, const R_xlen_t ngrid, const int ndi
                           const double **lambda, const int *knot, double *a, double *b) {
   const double *src = val;
   R_xlen_t len = ngrid;
-  for (int d = 0; d < ndim; d++) {
+  int nd = ndim;
+  // The last dimensions that are on a knot select a block of the values, which needs no copy.
+  while (nd > 0 && knot[nd - 1] >= 0) {
+    len /= dims[nd - 1];
+    src += knot[nd - 1] * len;
+    nd--;
+  }
+  for (int d = 0; d < nd; d++) {
     const int n = dims[d];
     const R_xlen_t m = len / n;
     double *dst = (d % 2 == 0) ? a : b;
