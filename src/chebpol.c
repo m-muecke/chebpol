@@ -201,8 +201,9 @@ static inline int nearest_knot(const double *axis, const int n, const double x) 
 
 // Next to a knot, or on an extremely fine or coarse grid, the terms w[i] / (xx - axis[i]) of the barycentric formula
 // overflow or underflow. Dividing the distances xx - axis[i] by a power of two no larger than the distance to the
-// nearest knot keeps every term within its weight, and is exact, since it only scales them up. Returns that power of
-// two, or 0 with knot set to the knot xx is on, whose value the interpolant takes there.
+// nearest knot leaves every quotient at least 1 in magnitude. That keeps every term within its weight, and adds no
+// rounding, since a division by a power of two is exact unless the quotient underflows. Returns that power of two, or
+// 0 with knot set to the knot xx is on, whose value the interpolant takes there.
 static inline double fh_scale(const double *axis, const int n, const double xx, int *knot) {
   *knot = nearest_knot(axis, n, xx);
   const double dist = xx - axis[*knot];
