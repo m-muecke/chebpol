@@ -53,7 +53,7 @@ typedef enum {
 static inline int find_interval(const double *axis, const int n, const double x) {
   int lo = 0, hi = n - 1;
   while (hi - lo > 1) {
-    const int mid = (lo + hi) / 2;
+    const int mid = lo + (hi - lo) / 2;
     if (x >= axis[mid])
       lo = mid;
     else

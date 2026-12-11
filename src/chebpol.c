@@ -187,7 +187,7 @@ static inline int nearest_knot(const double *axis, const int n, const double x) 
   const bool increasing = axis[n - 1] > axis[0];
   int lo = 0, hi = n - 1;
   while (hi - lo > 1) {
-    const int mid = (lo + hi) / 2;
+    const int mid = lo + (hi - lo) / 2;
     if ((x >= axis[mid]) == increasing)
       lo = mid;
     else
