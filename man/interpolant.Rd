@@ -3,6 +3,9 @@
 \name{interpolant}
 \alias{interpolant}
 \title{Evaluate an interpolant in a point}
+\usage{
+\special{ip(x, threads = getOption("chebpol.threads"), ...)}
+}
 \arguments{
 \item{x}{(\code{numeric()} | \code{matrix()})\cr
 The argument of the function. A function of more than one variable takes a vector. \code{x} can also

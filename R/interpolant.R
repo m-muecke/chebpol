@@ -11,6 +11,7 @@
 #' `blend`.
 #'
 #' @name interpolant
+#' @usage \special{ip(x, threads = getOption("chebpol.threads"), ...)}
 #' @param x (`numeric()` | `matrix()`)\cr
 #'   The argument of the function. A function of more than one variable takes a vector. `x` can also
 #'   be a matrix of column vectors.
