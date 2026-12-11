@@ -1,4 +1,4 @@
-## Resubmission of an archived package
+## New submission of an archived package
 
 chebpol was archived on 2022-05-07 for "DOUBLE_* and 'USE_FC_LENT_T' installation failures". Both are fixed: the C code uses `DBL_EPSILON` instead of `DOUBLE_EPS`, and the BLAS and LAPACK calls pass the character lengths with `USE_FC_LEN_T` and `FCONE`.
 
