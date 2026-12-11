@@ -26,6 +26,7 @@ vignettes/*.html
 vignettes/*.pdf
 doc/
 Meta/
+inst/doc
 
 # OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
 .httr-oauth
@@ -60,6 +61,10 @@ CRAN-SUBMISSION
 # Compiled code and configure output
 *.o
 src/*.so
+src/*.dll
 src/Makevars
 config.log
 inst/bench/libs/
+
+# Claude Code
+.claude/worktrees
