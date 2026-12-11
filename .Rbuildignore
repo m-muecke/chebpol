@@ -13,6 +13,7 @@
 ^\.Renviron$
 ^\.Rproj\.user$
 ^\.ccache$
+^\.claude$
 ^\.clang-format$
 ^\.dockerignore$
 ^\.editorconfig$
