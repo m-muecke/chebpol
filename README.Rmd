@@ -33,11 +33,18 @@ chebpol creates interpolating functions for multivariate functions, from values 
 
 The time-critical parts are written in C, and the interpolants evaluate many points in parallel.
 
-This is a maintained fork of [sgaure/chebpol](https://github.com/sgaure/chebpol) by Simen Gaure, which is no longer on CRAN.
+This is a maintained fork of [sgaure/chebpol](https://github.com/sgaure/chebpol) by Simen Gaure.
 
 ## Installation
 
-You can install the development version from [GitHub](https://github.com/) with:
+You can install the released version of chebpol from [CRAN](https://CRAN.R-project.org) with:
+
+```{r}
+#| eval: false
+install.packages("chebpol")
+```
+
+And the development version from [GitHub](https://github.com/) with:
 
 ```{r}
 #| eval: false
@@ -45,7 +52,7 @@ You can install the development version from [GitHub](https://github.com/) with:
 pak::pak("m-muecke/chebpol")
 ```
 
-The package compiles C code. [FFTW](https://www.fftw.org) and [GSL](https://www.gnu.org/software/gsl/) are optional but recommended: FFTW speeds up Chebyshev interpolation, and GSL is needed for stalker splines on non-uniform grids.
+Installing from source compiles C code. [FFTW](https://www.fftw.org) and [GSL](https://www.gnu.org/software/gsl/) are optional but recommended: FFTW speeds up Chebyshev interpolation, and GSL is needed for stalker splines on non-uniform grids.
 
 ```sh
 # macOS

@@ -6,7 +6,8 @@
 <!-- badges: start -->
 
 [![R-CMD-check](https://github.com/m-muecke/chebpol/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/m-muecke/chebpol/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/m-muecke/chebpol/graph/badge.svg)](https://app.codecov.io/gh/m-muecke/chebpol)
+[![Codecov test
+coverage](https://codecov.io/gh/m-muecke/chebpol/graph/badge.svg)](https://app.codecov.io/gh/m-muecke/chebpol)
 <!-- badges: end -->
 
 ## Overview
@@ -27,20 +28,25 @@ The time-critical parts are written in C, and the interpolants evaluate
 many points in parallel.
 
 This is a maintained fork of
-[sgaure/chebpol](https://github.com/sgaure/chebpol) by Simen Gaure,
-which is no longer on CRAN.
+[sgaure/chebpol](https://github.com/sgaure/chebpol) by Simen Gaure.
 
 ## Installation
 
-You can install the development version from
-[GitHub](https://github.com/) with:
+You can install the released version of chebpol from
+[CRAN](https://CRAN.R-project.org) with:
+
+``` r
+install.packages("chebpol")
+```
+
+And the development version from [GitHub](https://github.com/) with:
 
 ``` r
 # install.packages("pak")
 pak::pak("m-muecke/chebpol")
 ```
 
-The package compiles C code. [FFTW](https://www.fftw.org) and
+Installing from source compiles C code. [FFTW](https://www.fftw.org) and
 [GSL](https://www.gnu.org/software/gsl/) are optional but recommended:
 FFTW speeds up Chebyshev interpolation, and GSL is needed for stalker
 splines on non-uniform grids.
