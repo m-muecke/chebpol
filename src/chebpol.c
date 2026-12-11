@@ -163,8 +163,6 @@ SEXP c_chebyshev_coef(SEXP val, SEXP dct, SEXP threads) {
   const int *dims = &len;
   if (!Rf_isNull(dim)) {
     ndim = LENGTH(dim);
-    if (ndim <= 0)
-      Rf_error("`val` must have at least one dimension.");
     dims = INTEGER_RO(dim);
   }
   R_xlen_t ngrid = 1;
@@ -247,10 +245,10 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   int nthreads = Rf_asInteger(threads);
 #endif
   SEXP dim = Rf_getAttrib(val, R_DimSymbol);
-  const int *dims = INTEGER_RO(dim);
   const int ndim = LENGTH(dim);
   if (ndim <= 0)
     Rf_error("`val` must have at least one dimension.");
+  const int *dims = INTEGER_RO(dim);
   if (Rf_isMatrix(x)) {
     if (ndim != Rf_nrows(x))
       Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
@@ -392,10 +390,10 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
   int nthreads = Rf_asInteger(threads);
 #endif
   SEXP dim = Rf_getAttrib(coef, R_DimSymbol);
-  const int *dims = INTEGER_RO(dim);
   const int ndim = LENGTH(dim);
   if (ndim <= 0)
     Rf_error("`coef` must have at least one dimension.");
+  const int *dims = INTEGER_RO(dim);
   if (Rf_isMatrix(x)) {
     if (ndim != Rf_nrows(x))
       Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
