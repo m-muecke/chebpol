@@ -4,7 +4,7 @@
 
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) :
   Create an interpolating function
-- [`interpolant`](https://m-muecke.github.io/chebpol/reference/interpolant.md)
+- [`ip()`](https://m-muecke.github.io/chebpol/reference/interpolant.md)
   : Evaluate an interpolant in a point
 
 ### Chebyshev tools

@@ -5,6 +5,12 @@ An interpolant is a function returned by
 has prespecified values in some points, and which fills in between with
 some reasonable values.
 
+## Usage
+
+``` r
+ip(x, threads = getOption("chebpol.threads"), ...)
+```
+
 ## Arguments
 
 - x:
