@@ -112,7 +112,7 @@ cbind(knots, value = head(as.numeric(value)), appx = ch(t(as.matrix(knots))))
 #> 5 0.9602937 0.9995066 0.9995066 3.503002 3.503002
 #> 6 0.9408808 0.9995066 0.9995066 3.485614 3.485614
 # Make a Floater-Hormann approximation on a uniform grid as well
-fh <- ipol(f, grid = lapply(dims, function(n) seq(-1, 1, length.out = n)), method = "fh", k = 5)
+fh <- ipol(f, grid = lapply(dims, \(n) seq(-1, 1, length.out = n)), method = "fh", k = 5)
 # evaluate in some random points in R3
 m <- matrix(runif(15, -1, 1), 3)
 rbind(true = apply(m, 2, f), cheb = ch(m), fh = fh(m))

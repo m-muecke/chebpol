@@ -66,7 +66,7 @@ coef <- chebcoef(val)
 # truncate the high frequencies
 coef[-(1:10)] <- 0
 # make a truncated approximation
-tch <- Vectorize(function(x) chebeval(x, coef))
+tch <- Vectorize(\(x) chebeval(x, coef))
 # make a lower degree also
 ch2 <- ipol(f, dims = 10, method = "chebyshev")
 # plot the functions

@@ -320,7 +320,7 @@ g <- ipol(f, knots = knots, method = "simplexlinear")
 simp <- get("dtri", environment(g))
 drawtri <- function(pts, col) lines(c(pts[1, ], pts[1, 1]), c(pts[2, ], pts[2, 1]), col = col)
 plot(knots[1, ], knots[2, ], type = "p", pch = 20, xlab = "x", ylab = "y", main = "Triangulation")
-invisible(apply(simp, 2, function(kn) drawtri(knots[, kn], col = "blue")))
+invisible(apply(simp, 2, \(kn) drawtri(knots[, kn], col = "blue")))
 ```
 
 ![](chebpol_files/figure-html/unnamed-chunk-9-1.png)

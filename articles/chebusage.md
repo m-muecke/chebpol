@@ -220,7 +220,7 @@ lattice::contourplot(
 # compute L2-error (rmse)
 sqrt(
   cubature::hcubature(
-    function(x) as.matrix((ph2(x) - apply(x, 2, f2))^2),
+    \(x) as.matrix((ph2(x) - apply(x, 2, f2))^2),
     rep(-1, 2),
     rep(1, 2),
     vectorInterface = TRUE,
@@ -406,7 +406,7 @@ system.time(sin(a))
 ```
 
     ##    user  system elapsed 
-    ##   0.008   0.007   0.015
+    ##   0.012   0.000   0.012
 
 ``` r
 
@@ -414,7 +414,7 @@ system.time(f(a, threads = 2))
 ```
 
     ##    user  system elapsed 
-    ##   0.069   0.002   0.036
+    ##   0.075   0.003   0.040
 
 ## References
 
