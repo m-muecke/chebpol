@@ -67,9 +67,10 @@ as_grid <- function(grid, call = sys.call(sys.parent())) {
   if (length(grid) == 0L) {
     stopf("`grid` must have at least one dimension.", call = call)
   }
-  ok <- vapply(grid, is.numeric, logical(1L))
-  if (!all(ok)) {
-    stopf("Each `grid` dimension must be a numeric vector, not %s.", obj_type(grid[[which.min(ok)]]), call = call)
+  for (axis in grid) {
+    if (!is.numeric(axis)) {
+      stopf("Each `grid` dimension must be a numeric vector, not %s.", obj_type(axis), call = call)
+    }
   }
   lapply(grid, as.numeric)
 }
