@@ -11,7 +11,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/m-muecke/chebpol/blob/master/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/m-muecke/chebpol/blob/v3.0.0/DESCRIPTION)
 
 Mücke M, Gaure S (2026). *chebpol: Multivariate Interpolation*. R
 package version 3.0.0, <https://m-muecke.github.io/chebpol/>.

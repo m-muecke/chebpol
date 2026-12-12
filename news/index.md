@@ -2,6 +2,8 @@
 
 ## chebpol 3.0.0
 
+CRAN release: 2026-12-12
+
 ### Breaking changes
 
 - chebpol now requires R \>= 4.1.0.
