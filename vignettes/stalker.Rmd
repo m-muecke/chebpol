@@ -54,7 +54,7 @@ val <- runif(N)
 val[5] <- val[4]
 val[6] <- val[6] - 0.3
 val[7] <- val[8] + 0.00001
-s <- seq(1, N, len = 1000)
+s <- seq(1, N, length.out = 1000)
 plot(pts, val, pch = 20, xlab = "x", ylab = "y")
 ml <- ipol(val, grid = pts, method = "multi")
 lines(s, ml(s))
@@ -97,7 +97,7 @@ for (i in seq_along(pts)[c(-1, -length(pts))]) {
   a <- val[i]
   b <- (val[i + 1] - val[i - 1]) / 2
   c <- val[i + 1] - a - b
-  ss <- seq(-1, 1, len = 20)
+  ss <- seq(-1, 1, length.out = 20)
   lines(ss + i, a + b * ss + c * ss^2, col = c("blue", "green", "red")[i %% 3 + 1])
 }
 ```
@@ -150,9 +150,9 @@ hd <- -2 * vplus * vmin / (vplus + vmin)
 ha <- -hd
 c <- (vplus + vmin) / 2
 b <- (vplus - vmin) / 2
-s <- seq(-1, 1, len = 100)
+s <- seq(-1, 1, length.out = 100)
 r <- abs(b / c)
-plot(s, b * s + c * s^2, typ = "l", xlab = "x", ylab = "y", lwd = 2)
+plot(s, b * s + c * s^2, type = "l", xlab = "x", ylab = "y", lwd = 2)
 lines(s, b * s + c * abs(s)^r, col = "blue", lwd = 2)
 lines(s, ha + hd / (1 + hc * s), col = "green", lwd = 2)
 points(c(-1, 0, 1), c(vmin, 0, vplus), pch = 20)
@@ -268,9 +268,9 @@ In Figure 1 is a plot of some of the functions for the case $v_-=0$, $v_+=1$,
 with varying $v_0$ (the black dots).
 
 ```{r basis, echo=FALSE, fig.dim=c(7, 5), fig.align='center', fig.cap='Figure 1: Basis functions'}
-s <- seq(-1, 1, len = 100)
+s <- seq(-1, 1, length.out = 100)
 plot(range(s), c(-0.7, 1.7), pch = "", xlab = "x", ylab = "y")
-v0 <- seq(-0.7, 1.7, len = 41)
+v0 <- seq(-0.7, 1.7, length.out = 41)
 f0spline <- function(f0) {
   b <- 0.5
   c <- 0.5 * (1 - 2 * f0)
@@ -317,8 +317,8 @@ we will converge to the non-differentiable case. This dynamic can
 be seen in Figure 2.
 
 ```{r failure, echo=FALSE, fig.dim=c(7, 5), fig.align='center', fig.cap='Figure 2: Basis functions'}
-s <- seq(-1, 1, len = 100)
-vseq <- seq(-1, 1, len = 41)
+s <- seq(-1, 1, length.out = 100)
+vseq <- seq(-1, 1, length.out = 41)
 rr <- m <- v <- list()
 for (i in seq_along(vseq)) {
   #  double iD = 1.0/(dmin*pow(dplus,r) + pow(dmin,r)*dplus);
@@ -440,8 +440,8 @@ cubic <- function(t) -2 * t^3 + 3 * t^2
 sigmoid <- function(t) ifelse(t < 0.5, 0.5 * exp(2 - 1 / t), 1 - 0.5 * exp(2 - 1 / (1 - t)))
 parodic <- function(t) ifelse(t < 0.5, 0.5 * exp(4 - 1 / t^2), 1 - 0.5 * exp(4 - 1 / (1 - t)^2))
 square <- function(t) ifelse(t < 0.5, 0, 1)
-s <- seq(0, 1, length = 100)
-plot(s, sigmoid(s), typ = "l", ylab = "y")
+s <- seq(0, 1, length.out = 100)
+plot(s, sigmoid(s), type = "l", ylab = "y")
 lines(s, linear(s), col = "blue")
 lines(s, cubic(s), col = "green")
 lines(s, parodic(s), col = "red")
@@ -760,7 +760,7 @@ c.2 <- 1 / 3
 d.2 <- -4
 
 f <- function(x) a + b.1 * x[1] + b.2 * x[2] + d.1 / (1 + c.1 * x[1]) + d.2 / (1 + c.2 * x[2])
-g <- list(x = seq(-1, 1, len = 50), y = seq(-1, 1, len = 50))
+g <- list(x = seq(-1, 1, length.out = 50), y = seq(-1, 1, length.out = 50))
 light <- list(specular = 0.2, ambient = 0.0, diffuse = 0.6)
 par(mar = rep(0, 4))
 plot3D::persp3D(
@@ -880,7 +880,7 @@ NN <- 3
 grid <- list(x = seq(0, NN), y = seq(0, NN))
 value <- runif((NN + 1)^2)
 ip <- ipol(value, grid = grid, method = "hstalker")
-g <- list(x = seq(0, NN, len = 50), y = seq(0, NN, len = 50))
+g <- list(x = seq(0, NN, length.out = 50), y = seq(0, NN, length.out = 50))
 light <- list(specular = 0.2, ambient = 0.0, diffuse = 0.6)
 for (bl in c("square", "mean", "linear", "cubic")) {
   par(mar = rep(0, 4))
@@ -950,7 +950,7 @@ ns <- splinefun(pts, val, method = "natural")
 ms <- splinefun(pts, val, method = "mono")
 st <- ipol(val, grid = pts, method = "stalker")
 hst <- ipol(val, grid = pts, method = "hstalker")
-s <- seq(0, 1, len = 1000)
+s <- seq(0, 1, length.out = 1000)
 lines(s, ns(s), col = "blue")
 lines(s, ms(s), col = "green")
 lines(s, st(s), col = "magenta", lty = 2)
@@ -984,7 +984,7 @@ ns <- splinefun(pts, val, method = "natural")
 ms <- splinefun(pts, val, method = "mono")
 st <- ipol(val, grid = pts, method = "stalker")
 hst <- ipol(val, grid = pts, method = "hstalker")
-s <- seq(0, 1, len = 1000)
+s <- seq(0, 1, length.out = 1000)
 lines(s, ns(s), col = "blue")
 lines(s, ms(s), col = "green")
 lines(s, st(s), col = "magenta", lty = 2)
@@ -1010,7 +1010,7 @@ ns <- splinefun(pts, val, method = "natural")
 ms <- splinefun(pts, val, method = "mono")
 st <- ipol(val, grid = pts, method = "stalker")
 hst <- ipol(val, grid = pts, method = "hstalker")
-s <- seq(0, 1, len = 1000)
+s <- seq(0, 1, length.out = 1000)
 lines(s, ns(s), col = "blue")
 lines(s, ms(s), col = "green")
 lines(s, st(s), col = "magenta", lty = 2)
@@ -1035,7 +1035,7 @@ grid <- list(x = seq_len(nrow(volc)), y = seq_len(ncol(volc)))
 ph <- ipol(volc, grid = grid, method = "polyharmonic", k = 2)
 st <- ipol(volc, grid = grid, method = "stalker")
 ml <- ipol(volc, grid = grid, method = "multilinear")
-g <- list(x = seq(1, nrow(volc), len = 50), y = seq(1, ncol(volc), len = 50))
+g <- list(x = seq(1, nrow(volc), length.out = 50), y = seq(1, ncol(volc), length.out = 50))
 par(mar = rep(0, 4))
 col <- "green"
 light <- list(specular = 0.1, ambient = 0.0, diffuse = 0.6)
@@ -1083,15 +1083,15 @@ on CRAN.
 set.seed(52)
 N <- 8
 grid <- list(
-  x = seq(0, 1, length = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0),
-  y = seq(0, 1, length = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0)
+  x = seq(0, 1, length.out = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0),
+  y = seq(0, 1, length.out = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0)
 )
 val <- matrix(runif(N * N, 0, 0.4), N)
 st <- ipol(val, grid = grid, method = "stalker")
 ph <- ipol(val, grid = grid, method = "polyharmonic", k = 2)
 fh <- ipol(val, grid = grid, method = "fh", k = 0)
 hst <- ipol(val, grid = grid, method = "hstalker")
-g <- list(x = seq(0, 1, len = 50), y = seq(0, 1, len = 50))
+g <- list(x = seq(0, 1, length.out = 50), y = seq(0, 1, length.out = 50))
 for (f in list(st, ph, hst, fh)) {
   par(mar = rep(0, 4))
   plot3D::persp3D(
