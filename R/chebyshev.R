@@ -5,7 +5,7 @@ interval_map <- function(intervals) {
   }
   mid <- vapply(intervals, mean, numeric(1L))
   scale <- vapply(intervals, \(x) 2 / diff(x), numeric(1L))
-  crate(function(x) (x - mid) * scale, mid, scale)
+  crate(\(x) (x - mid) * scale, mid, scale)
 }
 
 # The Chebyshev knots of order n on an interval
@@ -114,7 +114,7 @@ chebcoef <- function(val, dct = FALSE) {
 #' # truncate the high frequencies
 #' coef[-(1:10)] <- 0
 #' # make a truncated approximation
-#' tch <- Vectorize(function(x) chebeval(x, coef))
+#' tch <- Vectorize(\(x) chebeval(x, coef))
 #' # make a lower degree also
 #' ch2 <- ipol(f, dims = 10, method = "chebyshev")
 #' # plot the functions

@@ -21,7 +21,7 @@ test_that("every method returns a chebpol_interpolant that records its method", 
 
 test_that("an interpolant created with a blend keeps its class and attributes", {
   grid <- list(seq(0, 1, length.out = 5), seq(0, 2, length.out = 4))
-  ml <- ipol(function(x) sum(x), grid = grid, method = "multilinear", blend = "cubic")
+  ml <- ipol(\(x) sum(x), grid = grid, method = "multilinear", blend = "cubic")
   expect_s3_class(ml, "chebpol_interpolant")
   expect_equal(attr(ml, "method"), "multilinear")
   expect_equal(attr(ml, "arity"), 2)
@@ -53,18 +53,18 @@ test_that("domain names the variables as given, or X1, X2, ... without names", {
 
 test_that("domain keeps the names of the variables as given", {
   grid <- list(`my var` = c(0, 1, 2), `my var` = c(0, 3))
-  ip <- ipol(function(x) sum(x), grid = grid, method = "fh")
+  ip <- ipol(\(x) sum(x), grid = grid, method = "fh")
   expect_equal(attr(ip, "domain")$name, c("my var", "my var"))
 })
 
 test_that("domain has the lower bound in lower, also for a reversed interval", {
-  ip <- ipol(function(x) x, dims = 4, intervals = c(1, 0), method = "chebyshev")
+  ip <- ipol(\(x) x, dims = 4, intervals = c(1, 0), method = "chebyshev")
   expect_equal(attr(ip, "domain"), data.frame(name = "X1", lower = 0, upper = 1))
 })
 
 test_that("a simplex linear interpolant records the range of its knots", {
   skip_if_not_installed("geometry")
-  sl <- ipol(function(x) sum(x), grid = list(c(0, 1, 2), c(0, 3)), method = "simplexlinear")
+  sl <- ipol(\(x) sum(x), grid = list(c(0, 1, 2), c(0, 3)), method = "simplexlinear")
   expect_equal(attr(sl, "domain"), data.frame(name = c("X1", "X2"), lower = c(0, 0), upper = c(2, 3)))
 })
 
@@ -100,14 +100,14 @@ test_that("a simplex linear interpolant does not keep the extra arguments of the
 test_that("printing an interpolant summarizes it", {
   grid <- list(seq(0, 1, length.out = 5), seq(0, 2, length.out = 4))
   expect_snapshot({
-    ipol(function(x) sum(x), grid = grid, method = "multilinear", blend = "cubic")
-    ipol(function(x) sum(x), dims = 6, method = "chebyshev")
-    ipol(function(x) sum(x), grid = grid, method = "oldstalker", k = 1.5)
+    ipol(\(x) sum(x), grid = grid, method = "multilinear", blend = "cubic")
+    ipol(\(x) sum(x), dims = 6, method = "chebyshev")
+    ipol(\(x) sum(x), grid = grid, method = "oldstalker", k = 1.5)
   })
 })
 
 test_that("printing a simplex linear interpolant shows the range of the knots", {
   skip_if_not_installed("geometry")
   knots <- grid_points(list(c(0, 1, 2), c(0, 1)))
-  expect_snapshot(ipol(function(x) sum(x), knots = knots, method = "simplexlinear"))
+  expect_snapshot(ipol(\(x) sum(x), knots = knots, method = "simplexlinear"))
 })

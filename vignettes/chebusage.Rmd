@@ -220,7 +220,7 @@ lattice::contourplot(
 # compute L2-error (rmse)
 sqrt(
   cubature::hcubature(
-    function(x) as.matrix((ph2(x) - apply(x, 2, f2))^2),
+    \(x) as.matrix((ph2(x) - apply(x, 2, f2))^2),
     rep(-1, 2),
     rep(1, 2),
     vectorInterface = TRUE,

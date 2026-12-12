@@ -47,7 +47,7 @@ ipol_polyharmonic <- function(val, knots, k, ..., normalize = NA, nowarn = FALSE
     offset <- vapply(domain, \(x) x[[1L]], numeric(1L))
   }
   normalized <- pairs || normalize
-  normfun <- if (normalized) crate(function(x) scale * (x - offset), scale, offset) else identity
+  normfun <- if (normalized) crate(\(x) scale * (x - offset), scale, offset) else identity
   knots <- normfun(knots)
 
   threads <- getOption("chebpol.threads")

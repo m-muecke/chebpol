@@ -19,7 +19,7 @@ test_that("as_double() converts integers and logicals and keeps their attributes
 test_that("crate() keeps only the named objects in the environment of a function", {
   a <- 1
   unused <- 2
-  f <- crate(function(x) x + a, a)
+  f <- crate(\(x) x + a, a)
   expect_equal(f(1), 2)
   expect_equal(ls(environment(f)), "a")
 })
