@@ -1,3 +1,5 @@
+# chebpol (development version)
+
 # chebpol 3.0.0
 
 ## Breaking changes
