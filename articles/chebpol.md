@@ -203,7 +203,7 @@ test this on a non-uniform grid.
 ``` r
 
 f <- function(x) cos(3 * pi * x) / (1 + 25 * (x - 0.25)^2)
-gr <- log(seq(exp(-1), exp(1), length = 15))
+gr <- log(seq(exp(-1), exp(1), length.out = 15))
 chg <- ipol(f, grid = gr, method = "general")
 plot(s, f(s), col = "black", type = "l")
 lines(s, chg(s), col = "blue")
@@ -242,7 +242,7 @@ uni <- ipol(f, grid = unigrid, k = 2, method = "fh")
 st <- ipol(f, grid = unigrid, method = "hstalker")
 ch <- ipol(f, dims = 20, intervals = c(-3, 2), method = "chebyshev")
 s <- seq(-3, 2, length.out = 1000)
-plot(s, f(s), ylim = range(uni(s), f(s), ch(s)), typ = "l")
+plot(s, f(s), ylim = range(uni(s), f(s), ch(s)), type = "l")
 lines(s, uni(s), col = "blue")
 points(unigrid[[1]], uni(unigrid[[1]]), col = "blue", pch = 20)
 lines(s, ch(s), col = "green")
@@ -276,16 +276,16 @@ f <- function(x) {
     sqrt(abs(25 * prod(x) - 4)) /
     (1 + 25 * sum(x)^2)
 }
-grid <- replicate(4, list(seq(-1, 1, length = 15)))
+grid <- replicate(4, list(seq(-1, 1, length.out = 15)))
 ml <- ipol(f, grid = grid, method = "multilinear")
 st <- ipol(f, grid = grid, method = "hstalker")
-s <- seq(-1, 1, length = 400)
+s <- seq(-1, 1, length.out = 400)
 curve <- function(x) c(cos(1.2 * pi * x), sin(1.5 * pi * x^3), x^2, -x / (1 + x^2))
 points <- vapply(s, curve, numeric(4))
 wf <- apply(points, 2L, f)
 wml <- ml(points)
 wst <- st(points)
-plot(s, wf, typ = "l") # function
+plot(s, wf, type = "l") # function
 lines(s, wml, col = "blue") # multilinear interpolation
 lines(s, wst, col = "green", lty = 2) # hyperbolic stalker
 ```
@@ -319,7 +319,7 @@ g <- ipol(f, knots = knots, method = "simplexlinear")
 # yank out the simplices for drawing
 simp <- get("dtri", environment(g))
 drawtri <- function(pts, col) lines(c(pts[1, ], pts[1, 1]), c(pts[2, ], pts[2, 1]), col = col)
-plot(knots[1, ], knots[2, ], typ = "p", pch = 20, xlab = "x", ylab = "y", main = "Triangulation")
+plot(knots[1, ], knots[2, ], type = "p", pch = 20, xlab = "x", ylab = "y", main = "Triangulation")
 invisible(apply(simp, 2, function(kn) drawtri(knots[, kn], col = "blue")))
 ```
 

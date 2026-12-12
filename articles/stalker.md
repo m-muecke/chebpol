@@ -285,8 +285,8 @@ cubic <- function(t) -2 * t^3 + 3 * t^2
 sigmoid <- function(t) ifelse(t < 0.5, 0.5 * exp(2 - 1 / t), 1 - 0.5 * exp(2 - 1 / (1 - t)))
 parodic <- function(t) ifelse(t < 0.5, 0.5 * exp(4 - 1 / t^2), 1 - 0.5 * exp(4 - 1 / (1 - t)^2))
 square <- function(t) ifelse(t < 0.5, 0, 1)
-s <- seq(0, 1, length = 100)
-plot(s, sigmoid(s), typ = "l", ylab = "y")
+s <- seq(0, 1, length.out = 100)
+plot(s, sigmoid(s), type = "l", ylab = "y")
 lines(s, linear(s), col = "blue")
 lines(s, cubic(s), col = "green")
 lines(s, parodic(s), col = "red")
@@ -756,7 +756,7 @@ grid <- list(x = seq_len(nrow(volc)), y = seq_len(ncol(volc)))
 ph <- ipol(volc, grid = grid, method = "polyharmonic", k = 2)
 st <- ipol(volc, grid = grid, method = "stalker")
 ml <- ipol(volc, grid = grid, method = "multilinear")
-g <- list(x = seq(1, nrow(volc), len = 50), y = seq(1, ncol(volc), len = 50))
+g <- list(x = seq(1, nrow(volc), length.out = 50), y = seq(1, ncol(volc), length.out = 50))
 par(mar = rep(0, 4))
 col <- "green"
 light <- list(specular = 0.1, ambient = 0.0, diffuse = 0.6)
@@ -820,15 +820,15 @@ space constraints for packages on CRAN.
 set.seed(52)
 N <- 8
 grid <- list(
-  x = seq(0, 1, length = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0),
-  y = seq(0, 1, length = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0)
+  x = seq(0, 1, length.out = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0),
+  y = seq(0, 1, length.out = N) + c(0, rnorm(N - 2, sd = 0.3 / N), 0)
 )
 val <- matrix(runif(N * N, 0, 0.4), N)
 st <- ipol(val, grid = grid, method = "stalker")
 ph <- ipol(val, grid = grid, method = "polyharmonic", k = 2)
 fh <- ipol(val, grid = grid, method = "fh", k = 0)
 hst <- ipol(val, grid = grid, method = "hstalker")
-g <- list(x = seq(0, 1, len = 50), y = seq(0, 1, len = 50))
+g <- list(x = seq(0, 1, length.out = 50), y = seq(0, 1, length.out = 50))
 for (f in list(st, ph, hst, fh)) {
   par(mar = rep(0, 4))
   plot3D::persp3D(
