@@ -698,7 +698,6 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
   return out;
 }
 
-// Saved simplex interpolants store these fields in this order.
 enum {
   SIMPLEX_LU,
   SIMPLEX_PIVOTS,
