@@ -59,6 +59,10 @@ irregular grids, or should have a denser grid near certain areas. Some functions
 can’t be evaluated at all, they only come as values in some scattered points.
 Here are typical examples in two dimensions.
 
+```{r igrid-seed, echo=FALSE}
+set.seed(42)
+```
+
 ```{r igrid}
 library(chebpol)
 par(mfrow = c(2, 2))

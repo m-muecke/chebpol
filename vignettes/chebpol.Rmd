@@ -171,6 +171,10 @@ Let $f$ be the function $f : (x,y) \mapsto \log(x)\sqrt{y}/\log(x+y)$ defined on
 $[1,2] \times [15,20]$. Let’s approximate it with 5 knots in $x$ and 8 in $y$
 and see how it fares in a random point:
 
+```{r multi-seed, echo=FALSE}
+set.seed(42)
+```
+
 ```{r multi}
 library(chebpol)
 f <- function(x) log(x[[1]]) * sqrt(x[[2]]) / log(sum(x))
