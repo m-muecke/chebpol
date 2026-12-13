@@ -183,7 +183,7 @@ tp <- c(runif(1, 1, 2), runif(1, 15, 20))
 cat("arg:", tp, "true:", f(tp), "ch:", ch(tp), "uc:", uc(tp), "\n")
 ```
 
-    ## arg: 1.08075 19.17167 true: 0.1130275 ch: 0.1129199 uc: 0.09091948
+    ## arg: 1.914806 19.68538 true: 0.938012 ch: 0.9380803 uc: 0.9497012
 
 ## Arbitrarily spaced grids
 
