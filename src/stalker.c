@@ -18,6 +18,29 @@ typedef struct {
   bool uniform;
 } oldstalker_precomp;
 
+enum {
+  STALKER_B,
+  STALKER_C,
+  STALKER_DEGREE,
+  STALKER_VAL,
+  STALKER_GRID,
+};
+enum {
+  HSTALKER_A,
+  HSTALKER_B,
+  HSTALKER_C,
+  HSTALKER_VAL,
+  HSTALKER_GRID,
+};
+enum {
+  OLDSTALKER_VAL,
+  OLDSTALKER_GRID,
+  OLDSTALKER_INV_DET,
+  OLDSTALKER_PMIN,
+  OLDSTALKER_PPLUS,
+  OLDSTALKER_UNIFORM,
+};
+
 static inline int sgn(const double x) { return (x > 0) - (x < 0); }
 
 // |x|^degree, without a call to pow() for the common degrees
@@ -639,11 +662,11 @@ SEXP c_make_stalker(SEXP val, SEXP grid) {
   SEXP degree = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   const char *names[] = {"b", "c", "degree", "val", "grid", ""};
   SEXP out = PROTECT(Rf_mkNamed(VECSXP, names));
-  SET_VECTOR_ELT(out, 0, b);
-  SET_VECTOR_ELT(out, 1, c);
-  SET_VECTOR_ELT(out, 2, degree);
-  SET_VECTOR_ELT(out, 3, val);
-  SET_VECTOR_ELT(out, 4, grid);
+  SET_VECTOR_ELT(out, STALKER_B, b);
+  SET_VECTOR_ELT(out, STALKER_C, c);
+  SET_VECTOR_ELT(out, STALKER_DEGREE, degree);
+  SET_VECTOR_ELT(out, STALKER_VAL, val);
+  SET_VECTOR_ELT(out, STALKER_GRID, grid);
 #ifdef HAVE_GSL
   gsl_error_handler_t *gslh = gsl_set_error_handler_off();
 #else
@@ -696,11 +719,11 @@ SEXP c_make_hstalker(SEXP val, SEXP grid) {
   SEXP c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   const char *names[] = {"a", "b", "c", "val", "grid", ""};
   SEXP out = PROTECT(Rf_mkNamed(VECSXP, names));
-  SET_VECTOR_ELT(out, 0, a);
-  SET_VECTOR_ELT(out, 1, b);
-  SET_VECTOR_ELT(out, 2, c);
-  SET_VECTOR_ELT(out, 3, val);
-  SET_VECTOR_ELT(out, 4, grid);
+  SET_VECTOR_ELT(out, HSTALKER_A, a);
+  SET_VECTOR_ELT(out, HSTALKER_B, b);
+  SET_VECTOR_ELT(out, HSTALKER_C, c);
+  SET_VECTOR_ELT(out, HSTALKER_VAL, val);
+  SET_VECTOR_ELT(out, HSTALKER_GRID, grid);
 
   make_hstalker(ndim, dims, gridp, valp, REAL(a), REAL(b), REAL(c), 0, point);
   UNPROTECT(4);
@@ -714,11 +737,11 @@ SEXP c_eval_stalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
 #endif
-  const double *bp = REAL_RO(VECTOR_ELT(stalker, 0));
-  const double *cp = REAL_RO(VECTOR_ELT(stalker, 1));
-  const double *degreep = REAL_RO(VECTOR_ELT(stalker, 2));
-  const double *valp = REAL_RO(VECTOR_ELT(stalker, 3));
-  SEXP grid = VECTOR_ELT(stalker, 4);
+  const double *bp = REAL_RO(VECTOR_ELT(stalker, STALKER_B));
+  const double *cp = REAL_RO(VECTOR_ELT(stalker, STALKER_C));
+  const double *degreep = REAL_RO(VECTOR_ELT(stalker, STALKER_DEGREE));
+  const double *valp = REAL_RO(VECTOR_ELT(stalker, STALKER_VAL));
+  SEXP grid = VECTOR_ELT(stalker, STALKER_GRID);
   const int ndim = LENGTH(grid);
   if (Rf_nrows(x) != ndim)
     Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
@@ -750,11 +773,11 @@ SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
 #endif
-  const double *ap = REAL_RO(VECTOR_ELT(stalker, 0));
-  const double *bp = REAL_RO(VECTOR_ELT(stalker, 1));
-  const double *cp = REAL_RO(VECTOR_ELT(stalker, 2));
-  const double *valp = REAL_RO(VECTOR_ELT(stalker, 3));
-  SEXP grid = VECTOR_ELT(stalker, 4);
+  const double *ap = REAL_RO(VECTOR_ELT(stalker, HSTALKER_A));
+  const double *bp = REAL_RO(VECTOR_ELT(stalker, HSTALKER_B));
+  const double *cp = REAL_RO(VECTOR_ELT(stalker, HSTALKER_C));
+  const double *valp = REAL_RO(VECTOR_ELT(stalker, HSTALKER_VAL));
+  SEXP grid = VECTOR_ELT(stalker, HSTALKER_GRID);
   const int ndim = LENGTH(grid);
   if (Rf_nrows(x) != ndim)
     Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
@@ -785,12 +808,13 @@ SEXP c_eval_oldstalker(SEXP x, SEXP stalker, SEXP degree, SEXP blend, SEXP threa
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
 #endif
-  const double *valp = REAL_RO(VECTOR_ELT(stalker, 0));
-  SEXP grid = VECTOR_ELT(stalker, 1);
-  SEXP inv_det = VECTOR_ELT(stalker, 2);
-  SEXP pmin = VECTOR_ELT(stalker, 3);
-  SEXP pplus = VECTOR_ELT(stalker, 4);
-  SEXP uniform = VECTOR_ELT(stalker, 5);
+  SEXP val = VECTOR_ELT(stalker, OLDSTALKER_VAL);
+  const double *valp = REAL_RO(val);
+  SEXP grid = VECTOR_ELT(stalker, OLDSTALKER_GRID);
+  SEXP inv_det = VECTOR_ELT(stalker, OLDSTALKER_INV_DET);
+  SEXP pmin = VECTOR_ELT(stalker, OLDSTALKER_PMIN);
+  SEXP pplus = VECTOR_ELT(stalker, OLDSTALKER_PPLUS);
+  SEXP uniform = VECTOR_ELT(stalker, OLDSTALKER_UNIFORM);
   blend_type btype = (blend_type)Rf_asInteger(blend);
   const int ndim = LENGTH(grid);
   if (nrows != ndim)
@@ -804,9 +828,8 @@ SEXP c_eval_oldstalker(SEXP x, SEXP stalker, SEXP degree, SEXP blend, SEXP threa
       Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
     ngrid *= dims[i];
   }
-  if (ngrid != XLENGTH(VECTOR_ELT(stalker, 0))) {
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid,
-             (long long)XLENGTH(VECTOR_ELT(stalker, 0)));
+  if (ngrid != XLENGTH(val)) {
+    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
   }
   if (LENGTH(degree) != ndim) {
     Rf_error("`degree` must have length %d, one per dimension, not %d.", ndim, LENGTH(degree));
