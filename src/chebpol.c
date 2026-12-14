@@ -71,12 +71,8 @@ static bool dct_fftw(const double *val, const int *dims, const int ndim, const R
 // The same transform without FFTW, by multiplying with a cosine matrix in each dimension
 static void dct_matrix(const double *val, const int *dims, const int ndim, const R_xlen_t ngrid, double *coef,
                        bool dct) {
-  double *src, *dest, *buf;
-  double **mat;
-  double beta = 0;
-
-  buf = (double *)R_alloc(ngrid, sizeof(double));
-  mat = (double **)R_alloc(ndim, sizeof(double *));
+  double *buf = (double *)R_alloc(ngrid, sizeof(double));
+  double **mat = (double **)R_alloc(ndim, sizeof(double *));
   // Create the needed transform matrices
   // reuse same dimension matrices
   for (int j = 0; j < ndim; j++) {
@@ -105,13 +101,10 @@ static void dct_matrix(const double *val, const int *dims, const int ndim, const
   // We will switch src and dest between coef and buf
   // We should end up with dest=coef, so if
   // ndim is odd we should start with src = coef, dest=buf
-  if ((ndim & 1) == 1) {
-    src = coef;
-    dest = buf;
-  } else {
-    src = buf;
-    dest = coef;
-  }
+  const bool odd = ndim % 2 == 1;
+  double *src = odd ? coef : buf;
+  double *dest = odd ? buf : coef;
+  double beta = 0;
   memcpy(dest, val, ngrid * sizeof(double));
   for (int i = ndim - 1; i >= 0; i--) {
     // transformation of dimension i, put in front
