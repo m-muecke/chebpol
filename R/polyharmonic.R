@@ -9,7 +9,7 @@ ipol_polyharmonic <- function(val, knots, k, ..., normalize = NA, nowarn = FALSE
   n_knots <- ncol(knots)
   n_dim <- nrow(knots)
   assert_length(val, n_knots, what = "knot")
-  domain <- knots_domain(knots)
+  domain <- apply(knots, 1L, range, simplify = FALSE)
   if (!is_number(k) || k == 0 || k > .Machine$integer.max) {
     stop("`k` must be a positive whole number or a negative number.")
   }

@@ -23,8 +23,6 @@ as_double <- function(x) {
   x
 }
 
-knots_domain <- function(knots) apply(knots, 1L, range, simplify = FALSE)
-
 grid_knots <- function(grid) {
   knots <- t(expand.grid(grid, KEEP.OUT.ATTRS = FALSE))
   rownames(knots) <- names(grid)

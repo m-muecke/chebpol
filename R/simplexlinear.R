@@ -24,5 +24,5 @@ ipol_simplexlinear <- function(val, knots, ..., blend = NULL) {
     .Call(c_eval_simplexlinear, x, knots, dtri, simplices, val, epol, blend, threads)
   }
   fun <- crate(fun, knots, dtri, simplices, val, n_dim, blends, default_blend)
-  new_interpolant(fun, method = "simplexlinear", arity = n_dim, domain = knots_domain(knots))
+  new_interpolant(fun, method = "simplexlinear", arity = n_dim, domain = apply(knots, 1L, range, simplify = FALSE))
 }
