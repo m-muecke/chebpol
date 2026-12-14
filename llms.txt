@@ -72,15 +72,22 @@ fh <- ipol(f, grid = grid, method = "fh", k = 3)
 ml <- ipol(f, grid = grid, method = "multilinear")
 
 s <- seq(-1, 1, length.out = 400)
+par(mar = c(4, 4, 1, 1))
 plot(s, f(s), type = "l", lwd = 2, xlab = "x", ylab = "f(x)")
 lines(s, ch(s), col = "red")
 lines(s, fh(s), col = "blue")
 lines(s, ml(s), col = "darkgreen")
+
+# each interpolant matches the function at its knots
+kn <- chebknots(15)[[1]]
+points(kn, f(kn), col = "red")
+points(grid[[1]], f(grid[[1]]), pch = 20)
 legend(
   "topright",
-  legend = c("Runge function", "Chebyshev", "Floater-Hormann", "Multilinear"),
-  col = c("black", "red", "blue", "darkgreen"),
-  lwd = c(2, 1, 1, 1),
+  legend = c("Runge function", "Chebyshev", "Floater-Hormann", "Multilinear", "Chebyshev knots", "Uniform knots"),
+  col = c("black", "red", "blue", "darkgreen", "red", "black"),
+  lwd = c(2, 1, 1, 1, NA, NA),
+  pch = c(NA, NA, NA, NA, 1, 20),
   bty = "n"
 )
 ```
