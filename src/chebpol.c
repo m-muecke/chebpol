@@ -852,7 +852,7 @@ SEXP c_eval_simplexlinear(SEXP x, SEXP knots, SEXP dtri, SEXP simplices, SEXP va
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
 #endif
-  SEXP out = PROTECT(Rf_allocVector(REALSXP, Rf_ncols(x)));
+  SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
   bool use_epol = Rf_asLogical(epol);
   blend_type btype = (blend_type)Rf_asInteger(blend);
