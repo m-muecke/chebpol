@@ -245,7 +245,7 @@ triangles (more generally on simplices).
 ``` r
 
 data(volcano)
-volc <- volcano[seq(1, nrow(volcano), 3), seq(1, ncol(volcano), 3)] / 10 #low res volcano
+volc <- volcano[seq(1, nrow(volcano), 3), seq(1, ncol(volcano), 3)] / 10 # low res volcano
 grid <- list(x = seq_len(nrow(volc)), y = seq_len(ncol(volc)))
 fh <- ipol(volc, grid = grid, method = "fh", k = 0)
 knots <- t(expand.grid(grid))
@@ -406,7 +406,7 @@ system.time(sin(a))
 ```
 
     ##    user  system elapsed 
-    ##   0.009   0.003   0.013
+    ##   0.008   0.002   0.011
 
 ``` r
 
@@ -414,7 +414,7 @@ system.time(f(a, threads = 2))
 ```
 
     ##    user  system elapsed 
-    ##   0.058   0.004   0.031
+    ##   0.050   0.002   0.027
 
 ## References
 

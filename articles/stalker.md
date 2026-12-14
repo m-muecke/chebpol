@@ -751,7 +751,7 @@ interpolation.
 ``` r
 
 data(volcano)
-volc <- volcano[seq(1, nrow(volcano), 3), seq(1, ncol(volcano), 3)] / 10 #low res volcano
+volc <- volcano[seq(1, nrow(volcano), 3), seq(1, ncol(volcano), 3)] / 10 # low res volcano
 grid <- list(x = seq_len(nrow(volc)), y = seq_len(ncol(volc)))
 ph <- ipol(volc, grid = grid, method = "polyharmonic", k = 2)
 st <- ipol(volc, grid = grid, method = "stalker")
