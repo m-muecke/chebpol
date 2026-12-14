@@ -26,15 +26,11 @@ static bool dct_fftw(const double *val, const int *dims, const int ndim, const R
     memcpy(coef, val, ngrid * sizeof(double));
     int stride = 1;
     for (int i = 0; i < ndim; i++) {
-      fftw_iodim dim;
-      fftw_plan plan;
-      fftw_r2r_kind kind = FFTW_REDFT10;
       const int tlen = dims[i];
       const R_xlen_t ntrans = ngrid / tlen;
-      dim.n = tlen;
-      dim.is = stride;
-      dim.os = stride;
-      plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, coef, coef, &kind, FFTW_ESTIMATE | FFTW_UNALIGNED);
+      const fftw_iodim dim = {.n = tlen, .is = stride, .os = stride};
+      fftw_r2r_kind kind = FFTW_REDFT10;
+      fftw_plan plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, coef, coef, &kind, FFTW_ESTIMATE | FFTW_UNALIGNED);
       if (plan == NULL) {
         if (tlen > 10000)
           Rf_warning("FFTW can't transform a dimension of length %d, falling back to a matrix product. This happens "
