@@ -285,7 +285,7 @@ points <- vapply(s, curve, numeric(4))
 wf <- apply(points, 2L, f)
 wml <- ml(points)
 wst <- st(points)
-plot(s, wf, type = "l") # function
+plot(s, wf, type = "l", ylab = "f(curve(s))") # function
 lines(s, wml, col = "blue") # multilinear interpolation
 lines(s, wst, col = "green", lty = 2) # hyperbolic stalker
 ```
@@ -370,7 +370,7 @@ rr <- runif(20)
 curve <- function(x) abs(cos(5 * pi * rr * x))
 s <- seq(0, 1, length.out = 1000)
 points <- vapply(s, curve, numeric(20))
-plot(s, apply(points, 2L, f), type = "l")
+plot(s, apply(points, 2L, f), type = "l", ylab = "f(curve(s))")
 lines(s, phs(points), col = "blue", lty = 2)
 ```
 

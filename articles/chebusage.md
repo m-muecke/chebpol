@@ -68,7 +68,7 @@ straightforward, we focus on the one-dimensional case. I.e. functions
 f <- function(x) 1 / mean(log1p(0.5 + sin(0.8 + 2.3 * pi * c(0.6, 1.4) * (x + 0.09)^3)^2))
 s <- seq(-1, 1, length.out = 1000)
 f_values <- vapply(s, f, numeric(1))
-plot(s, f_values, type = "l")
+plot(s, f_values, type = "l", xlab = "x", ylab = "f(x)")
 ```
 
 ![](chebusage_files/figure-html/fundef-1.png)
@@ -82,7 +82,7 @@ knots, that’s how polynomials are.
 
 ch30 <- ipol(f, dims = 30, method = "chebyshev")
 ch60 <- ipol(f, dims = 60, method = "chebyshev")
-plot(s, f_values, type = "l")
+plot(s, f_values, type = "l", xlab = "x", ylab = "f(x)")
 lines(s, ch30(s), col = "blue", lty = 2)
 lines(s, ch60(s), col = "red", lty = 2)
 legend("topleft", c("fun", "30 knots", "60 knots"), fill = c("black", "blue", "red"))
@@ -110,7 +110,7 @@ errors, so we better keep it small. We see some of the methods here:
 
 ``` r
 
-plot(s, f_values, type = "l")
+plot(s, f_values, type = "l", xlab = "x", ylab = "f(x)")
 uni <- ipol(f, dims = 20, method = "uniform")
 grid <- seq(-1, 1, length.out = 20)
 ml <- ipol(f, grid = grid, method = "multilinear")
@@ -406,7 +406,7 @@ system.time(sin(a))
 ```
 
     ##    user  system elapsed 
-    ##   0.008   0.003   0.011
+    ##   0.007   0.004   0.011
 
 ``` r
 
@@ -414,7 +414,7 @@ system.time(f(a, threads = 2))
 ```
 
     ##    user  system elapsed 
-    ##   0.053   0.001   0.028
+    ##   0.070   0.000   0.036
 
 ## References
 

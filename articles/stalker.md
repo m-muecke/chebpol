@@ -177,9 +177,10 @@ gradually creep back to \\r=2\\.
 In Figure 1 is a plot of some of the functions for the case \\v\_-=0\\,
 \\v\_+=1\\, with varying \\v_0\\ (the black dots).
 
-![Figure 1: Basis functions](stalker_files/figure-html/basis-1.png)
+![Figure 1: Basis functions with varying
+\$v_0\$](stalker_files/figure-html/basis-1.png)
 
-Figure 1: Basis functions
+Figure 1: Basis functions with varying \\v_0\\
 
 The dark blue curves are quadratic. The blue curves are monotonic, but
 with lowered degree. The light blue curves are non-monotonic with
@@ -194,9 +195,10 @@ If either \\v\_-\\ or \\v\_+\\ grows, \\\|b/c\|\\ converges to 1, so we
 will converge to the non-differentiable case. This dynamic can be seen
 in Figure 2.
 
-![Figure 2: Basis functions](stalker_files/figure-html/failure-1.png)
+![Figure 2: Basis functions with varying
+\$v\_-\$](stalker_files/figure-html/failure-1.png)
 
-Figure 2: Basis functions
+Figure 2: Basis functions with varying \\v\_-\\
 
 ## Overshoot and blending
 
