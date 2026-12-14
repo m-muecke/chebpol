@@ -267,7 +267,7 @@ back to $r=2$.
 In Figure 1 is a plot of some of the functions for the case $v_-=0$, $v_+=1$,
 with varying $v_0$ (the black dots).
 
-```{r basis, echo=FALSE, fig.dim=c(7, 5), fig.align='center', fig.cap='Figure 1: Basis functions'}
+```{r basis, echo=FALSE, fig.dim=c(7, 5), fig.align='center', fig.cap='Figure 1: Basis functions with varying $v_0$'}
 s <- seq(-1, 1, length.out = 100)
 plot(range(s), c(-0.7, 1.7), pch = "", xlab = "x", ylab = "y")
 v0 <- seq(-0.7, 1.7, length.out = 41)
@@ -316,7 +316,7 @@ If either $v_-$ or $v_+$ grows, $|b/c|$ converges to 1, so
 we will converge to the non-differentiable case. This dynamic can
 be seen in Figure 2.
 
-```{r failure, echo=FALSE, fig.dim=c(7, 5), fig.align='center', fig.cap='Figure 2: Basis functions'}
+```{r failure, echo=FALSE, fig.dim=c(7, 5), fig.align='center', fig.cap='Figure 2: Basis functions with varying $v_-$'}
 s <- seq(-1, 1, length.out = 100)
 vseq <- seq(-1, 1, length.out = 41)
 rr <- m <- v <- list()
