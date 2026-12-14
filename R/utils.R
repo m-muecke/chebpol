@@ -23,11 +23,7 @@ as_double <- function(x) {
   x
 }
 
-knots_domain <- function(knots) {
-  domain <- lapply(seq_len(nrow(knots)), \(i) range(knots[i, ]))
-  names(domain) <- rownames(knots)
-  domain
-}
+knots_domain <- function(knots) apply(knots, 1L, range, simplify = FALSE)
 
 grid_knots <- function(grid) {
   knots <- t(expand.grid(grid, KEEP.OUT.ATTRS = FALSE))
