@@ -322,17 +322,15 @@ static void make_stalker(const int ndim, const int *dims, const double **grid, c
         if (vplus == 0 && vmin == 0) {
           // constant zero
           deg = 2.0;
+        } else if (uniform) {
+          // A linear or nearly linear triple gets degree 2 from this formula and from stalker_degree().
+          deg = fabs((vplus - vmin) / (vplus + vmin));
+          if (deg < 1)
+            deg = 1;
+          if (ISNAN(deg) || deg > 2.0)
+            deg = 2.0;
         } else {
-          // general. A linear or nearly linear triple gets degree 2 from either formula.
-          if (uniform) {
-            deg = fabs((vplus - vmin) / (vplus + vmin));
-            if (deg < 1)
-              deg = 1;
-            if (ISNAN(deg) || deg > 2.0)
-              deg = 2.0;
-          } else {
-            deg = stalker_degree(hmin, hplus, vmin, vplus);
-          }
+          deg = stalker_degree(hmin, hplus, vmin, vplus);
         }
       } else {
         // non-monotonic
