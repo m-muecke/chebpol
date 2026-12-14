@@ -76,15 +76,9 @@ print.chebpol_interpolant <- function(x, ...) {
   defaults <- defaults[setdiff(names(defaults), c("x", "threads"))]
   if (length(defaults) > 0L) {
     # evaluated in the interpolant, since `degree = default_degree` refers to a value there
-    shown <- vapply(
-      names(defaults),
-      function(arg) {
-        value <- eval(defaults[[arg]], environment(x))
-        paste(arg, "=", deparse1(value))
-      },
-      character(1L)
-    )
-    cat("Defaults: ", paste(shown, collapse = ", "), "\n", sep = "")
+    values <- lapply(defaults, eval, environment(x))
+    shown <- paste(names(values), "=", vapply(values, deparse1, character(1L)))
+    cat("Defaults: ", toString(shown), "\n", sep = "")
   }
   invisible(x)
 }
