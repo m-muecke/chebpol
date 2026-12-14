@@ -313,29 +313,21 @@ static void fh_weights(const int last, const double *axis, const int degree, dou
 
 // Compute the weights for Floater-Hormann. Formula (18) of the FH-paper
 SEXP c_fh_weights(SEXP grid, SEXP degree, SEXP threads) {
-  if (LENGTH(grid) != LENGTH(degree))
-    Rf_error("`degree` must have length %d, one per dimension of `grid`, not %d.", LENGTH(grid), LENGTH(degree));
-
   const int ndim = LENGTH(grid);
-  const double *gridp[ndim];
-  int *dims = (int *)R_alloc(ndim, sizeof(int));
-  for (int i = 0; i < ndim; i++) {
-    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
-    dims[i] = LENGTH(VECTOR_ELT(grid, i));
-  }
-  double *wlist[ndim];
-  SEXP out = PROTECT(Rf_allocVector(VECSXP, ndim));
-  for (int i = 0; i < ndim; i++) {
-    SET_VECTOR_ELT(out, i, Rf_allocVector(REALSXP, dims[i]));
-    wlist[i] = REAL(VECTOR_ELT(out, i));
-  }
+  if (LENGTH(degree) != ndim)
+    Rf_error("`degree` must have length %d, one per dimension of `grid`, not %d.", ndim, LENGTH(degree));
 
   degree = PROTECT(Rf_coerceVector(degree, INTSXP));
   const int *degreep = INTEGER_RO(degree);
   int nthreads = Rf_asInteger(threads);
+  SEXP out = PROTECT(Rf_allocVector(VECSXP, ndim));
   for (int i = 0; i < ndim; i++) {
-    // The paper use index from 0 to n, i.e. n+1 knots in each dimension. Therefore dims[i]-1
-    fh_weights(dims[i] - 1, gridp[i], degreep[i], wlist[i], nthreads);
+    SEXP axis = VECTOR_ELT(grid, i);
+    const int n = LENGTH(axis);
+    SEXP w = Rf_allocVector(REALSXP, n);
+    SET_VECTOR_ELT(out, i, w);
+    // The paper indexes the knots from 0 to n, i.e. n + 1 knots in each dimension. Therefore n - 1.
+    fh_weights(n - 1, REAL_RO(axis), degreep[i], REAL(w), nthreads);
   }
 
   UNPROTECT(2);
