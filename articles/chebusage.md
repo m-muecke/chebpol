@@ -414,7 +414,7 @@ system.time(f(a, threads = 2))
 ```
 
     ##    user  system elapsed 
-    ##   0.054   0.001   0.028
+    ##   0.052   0.002   0.028
 
 ## References
 
