@@ -16,8 +16,8 @@ has_openmp()
 \code{TRUE} if chebpol was built with the library or with OpenMP, otherwise \code{FALSE}.
 }
 \description{
-chebpol can be compiled with or without two optional C libraries and OpenMP, each of which enables
-part of the package:
+chebpol can be compiled with or without two optional C libraries and OpenMP, each of which
+enables part of the package:
 }
 \details{
 \itemize{
@@ -34,8 +34,8 @@ the \code{threads} argument or the \code{chebpol.threads} option say.
 When chebpol is installed from source on Linux or macOS, FFTW and GSL are used if pkg-config
 finds them. To build without one, set the environment variable \code{CHEBPOL_DISABLE_FFTW} or
 \code{CHEBPOL_DISABLE_GSL} to a non-empty value before installing, or pass \code{--disable-fftw} or
-\code{--disable-gsl} in \code{configure.args}. OpenMP is used if R compiles packages with it, which the CRAN
-build of R for macOS does not do by default.
+\code{--disable-gsl} in \code{configure.args}. OpenMP is used if R compiles packages with it, which the
+CRAN build of R for macOS does not do by default.
 }
 \examples{
 has_fftw()

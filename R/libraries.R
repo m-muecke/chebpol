@@ -1,7 +1,7 @@
 #' Check which optional libraries chebpol was built with
 #'
-#' chebpol can be compiled with or without two optional C libraries and OpenMP, each of which enables
-#' part of the package:
+#' chebpol can be compiled with or without two optional C libraries and OpenMP, each of which
+#' enables part of the package:
 #'
 #' * FFTW computes Chebyshev coefficients with a fast DCT. Without it, `chebcoef()` and `ipol()`
 #'   with `method = "chebyshev"` use a matrix product, which is not feasible for high-degree
@@ -15,8 +15,8 @@
 #' When chebpol is installed from source on Linux or macOS, FFTW and GSL are used if pkg-config
 #' finds them. To build without one, set the environment variable `CHEBPOL_DISABLE_FFTW` or
 #' `CHEBPOL_DISABLE_GSL` to a non-empty value before installing, or pass `--disable-fftw` or
-#' `--disable-gsl` in `configure.args`. OpenMP is used if R compiles packages with it, which the CRAN
-#' build of R for macOS does not do by default.
+#' `--disable-gsl` in `configure.args`. OpenMP is used if R compiles packages with it, which the
+#' CRAN build of R for macOS does not do by default.
 #'
 #' @return `TRUE` if chebpol was built with the library or with OpenMP, otherwise `FALSE`.
 #' @export
