@@ -216,7 +216,7 @@ $(x_i)_{i=0}^N$, the interpolant can be written in barycentric form:
 
 $$L(x) = \frac{\sum_{i=0}^N f_i \frac{w_i}{(x-x_i)}}{\sum_{i=0}^N \frac{w_i}{(x-x_i)}},$$
 
-where the $w_i$’s are weights. It so happens that if the points $x_i$ are
+where the $w_i$ are weights. It so happens that if the points $x_i$ are
 $x_i = \cos(i\pi/N)$, the Chebyshev points of the second kind,
 the weights have alternating signs, with absolute values $|w_0| = |w_N| = 1$,
 and $|w_i| = 2$ for $0 < i < N$. See e.g. [@BT04]. In [@FH07, eq. 18] another
