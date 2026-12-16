@@ -848,11 +848,11 @@ SEXP c_eval_oldstalker(SEXP x, SEXP stalker, SEXP degree, SEXP blend, SEXP threa
       Rf_error("`degree = NA` on a non-uniform grid requires chebpol built with GSL.");
 #endif
   }
+  SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
+  double *outp = REAL(out);
 #ifdef HAVE_GSL
   gsl_error_handler_t *gslh = gsl_set_error_handler_off();
 #endif
-  SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
-  double *outp = REAL(out);
 #ifdef _OPENMP
 #pragma omp parallel for num_threads(nthreads) schedule(guided) if (npoints > 1 && nthreads > 1)
 #endif

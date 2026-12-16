@@ -1009,7 +1009,7 @@ SEXP c_make_simplexlinear(SEXP dtri, SEXP knots, SEXP threads) {
     // Copy all vertices into mat, with a final row of ones to LU-factorize
     // Preparation for transforming into barycentric coordinates
     for (int v = 0; v < nvert; v++) {
-      const double *knot = knotsp + (tri[v] - 1) * ndim;
+      const double *knot = knotsp + (R_xlen_t)(tri[v] - 1) * ndim;
       for (int j = 0; j < ndim; j++) {
         lumat[v * nvert + j] = knot[j];
         if (knot[j] < box[2 * j])
