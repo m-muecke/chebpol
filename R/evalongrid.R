@@ -46,7 +46,7 @@
 #' }
 #' # Standard Chebyshev grid
 #' evalongrid(f, dims = c(3, 5))
-#' # Then Chebyshev on [0,1] x [2,3]
+#' # Then Chebyshev on [0, 1] x [2, 3]
 #' evalongrid(f, dims = c(3, 5), intervals = list(c(0, 1), c(2, 3)))
 #' # And on my own grid
 #' grid <- list(sort(rnorm(3)), sort(rnorm(5)))

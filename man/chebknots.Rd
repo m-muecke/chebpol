@@ -32,7 +32,7 @@ may be a vector of length 2 rather than a list with a vector of length 2.
 \examples{
 # Standard knots for degree 3
 chebknots(4)
-# Knots in the interval [2,3] for degree 3
+# Knots in the interval [2, 3] for degree 3
 chebknots(4, intervals = c(2, 3))
 # Multivariate knots
 chebknots(c(x = 3, y = 4, z = 3))
