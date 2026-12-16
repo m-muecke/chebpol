@@ -222,16 +222,16 @@ be written in barycentric form:
 \\L(x) = \frac{\sum\_{i=0}^N f_i \frac{w_i}{(x-x_i)}}{\sum\_{i=0}^N
 \frac{w_i}{(x-x_i)}},\\
 
-where the \\w_i\\’s are weights. It so happens that if the points
-\\x_i\\ are \\x_i = \cos(i\pi/N)\\, the Chebyshev points of the second
-kind, the weights have alternating signs, with absolute values \\\|w_0\|
-= \|w_N\| = 1\\, and \\\|w_i\| = 2\\ for \\0 \< i \< N\\. See
-e.g. (Berrut and Trefethen 2004). In (Floater and Hormann 2007, eq. 18)
-another set of weights which corresponds to certain blending polynomials
-in rational interpolants are found. This is used in method `"fh"`. Here
-is an example with a Runge function. The depicted “stalker”
-interpolation is an attempt at a shape preserving interpolation
-described in another vignette.
+where the \\w_i\\ are weights. It so happens that if the points \\x_i\\
+are \\x_i = \cos(i\pi/N)\\, the Chebyshev points of the second kind, the
+weights have alternating signs, with absolute values \\\|w_0\| = \|w_N\|
+= 1\\, and \\\|w_i\| = 2\\ for \\0 \< i \< N\\. See e.g. (Berrut and
+Trefethen 2004). In (Floater and Hormann 2007, eq. 18) another set of
+weights which corresponds to certain blending polynomials in rational
+interpolants are found. This is used in method `"fh"`. Here is an
+example with a Runge function. The depicted “stalker” interpolation is
+an attempt at a shape preserving interpolation described in another
+vignette.
 
 ``` r
 

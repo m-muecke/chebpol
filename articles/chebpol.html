@@ -286,12 +286,12 @@ values <span class="math inline">\(f_i = f(x_i)\)</span> in some points
 be written in barycentric form:</p>
 <p><span class="math display">\[L(x) = \frac{\sum_{i=0}^N f_i
 \frac{w_i}{(x-x_i)}}{\sum_{i=0}^N \frac{w_i}{(x-x_i)}},\]</span></p>
-<p>where the <span class="math inline">\(w_i\)</span>’s are weights. It
-so happens that if the points <span class="math inline">\(x_i\)</span>
-are <span class="math inline">\(x_i = \cos(i\pi/N)\)</span>, the
-Chebyshev points of the second kind, the weights have alternating signs,
-with absolute values <span class="math inline">\(|w_0| = |w_N| =
-1\)</span>, and <span class="math inline">\(|w_i| = 2\)</span> for <span class="math inline">\(0 &lt; i &lt; N\)</span>. See e.g. <span class="citation">(Berrut and Trefethen 2004)</span>. In <span class="citation">(Floater and Hormann 2007, eq. 18)</span> another set
+<p>where the <span class="math inline">\(w_i\)</span> are weights. It so
+happens that if the points <span class="math inline">\(x_i\)</span> are
+<span class="math inline">\(x_i = \cos(i\pi/N)\)</span>, the Chebyshev
+points of the second kind, the weights have alternating signs, with
+absolute values <span class="math inline">\(|w_0| = |w_N| = 1\)</span>,
+and <span class="math inline">\(|w_i| = 2\)</span> for <span class="math inline">\(0 &lt; i &lt; N\)</span>. See e.g. <span class="citation">(Berrut and Trefethen 2004)</span>. In <span class="citation">(Floater and Hormann 2007, eq. 18)</span> another set
 of weights which corresponds to certain blending polynomials in rational
 interpolants are found. This is used in method <code>"fh"</code>. Here
 is an example with a Runge function. The depicted “stalker”
