@@ -95,7 +95,7 @@
 #' # a 3-dimensional 10x10x10 grid, first and third coordinate are non-uniform
 #' grid <- list(s, su, sort(1 - s))
 #'
-#' # make multilinear, Floater-Hormann, Chebyshev and polyharmonic spline.
+#' # make multilinear, Floater-Hormann, hyperbolic stalker, Chebyshev and polyharmonic interpolants
 #' ml2 <- ipol(f, grid = grid, method = "multilinear")
 #' fh2 <- ipol(f, grid = grid, method = "fh")
 #' hst <- ipol(f, grid = grid, method = "hstalker")
