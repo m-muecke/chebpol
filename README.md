@@ -5,9 +5,9 @@
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/m-muecke/chebpol/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/m-muecke/chebpol/actions/workflows/R-CMD-check.yaml)
 [![CRAN status](https://www.r-pkg.org/badges/version/chebpol)](https://CRAN.R-project.org/package=chebpol)
 [![R-universe version](https://m-muecke.r-universe.dev/chebpol/badges/version)](https://m-muecke.r-universe.dev/chebpol)
+[![R-CMD-check](https://github.com/m-muecke/chebpol/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/m-muecke/chebpol/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/m-muecke/chebpol/graph/badge.svg)](https://app.codecov.io/gh/m-muecke/chebpol)
 <!-- badges: end -->
