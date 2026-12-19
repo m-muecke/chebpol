@@ -11,15 +11,15 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/m-muecke/chebpol/blob/v3.0.1/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/m-muecke/chebpol/blob/master/DESCRIPTION)
 
 Mücke M, Gaure S (2026). *chebpol: Multivariate Interpolation*. R
-package version 3.0.1, <https://m-muecke.github.io/chebpol/>.
+package version 3.0.1.9000, <https://m-muecke.github.io/chebpol/>.
 
     @Manual{,
       title = {chebpol: Multivariate Interpolation},
       author = {Maximilian Mücke and Simen Gaure},
       year = {2026},
-      note = {R package version 3.0.1},
+      note = {R package version 3.0.1.9000},
       url = {https://m-muecke.github.io/chebpol/},
     }
