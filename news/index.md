@@ -2,6 +2,8 @@
 
 ## chebpol 3.0.1
 
+CRAN release: 2026-12-18
+
 - The stalker vignette builds again with R-devel, where
   `splinefun(method = "mono")` no longer matches a single method.
 
