@@ -1,3 +1,5 @@
+# chebpol (development version)
+
 # chebpol 3.0.1
 
 * The stalker vignette builds again with R-devel, where `splinefun(method = "mono")` no longer matches a single method.
