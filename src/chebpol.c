@@ -29,8 +29,7 @@ static bool dct_fftw(const double *val, const int *dims, const int ndim, const R
       const int tlen = dims[i];
       const R_xlen_t ntrans = ngrid / tlen;
       const fftw_iodim dim = {.n = tlen, .is = stride, .os = stride};
-      fftw_r2r_kind kind = FFTW_REDFT10;
-      fftw_plan plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, coef, coef, &kind, FFTW_ESTIMATE | FFTW_UNALIGNED);
+      plan = fftw_plan_guru_r2r(1, &dim, 0, NULL, coef, coef, kind, FFTW_ESTIMATE | FFTW_UNALIGNED);
       if (plan == NULL) {
         if (tlen > 10000)
           Rf_warning("FFTW can't transform a dimension of length %d, falling back to a matrix product. This happens "
@@ -467,6 +466,7 @@ static double eval_polyharmonic(const double *x, const double *knots, const doub
     sum += lw[i + 1] * (x[i] - center[i]);
   return sum;
 }
+
 SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP center, SEXP k, SEXP threads) {
   const double *xp = REAL_RO(x);
   const double *knotsp = REAL_RO(knots);
@@ -621,7 +621,7 @@ static double eval_multilinear(const double *x, const int ndim, const int *dims,
     // We should find its weight
     // it's a product of the weights from each dimension
     R_xlen_t corner = hi_corner;
-    R_xlen_t stride = 1;
+    stride = 1;
     double cw = 1;
     for (int j = 0; j < ndim; j++) {
       if ((1 << j) & i) {

@@ -347,6 +347,7 @@ static void make_stalker(const int ndim, const int *dims, const double **grid, c
     stride *= dims[i];
   }
 }
+
 static double eval_stalker(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
                            blend_type blend, const double *b, const double *c, const double *degree) {
   // loop over the corners of the hypercube surrounding x.
@@ -383,7 +384,7 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
     // i is a corner represented as ndim bits
     // bit j is 1 if above in dimension j, 0 if below
     // Find the position and weight of the corner
-    R_xlen_t stride = 1;
+    stride = 1;
     R_xlen_t corner = lo_corner;
     double cw = 1.0;
     for (int j = 0; j < ndim; j++) {
@@ -536,7 +537,7 @@ static double eval_hstalker(const double *x, const int ndim, const int *dims, co
     // i is a corner represented as ndim bits
     // bit j is 1 if above in dimension j, 0 if below
     // Find the position and weight of the corner
-    R_xlen_t stride = 1;
+    stride = 1;
     R_xlen_t corner = lo_corner;
     double cw = 1.0;
     for (int j = 0; j < ndim; j++) {
