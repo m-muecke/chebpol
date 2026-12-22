@@ -1,5 +1,7 @@
 # chebpol (development version)
 
+* `ipol()` interpolants created with `method = "simplexlinear"` now extrapolate with `epol = TRUE` when the closest knot is not part of the triangulation, e.g. because `knots` contains duplicates. Previously they returned `NA` there.
+
 # chebpol 3.0.1
 
 * The stalker vignette builds again with R-devel, where `splinefun(method = "mono")` no longer matches a single method.

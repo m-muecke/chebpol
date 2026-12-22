@@ -741,9 +741,18 @@ static double extrapolate_simplex(const double *x, const double *knots, const in
   R_xlen_t vertex = 0;
   while (vertex < nvertices && dtri[vertex] != nearknot + 1)
     vertex++;
-  // the triangulation can leave out a knot
-  if (vertex == nvertices)
-    return NA_REAL;
+  // the triangulation can leave out a knot, such as a duplicate, so use the closest knot it has
+  if (vertex == nvertices) {
+    vertex = 0;
+    mindist = INFINITY;
+    for (R_xlen_t i = 0; i < nvertices; i++) {
+      const double dist = squared_distance(x, knots + (R_xlen_t)(dtri[i] - 1) * ndim, ndim);
+      if (dist < mindist) {
+        mindist = dist;
+        vertex = i;
+      }
+    }
+  }
 
   const R_xlen_t simplex = vertex / nvert;
   const int *tri = dtri + simplex * nvert;

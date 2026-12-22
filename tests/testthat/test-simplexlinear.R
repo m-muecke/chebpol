@@ -38,6 +38,18 @@ test_that("simplex linear interpolation only extrapolates when asked", {
   expect_equal(sl(outside, epol = TRUE), f(outside))
 })
 
+test_that("simplex linear interpolation extrapolates next to duplicated knots", {
+  skip_if_not_installed("geometry")
+  withr::local_seed(42)
+  f <- function(x) 1 + 2 * x[1] - 3 * x[2]
+  knots <- matrix(runif(200, -1, 1), 2)
+  # the triangulation leaves out one knot of each pair, and geometry warns about it
+  sl <- suppressWarnings(ipol(f, knots = cbind(knots, knots), method = "simplexlinear"))
+  angle <- seq(0, 2, length.out = 50)
+  outside <- 3 * rbind(cospi(angle), sinpi(angle))
+  expect_equal(sl(outside, epol = TRUE), apply(outside, 2, f))
+})
+
 test_that("simplex linear interpolants error when epol is not TRUE or FALSE", {
   skip_if_not_installed("geometry")
   sl <- ipol(sum, knots = cbind(c(0, 0), c(1, 0), c(0, 1)), method = "simplexlinear")
