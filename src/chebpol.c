@@ -730,6 +730,38 @@ static double simplex_value(const double *bary, const int *tri, const double *va
   return sum / wsum;
 }
 
+static double extrapolate_simplex(const double *x, const double *knots, const int *dtri, const double *lumats,
+                                  const int *pivots, const double *val, const int ndim, const int nsimplex,
+                                  const int nknots) {
+  double mindist = INFINITY;
+  int nearknot = 0;
+  for (int k = 0; k < nknots; k++) {
+    const double dist = squared_distance(x, knots + (R_xlen_t)k * ndim, ndim);
+    if (dist < mindist) {
+      mindist = dist;
+      nearknot = k;
+    }
+  }
+
+  const int nvert = ndim + 1;
+  const R_xlen_t nvertices = (R_xlen_t)nsimplex * nvert;
+  R_xlen_t vertex = 0;
+  while (vertex < nvertices && dtri[vertex] != nearknot + 1)
+    vertex++;
+  // the triangulation can leave out a knot
+  if (vertex == nvertices)
+    return NA_REAL;
+
+  const R_xlen_t simplex = vertex / nvert;
+  const int *tri = dtri + simplex * nvert;
+  double bary[nvert];
+  barycentric(x, simplex, lumats, pivots, ndim, bary);
+  double sum = 0;
+  for (int d = 0; d < nvert; d++)
+    sum += bary[d] * val[tri[d] - 1];
+  return sum;
+}
+
 static double eval_simplexlinear(const double *x, const double *knots, const int *dtri, const double *lumats,
                                  const int *pivots, const double *bbox, bool epol, const double *val, const int ndim,
                                  const int nsimplex, int nknots, blend_type blend, const simplex_grid *sg) {
@@ -760,39 +792,7 @@ static double eval_simplexlinear(const double *x, const double *knots, const int
     }
   }
 
-  if (epol) {
-    // Find the closest knot
-    double mindist = INFINITY;
-    int nearknot = 0;
-    for (int k = 0; k < nknots; k++) {
-      const double dist = squared_distance(x, knots + (R_xlen_t)k * ndim, ndim);
-      if (dist < mindist) {
-        mindist = dist;
-        nearknot = k;
-      }
-    }
-
-    R_xlen_t nearest = -1;
-    for (R_xlen_t simplex = 0; simplex < nsimplex; simplex++) {
-      for (int j = 0; j < nvert; j++)
-        if (dtri[simplex * nvert + j] == nearknot + 1) {
-          nearest = simplex;
-          break;
-        }
-      if (nearest != -1)
-        break;
-    }
-
-    if (nearest == -1)
-      return NA_REAL;
-    const int *tri = dtri + nearest * nvert;
-    barycentric(x, nearest, lumats, pivots, ndim, bary);
-    double sum = 0;
-    for (int d = 0; d < nvert; d++)
-      sum += bary[d] * val[tri[d] - 1];
-    return sum;
-  }
-  return NA_REAL;
+  return epol ? extrapolate_simplex(x, knots, dtri, lumats, pivots, val, ndim, nsimplex, nknots) : NA_REAL;
 }
 
 SEXP c_eval_simplexlinear(SEXP x, SEXP knots, SEXP dtri, SEXP simplices, SEXP val, SEXP epol, SEXP blend,
