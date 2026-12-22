@@ -60,7 +60,6 @@ static inline int count_points(SEXP x, const int ndim) {
   return 1;
 }
 
-// Fill in the length and the knots of each dimension of the grid. Returns the number of grid points.
 static inline R_xlen_t read_grid(SEXP grid, int *dims, const double **gridp) {
   R_xlen_t ngrid = 1;
   for (int i = 0; i < LENGTH(grid); i++) {

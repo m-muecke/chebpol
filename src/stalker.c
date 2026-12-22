@@ -413,7 +413,6 @@ static void make_hstalker(const int ndim, const int *dims, const double **grid, 
       // evaluating it would give 0 / 0.
       if (fabs(p) <= 4 * DBL_EPSILON || fabs(m) <= 4 * DBL_EPSILON)
         continue;
-      // the ratio of the signed steps to the neighboring grid points
       const double ratio = (axis[idx - 1] - axis[idx]) / (axis[idx + 1] - axis[idx]);
       // ratio < 0, so no terms cancel in p - m for a monotonic triple, nor in D for a non-monotonic one
       const double D = ratio * p - m;
@@ -567,7 +566,6 @@ static double eval_oldstalker(const double *x, const int ndim, const int *dims, 
   return w * vlo + (1 - w) * vhi;
 }
 
-// Read a grid with at least two points in each dimension, and check that val has one value per grid point
 static R_xlen_t read_stalker_grid(SEXP grid, SEXP val, int *dims, const double **gridp) {
   const R_xlen_t ngrid = read_grid(grid, dims, gridp);
   for (int i = 0; i < LENGTH(grid); i++)
