@@ -997,8 +997,6 @@ SEXP c_make_simplexlinear(SEXP dtri, SEXP knots, SEXP threads) {
   for (R_xlen_t simplex = 0; simplex < nsimplex; simplex++) {
     const int *tri = dtrip + simplex * nvert;
     int *pivot = pivots + simplex * nvert;
-    for (int j = 0; j < nvert; j++)
-      pivot[j] = j + 1;
     double *lumat = lumats + simplex * nvert * nvert;
     int info;
     double *box = bbox + simplex * 2 * ndim;
