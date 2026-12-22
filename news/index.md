@@ -2,6 +2,12 @@
 
 ## chebpol (development version)
 
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  interpolants created with `method = "simplexlinear"` now extrapolate
+  with `epol = TRUE` when the closest knot is not part of the
+  triangulation, e.g. because `knots` contains duplicates. Previously
+  they returned `NA` there.
+
 ## chebpol 3.0.1
 
 CRAN release: 2026-12-18

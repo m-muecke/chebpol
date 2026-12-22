@@ -52,7 +52,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="chebpol-development-version">chebpol (development version)<a class="anchor" aria-label="anchor" href="#chebpol-development-version"></a></h2>
-</div>
+<ul><li>
+<code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "simplexlinear"</code> now extrapolate with <code>epol = TRUE</code> when the closest knot is not part of the triangulation, e.g. because <code>knots</code> contains duplicates. Previously they returned <code>NA</code> there.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="3.0.1" id="chebpol-301">chebpol 3.0.1<a class="anchor" aria-label="anchor" href="#chebpol-301"></a></h2><p class="text-muted">CRAN release: 2026-12-18</p>
 <ul><li>The stalker vignette builds again with R-devel, where <code>splinefun(method = "mono")</code> no longer matches a single method.</li>
