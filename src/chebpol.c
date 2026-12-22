@@ -237,13 +237,7 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   if (ndim <= 0)
     Rf_error("`val` must have at least one dimension.");
   const int *dims = INTEGER_RO(dim);
-  if (Rf_isMatrix(x)) {
-    if (ndim != Rf_nrows(x))
-      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
-  } else {
-    if (ndim != LENGTH(x))
-      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
-  }
+  const int npoints = count_points(x, ndim);
   // This shouldn't happen, but we check it anyway since we'll bomb if it's wrong
   for (int i = 0; i < ndim; i++)
     ngrid *= dims[i];
@@ -264,7 +258,6 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
     weightsp[i] = REAL_RO(w);
   }
   const double *xp = REAL_RO(x);
-  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
 #ifdef _OPENMP
@@ -374,13 +367,7 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
   if (ndim <= 0)
     Rf_error("`coef` must have at least one dimension.");
   const int *dims = INTEGER_RO(dim);
-  if (Rf_isMatrix(x)) {
-    if (ndim != Rf_nrows(x))
-      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
-  } else {
-    if (ndim != LENGTH(x))
-      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
-  }
+  const int npoints = count_points(x, ndim);
   // This shouldn't happen, but we check it anyway since we'll bomb if it's wrong
   for (int i = 0; i < ndim; i++)
     ncoef *= dims[i];
@@ -389,7 +376,6 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
              (long long)XLENGTH(coef));
 
   const double *xp = REAL_RO(x);
-  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
 #ifdef _OPENMP
@@ -482,14 +468,7 @@ SEXP c_eval_polyharmonic(SEXP x, SEXP knots, SEXP w, SEXP lw, SEXP center, SEXP 
     Rf_error("The linear term needs one intercept, %d slopes, and %d center coordinates.", ndim, ndim);
   if (LENGTH(w) != nknots)
     Rf_error("The weights must have length %d, one per knot, not %d.", nknots, LENGTH(w));
-  if (Rf_isMatrix(x)) {
-    if (Rf_nrows(x) != ndim)
-      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
-  } else {
-    if (LENGTH(x) != ndim)
-      Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
-  }
-  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
+  const int npoints = count_points(x, ndim);
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
 
@@ -651,10 +630,7 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
     Rf_error("`val` must be numeric.");
   if (!Rf_isReal(x))
     Rf_error("`x` must be numeric.");
-  if (Rf_isMatrix(x) && Rf_nrows(x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
-  if (!Rf_isMatrix(x) && LENGTH(x) != ndim)
-    Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
+  const int npoints = count_points(x, ndim);
 
   for (int i = 0; i < ndim; i++) {
     dims[i] = LENGTH(VECTOR_ELT(grid, i));
@@ -664,7 +640,6 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
 
   if (XLENGTH(val) != ngrid)
     Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
-  const int npoints = Rf_isMatrix(x) ? Rf_ncols(x) : 1;
   const double *xp = REAL_RO(x);
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
@@ -829,9 +804,7 @@ SEXP c_eval_simplexlinear(SEXP x, SEXP knots, SEXP dtri, SEXP simplices, SEXP va
   const double *bbox = REAL_RO(VECTOR_ELT(simplices, SIMPLEX_BBOX));
   const double *xp = REAL_RO(x);
   const int ndim = Rf_nrows(knots);
-  const int npoints = Rf_ncols(x);
-  if (Rf_nrows(x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+  const int npoints = count_points(x, ndim);
   const int nknots = Rf_ncols(knots);
   if (XLENGTH(val) != nknots)
     Rf_error("`val` must have one value per knot (%d), not %lld.", nknots, (long long)XLENGTH(val));

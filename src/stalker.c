@@ -731,7 +731,6 @@ SEXP c_make_hstalker(SEXP val, SEXP grid) {
 
 SEXP c_eval_stalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
   const double *xp = REAL_RO(x);
-  const int npoints = Rf_ncols(x);
   blend_type btype = (blend_type)Rf_asInteger(blend);
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
@@ -742,8 +741,7 @@ SEXP c_eval_stalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
   const double *valp = REAL_RO(VECTOR_ELT(stalker, STALKER_VAL));
   SEXP grid = VECTOR_ELT(stalker, STALKER_GRID);
   const int ndim = LENGTH(grid);
-  if (Rf_nrows(x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+  const int npoints = count_points(x, ndim);
   const double *gridp[ndim];
   for (int i = 0; i < ndim; i++)
     gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
@@ -767,7 +765,6 @@ SEXP c_eval_stalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
 
 SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
   const double *xp = REAL_RO(x);
-  const int npoints = Rf_ncols(x);
   blend_type btype = (blend_type)Rf_asInteger(blend);
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
@@ -778,8 +775,7 @@ SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
   const double *valp = REAL_RO(VECTOR_ELT(stalker, HSTALKER_VAL));
   SEXP grid = VECTOR_ELT(stalker, HSTALKER_GRID);
   const int ndim = LENGTH(grid);
-  if (Rf_nrows(x) != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+  const int npoints = count_points(x, ndim);
   const double *gridp[ndim];
   for (int i = 0; i < ndim; i++)
     gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
@@ -802,8 +798,6 @@ SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
 
 SEXP c_eval_oldstalker(SEXP x, SEXP stalker, SEXP degree, SEXP blend, SEXP threads) {
   const double *xp = REAL_RO(x);
-  const int nrows = Rf_nrows(x);
-  const int npoints = Rf_ncols(x);
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
 #endif
@@ -816,8 +810,7 @@ SEXP c_eval_oldstalker(SEXP x, SEXP stalker, SEXP degree, SEXP blend, SEXP threa
   SEXP uniform = VECTOR_ELT(stalker, OLDSTALKER_UNIFORM);
   blend_type btype = (blend_type)Rf_asInteger(blend);
   const int ndim = LENGTH(grid);
-  if (nrows != ndim)
-    Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, nrows);
+  const int npoints = count_points(x, ndim);
 
   int dims[ndim];
   R_xlen_t ngrid = 1;

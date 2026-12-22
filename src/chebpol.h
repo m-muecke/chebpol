@@ -49,6 +49,17 @@ typedef enum {
   BLEND_MEAN = 5
 } blend_type;
 
+static inline int count_points(SEXP x, const int ndim) {
+  if (Rf_isMatrix(x)) {
+    if (Rf_nrows(x) != ndim)
+      Rf_error("`x` must have %d rows, one per dimension, not %d.", ndim, Rf_nrows(x));
+    return Rf_ncols(x);
+  }
+  if (LENGTH(x) != ndim)
+    Rf_error("`x` must have length %d, one per dimension, not %d.", ndim, LENGTH(x));
+  return 1;
+}
+
 // Index i of the grid interval [axis[i], axis[i + 1]) that holds x, clamped to 0 .. n - 2.
 static inline int find_interval(const double *axis, const int n, const double x) {
   int lo = 0, hi = n - 1;
