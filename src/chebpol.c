@@ -619,7 +619,6 @@ static double eval_multilinear(const double *x, const int ndim, const int *dims,
 
 SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
   const int ndim = LENGTH(grid);
-  R_xlen_t ngrid = 1;
   int dims[ndim];
 #ifdef _OPENMP
   int nthreads = Rf_asInteger(threads);
@@ -631,13 +630,7 @@ SEXP c_eval_multilinear(SEXP x, SEXP grid, SEXP val, SEXP blend, SEXP threads) {
   if (!Rf_isReal(x))
     Rf_error("`x` must be numeric.");
   const int npoints = count_points(x, ndim);
-
-  for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(grid, i));
-    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
-    ngrid *= dims[i];
-  }
-
+  const R_xlen_t ngrid = read_grid(grid, dims, gridp);
   if (XLENGTH(val) != ngrid)
     Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
   const double *xp = REAL_RO(x);

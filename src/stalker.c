@@ -265,86 +265,39 @@ static double oldstalker_basis(double x, double vmin, double v0, double vplus, d
   return oldstalker_basis_uniform(x, vmin, v0, vplus, dplus);
 }
 
-static void make_stalker(const int ndim, const int *dims, const double **grid, const double *val, double *b, double *c,
-                         double *degree, int depth, int *point) {
-  // Loop over every grid point
-  // In each grid point, find the function living there, i.e. b, c and degree for each dimension.
-  // Recurse over the dimensions to visit every grid point
-  if (depth < ndim) {
-    for (int i = 0; i < dims[depth]; i++) {
-      point[depth] = i;
-      make_stalker(ndim, dims, grid, val, b, c, degree, depth + 1, point);
-    }
-    return;
-  }
+// Find the parameters of the stalker in each grid point, i.e. b, c and degree for each dimension.
+static void make_stalker(const int ndim, const int *dims, const double **grid, const double *val, const R_xlen_t ngrid,
+                         double *b, double *c, double *degree) {
+  for (R_xlen_t pos = 0; pos < ngrid; pos++) {
+    double *bb = &b[ndim * pos], *cc = &c[ndim * pos], *degs = &degree[ndim * pos];
+    R_xlen_t stride = 1;
+    for (int i = 0; i < ndim; stride *= dims[i], i++) {
+      const double *axis = grid[i];
+      const int idx = (int)(pos / stride % dims[i]);
 
-  // What is the index of the point?  (We could do this in the recursion as well).
-  R_xlen_t pos = 0, stride = 1;
-
-  for (int i = 0; i < ndim; i++) {
-    pos += point[i] * stride;
-    stride *= dims[i];
-  }
-
-  // Inner loop, we have a grid point in 'point'
-  // loop over the dimensions, collecting b, c and degree
-  double *bb = &b[ndim * pos], *cc = &c[ndim * pos], *degs = &degree[ndim * pos];
-  stride = 1;
-
-  for (int i = 0; i < ndim; i++) {
-    const double *axis = grid[i];
-    int idx = point[i];
-
-    // Check border, we do it linearly there
-    if (idx == 0) {
-      // Nothing below us, we are linear upwards
-      bb[i] = (val[pos + stride] - val[pos]) / (axis[idx + 1] - axis[idx]);
-      cc[i] = degs[i] = 0.0;
-
-    } else if (idx == dims[i] - 1) {
-      // Nothing above us, linear downwards
-      bb[i] = (val[pos - stride] - val[pos]) / (axis[idx - 1] - axis[idx]);
-      cc[i] = degs[i] = 0.0;
-    } else {
-      // interior grid point
-      double v0 = val[pos];
-      double vplus = val[pos + stride] - v0;
-      double vmin = val[pos - stride] - v0;
-      // the signed steps to the neighboring grid points, hmin < 0 < hplus
-      double hplus = axis[idx + 1] - axis[idx];
-      double hmin = axis[idx - 1] - axis[idx];
-      bool uniform = fabs(hplus + hmin) < STALKER_EPS * hplus;
-      double deg;
-
-      // If non-monotonic, simulate monotonic by changing sign on vmin when computing the degree
-      if (sgn(vplus) * sgn(vmin) <= 0) {
-        // monotonic
-        if (vplus == 0 && vmin == 0) {
-          // constant zero
-          deg = 2.0;
-        } else if (uniform) {
-          // A linear or nearly linear triple gets degree 2 from this formula and from stalker_degree().
-          deg = fabs((vplus - vmin) / (vplus + vmin));
-          if (deg < 1)
-            deg = 1;
-          if (ISNAN(deg) || deg > 2.0)
-            deg = 2.0;
-        } else {
-          deg = stalker_degree(hmin, hplus, vmin, vplus);
-        }
-      } else {
-        // non-monotonic
-        // At the outset, the degree is 2
-        // But if we change sign on vmin, and the resulting monotonic triple
-        // can't be handled by degree 2, we use the degree from there
-        deg = stalker_degree(hmin, hplus, -vmin, vplus);
+      if (idx == 0 || idx == dims[i] - 1) {
+        // linear towards the only neighbor at the ends of the grid
+        const int step = idx == 0 ? 1 : -1;
+        bb[i] = (val[pos + step * stride] - val[pos]) / (axis[idx + step] - axis[idx]);
+        cc[i] = degs[i] = 0.0;
+        continue;
       }
-      degs[i] = deg;
+
+      const double vplus = val[pos + stride] - val[pos];
+      const double vmin = val[pos - stride] - val[pos];
+      // the signed steps to the neighboring grid points, hmin < 0 < hplus
+      const double hplus = axis[idx + 1] - axis[idx];
+      const double hmin = axis[idx - 1] - axis[idx];
+      // A non-monotonic triple gets the degree of the monotonic triple with the sign of vmin changed. A constant
+      // triple is zero with any degree, and has no solution.
+      const bool monotonic = sgn(vplus) * sgn(vmin) <= 0;
+      const bool constant = vplus == 0 && vmin == 0;
+      const double deg = constant ? 2.0 : stalker_degree(hmin, hplus, monotonic ? vmin : -vmin, vplus);
       const double ratio_power = abs_pow(hplus / hmin, deg);
+      degs[i] = deg;
       bb[i] = (vplus - vmin * ratio_power) / (hplus - hmin * ratio_power);
       cc[i] = (hplus * vmin - hmin * vplus) / (hplus * abs_pow(hmin, deg) - hmin * abs_pow(hplus, deg));
     }
-    stride *= dims[i];
   }
 }
 
@@ -427,75 +380,54 @@ static double eval_stalker(const double *x, const int ndim, const int *dims, con
 // of the step to the next grid point, or to the previous one at the upper end of the grid. It turns into a line or a
 // parabola as c goes to 0, so nearly linear and nearly parabolic values need no special case. a and b are on the
 // scale of the values and c has no unit, so no coefficient overflows on a very fine or very coarse grid.
-static void make_hstalker(const int ndim, const int *dims, const double **grid, const double *val, double *a, double *b,
-                          double *c, int depth, int *point) {
-  // Recurse over the dimensions to visit every grid point
-  if (depth < ndim) {
-    for (int i = 0; i < dims[depth]; i++) {
-      point[depth] = i;
-      make_hstalker(ndim, dims, grid, val, a, b, c, depth + 1, point);
-    }
-    return;
-  }
+static void make_hstalker(const int ndim, const int *dims, const double **grid, const double *val, const R_xlen_t ngrid,
+                          double *a, double *b, double *c) {
+  for (R_xlen_t pos = 0; pos < ngrid; pos++) {
+    double *aa = &a[ndim * pos], *bb = &b[ndim * pos], *cc = &c[ndim * pos];
+    R_xlen_t stride = 1;
+    for (int i = 0; i < ndim; stride *= dims[i], i++) {
+      const double *axis = grid[i];
+      const int idx = (int)(pos / stride % dims[i]);
+      aa[i] = bb[i] = cc[i] = 0.0;
 
-  // What is the index of the point?  (We could do this in the recursion as well).
-  R_xlen_t pos = 0, stride = 1;
+      // linear towards the only neighbor at the ends of the grid
+      if (idx == 0) {
+        aa[i] = val[pos + stride] - val[pos];
+        continue;
+      }
+      if (idx == dims[i] - 1) {
+        aa[i] = val[pos] - val[pos - stride];
+        continue;
+      }
 
-  for (int i = 0; i < ndim; i++) {
-    pos += point[i] * stride;
-    stride *= dims[i];
-  }
-
-  // Inner loop, we have a grid point in 'point'
-  // loop over the dimensions, collecting a, b and c
-
-  double *aa = &a[ndim * pos], *bb = &b[ndim * pos], *cc = &c[ndim * pos];
-  stride = 1;
-  for (int i = 0; i < ndim; i++) {
-    const double *axis = grid[i];
-    int idx = point[i];
-    aa[i] = bb[i] = cc[i] = 0.0;
-
-    // Check border, we do it linearly there
-    if (idx == 0) {
-      // Nothing below us, we are linear upwards
-      aa[i] = val[pos + stride] - val[pos];
-    } else if (idx == dims[i] - 1) {
-      // Nothing above us, linear downwards
-      aa[i] = val[pos] - val[pos - stride];
-    } else {
-      // interior grid point
-      double v0 = val[pos];
-      double vplus = val[pos + stride] - v0;
-      double vmin = val[pos - stride] - v0;
-      // the signed steps to the neighboring grid points, hmin < 0 < hplus
-      double hplus = axis[idx + 1] - axis[idx];
-      double hmin = axis[idx - 1] - axis[idx];
+      const double vplus = val[pos + stride] - val[pos];
+      const double vmin = val[pos - stride] - val[pos];
       // Work with f / vscale, so that the intermediate products do not depend on the scale of the values. The
-      // function is constant zero when vscale is 0.
+      // function is constant zero when vscale is 0, or NaN because both neighbors are missing.
       const double vscale = fmax(fabs(vplus), fabs(vmin));
-      if (vscale > 0) {
-        const double p = vplus / vscale;
-        const double m = vmin / vscale;
-        const double ratio = hmin / hplus;
-        // ratio < 0, so no terms cancel in p - m for a monotonic triple, nor in D for a non-monotonic one
-        const double D = ratio * p - m;
-        if (fabs(p) <= 4 * DBL_EPSILON || fabs(m) <= 4 * DBL_EPSILON) {
-          // Flat towards one neighbor. The hyperbola degenerates to zero with its pole on the
-          // other neighbor, where evaluating it would give 0 / 0.
-        } else if (p * m <= 0) {
-          // Monotonic, a hyperbola through the grid point. It is a line when D is 0.
-          aa[i] = -p * m * (ratio - 1) / (ratio * (p - m)) * vscale;
-          cc[i] = -D / (ratio * (p - m));
-        } else {
-          // Non-monotonic, a hyperbola with its extremum in the grid point. It is a parabola when D2 is 0.
-          const double D2 = ratio * ratio * p - m;
-          bb[i] = -p * m * (ratio - 1) / (ratio * D) * vscale;
-          cc[i] = -D2 / (ratio * D);
-        }
+      if (!(vscale > 0))
+        continue;
+      const double p = vplus / vscale;
+      const double m = vmin / vscale;
+      // Flat towards one neighbor. The hyperbola degenerates to zero with its pole on the other neighbor, where
+      // evaluating it would give 0 / 0.
+      if (fabs(p) <= 4 * DBL_EPSILON || fabs(m) <= 4 * DBL_EPSILON)
+        continue;
+      // the ratio of the signed steps to the neighboring grid points
+      const double ratio = (axis[idx - 1] - axis[idx]) / (axis[idx + 1] - axis[idx]);
+      // ratio < 0, so no terms cancel in p - m for a monotonic triple, nor in D for a non-monotonic one
+      const double D = ratio * p - m;
+      if (p * m <= 0) {
+        // Monotonic, a hyperbola through the grid point. It is a line when D is 0.
+        aa[i] = -p * m * (ratio - 1) / (ratio * (p - m)) * vscale;
+        cc[i] = -D / (ratio * (p - m));
+      } else {
+        // Non-monotonic, a hyperbola with its extremum in the grid point. It is a parabola when D2 is 0.
+        const double D2 = ratio * ratio * p - m;
+        bb[i] = -p * m * (ratio - 1) / (ratio * D) * vscale;
+        cc[i] = -D2 / (ratio * D);
       }
     }
-    stride *= dims[i];
   }
 }
 
@@ -635,27 +567,26 @@ static double eval_oldstalker(const double *x, const int ndim, const int *dims, 
   return w * vlo + (1 - w) * vhi;
 }
 
+// Read a grid with at least two points in each dimension, and check that val has one value per grid point
+static R_xlen_t read_stalker_grid(SEXP grid, SEXP val, int *dims, const double **gridp) {
+  const R_xlen_t ngrid = read_grid(grid, dims, gridp);
+  for (int i = 0; i < LENGTH(grid); i++)
+    if (dims[i] < 2)
+      Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
+  if (ngrid != XLENGTH(val))
+    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
+  return ngrid;
+}
+
 SEXP c_make_stalker(SEXP val, SEXP grid) {
   const int ndim = LENGTH(grid);
   int dims[ndim];
-  R_xlen_t ngrid = 1;
-  for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(grid, i));
-    if (dims[i] < 2)
-      Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
-    ngrid *= dims[i];
-  }
-  if (ngrid != XLENGTH(val)) {
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
-  }
+  const double *gridp[ndim];
+  const R_xlen_t ngrid = read_stalker_grid(grid, val, dims, gridp);
   if (ngrid > INT_MAX) {
     Rf_error("`grid` must have at most %d points, not %lld.", INT_MAX, (long long)ngrid);
   }
   const double *valp = REAL_RO(val);
-  const double *gridp[ndim];
-  for (int i = 0; i < ndim; i++)
-    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
-  int point[ndim];
   SEXP b = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   SEXP c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   SEXP degree = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
@@ -682,7 +613,7 @@ SEXP c_make_stalker(SEXP val, SEXP grid) {
     Rf_warning("A non-uniform `grid` needs chebpol built with GSL, using degree 2 instead.");
 #endif
 
-  make_stalker(ndim, dims, gridp, valp, REAL(b), REAL(c), REAL(degree), 0, point);
+  make_stalker(ndim, dims, gridp, valp, ngrid, REAL(b), REAL(c), REAL(degree));
 
 #ifdef HAVE_GSL
   gsl_set_error_handler(gslh);
@@ -695,24 +626,12 @@ SEXP c_make_stalker(SEXP val, SEXP grid) {
 SEXP c_make_hstalker(SEXP val, SEXP grid) {
   const int ndim = LENGTH(grid);
   int dims[ndim];
-  R_xlen_t ngrid = 1;
-  for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(grid, i));
-    if (dims[i] < 2)
-      Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
-    ngrid *= dims[i];
-  }
-  if (ngrid != XLENGTH(val)) {
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
-  }
+  const double *gridp[ndim];
+  const R_xlen_t ngrid = read_stalker_grid(grid, val, dims, gridp);
   if (ngrid > INT_MAX) {
     Rf_error("`grid` must have at most %d points, not %lld.", INT_MAX, (long long)ngrid);
   }
   const double *valp = REAL_RO(val);
-  const double *gridp[ndim];
-  for (int i = 0; i < ndim; i++)
-    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
-  int point[ndim];
   SEXP a = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   SEXP b = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
   SEXP c = PROTECT(Rf_allocMatrix(REALSXP, ndim, (int)ngrid));
@@ -724,7 +643,7 @@ SEXP c_make_hstalker(SEXP val, SEXP grid) {
   SET_VECTOR_ELT(out, HSTALKER_VAL, val);
   SET_VECTOR_ELT(out, HSTALKER_GRID, grid);
 
-  make_hstalker(ndim, dims, gridp, valp, REAL(a), REAL(b), REAL(c), 0, point);
+  make_hstalker(ndim, dims, gridp, valp, ngrid, REAL(a), REAL(b), REAL(c));
   UNPROTECT(4);
   return out;
 }
@@ -743,11 +662,8 @@ SEXP c_eval_stalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
   const int ndim = LENGTH(grid);
   const int npoints = count_points(x, ndim);
   const double *gridp[ndim];
-  for (int i = 0; i < ndim; i++)
-    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   int dims[ndim];
-  for (int i = 0; i < ndim; i++)
-    dims[i] = LENGTH(VECTOR_ELT(grid, i));
+  read_grid(grid, dims, gridp);
 
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
@@ -777,11 +693,8 @@ SEXP c_eval_hstalker(SEXP x, SEXP stalker, SEXP blend, SEXP threads) {
   const int ndim = LENGTH(grid);
   const int npoints = count_points(x, ndim);
   const double *gridp[ndim];
-  for (int i = 0; i < ndim; i++)
-    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   int dims[ndim];
-  for (int i = 0; i < ndim; i++)
-    dims[i] = LENGTH(VECTOR_ELT(grid, i));
+  read_grid(grid, dims, gridp);
 
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
@@ -813,24 +726,13 @@ SEXP c_eval_oldstalker(SEXP x, SEXP stalker, SEXP degree, SEXP blend, SEXP threa
   const int npoints = count_points(x, ndim);
 
   int dims[ndim];
-  R_xlen_t ngrid = 1;
-  for (int i = 0; i < ndim; i++) {
-    dims[i] = LENGTH(VECTOR_ELT(grid, i));
-    if (dims[i] < 2)
-      Rf_error("`grid` dimension %d must have at least two points, not %d.", i + 1, dims[i]);
-    ngrid *= dims[i];
-  }
-  if (ngrid != XLENGTH(val)) {
-    Rf_error("`val` must have one value per grid point (%lld), not %lld.", (long long)ngrid, (long long)XLENGTH(val));
-  }
+  const double *gridp[ndim];
+  read_stalker_grid(grid, val, dims, gridp);
   if (LENGTH(degree) != ndim) {
     Rf_error("`degree` must have length %d, one per dimension, not %d.", ndim, LENGTH(degree));
   }
   degree = PROTECT(Rf_coerceVector(degree, REALSXP));
   const double *degreep = REAL_RO(degree);
-  const double *gridp[ndim];
-  for (int i = 0; i < ndim; i++)
-    gridp[i] = REAL_RO(VECTOR_ELT(grid, i));
   oldstalker_precomp pcomp[ndim];
   for (int i = 0; i < ndim; i++) {
     pcomp[i].inv_det = REAL_RO(VECTOR_ELT(inv_det, i));
