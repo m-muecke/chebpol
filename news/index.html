@@ -53,11 +53,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="chebpol-development-version">chebpol (development version)<a class="anchor" aria-label="anchor" href="#chebpol-development-version"></a></h2>
 <ul><li>
-<code><a href="../reference/chebknots.html">chebknots()</a></code>, <code><a href="../reference/chebeval.html">chebeval()</a></code>, <code><a href="../reference/evalongrid.html">evalongrid()</a></code> and <code><a href="../reference/ipol.html">ipol()</a></code> now accept wide <code>intervals</code> given as integers, such as <code>c(-2000000000L, 2000000000L)</code>. Previously the integers overflowed, which gave <code>NA</code>.</li>
-<li>
 <code><a href="../reference/ipol.html">ipol()</a></code> now reports errors about its arguments for the <code><a href="../reference/ipol.html">ipol()</a></code> call, e.g. “Error in <code><a href="../reference/ipol.html">ipol()</a></code>” instead of “Error in <code>ipol_multilinear()</code>”.</li>
-<li>
-<code><a href="../reference/ipol.html">ipol()</a></code> with <code>method = "oldstalker"</code> now stops with an error when <code>k</code>, or the <code>degree</code> given to the interpolant, is not numeric or has the wrong length. Previously text was treated as <code>NA</code>, and a vector of the wrong length was cut or recycled.</li>
 <li>
 <code><a href="../reference/ipol.html">ipol()</a></code> interpolants created with <code>method = "simplexlinear"</code> now extrapolate with <code>epol = TRUE</code> when the closest knot is not part of the triangulation, e.g. because <code>knots</code> contains duplicates. Previously they returned <code>NA</code> there.</li>
 </ul></div>
