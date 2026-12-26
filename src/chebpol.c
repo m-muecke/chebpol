@@ -1,6 +1,8 @@
 #include "chebpol.h"
 #ifdef _OPENMP
 #include <omp.h>
+#else
+#define omp_get_thread_num() 0
 #endif
 #ifdef HAVE_FFTW
 #include <fftw3.h>
@@ -8,14 +10,6 @@
 
 // At most one thread per point, as every thread gets its own scratch space.
 static int clamp_threads(const int nthreads, const int npoints) { return imax2(imin2(nthreads, npoints), 1); }
-
-static inline int thread_num(void) {
-#ifdef _OPENMP
-  return omp_get_thread_num();
-#else
-  return 0;
-#endif
-}
 
 // The DCT-II of val with FFTW, scaled to Chebyshev coefficients unless dct. Returns false if FFTW can't plan it,
 // and always when chebpol is built without FFTW.
@@ -291,7 +285,7 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp, buf + thread_num() * nbuf);
+    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp, buf + omp_get_thread_num() * nbuf);
   }
   UNPROTECT(1);
   return out;
@@ -441,7 +435,7 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
 #pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp, buf + thread_num() * nbuf);
+    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp, buf + omp_get_thread_num() * nbuf);
   }
   UNPROTECT(1);
   return out;
