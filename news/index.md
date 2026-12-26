@@ -2,6 +2,24 @@
 
 ## chebpol (development version)
 
+- [`chebknots()`](https://m-muecke.github.io/chebpol/reference/chebknots.md),
+  [`chebeval()`](https://m-muecke.github.io/chebpol/reference/chebeval.md),
+  [`evalongrid()`](https://m-muecke.github.io/chebpol/reference/evalongrid.md)
+  and [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
+  now accept wide `intervals` given as integers, such as
+  `c(-2000000000L, 2000000000L)`. Previously the integers overflowed,
+  which gave `NA`.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) now
+  reports errors about its arguments for the
+  [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) call,
+  e.g. “Error in
+  [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)”
+  instead of “Error in `ipol_multilinear()`”.
+- [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md) with
+  `method = "oldstalker"` now stops with an error when `k`, or the
+  `degree` given to the interpolant, is not numeric or has the wrong
+  length. Previously text was treated as `NA`, and a vector of the wrong
+  length was cut or recycled.
 - [`ipol()`](https://m-muecke.github.io/chebpol/reference/ipol.md)
   interpolants created with `method = "simplexlinear"` now extrapolate
   with `epol = TRUE` when the closest knot is not part of the
