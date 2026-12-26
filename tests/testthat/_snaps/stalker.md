@@ -37,17 +37,17 @@
     Code
       ipol(1:5, grid = grid, method = "stalker")
     Condition
-      Error in `ipol_stalker()`:
+      Error in `ipol()`:
       ! `val` must have one value per grid point (9), not 5.
     Code
       ipol(1:5, grid = grid, method = "hstalker")
     Condition
-      Error in `ipol_stalker()`:
+      Error in `ipol()`:
       ! `val` must have one value per grid point (9), not 5.
     Code
       ipol(1:5, grid = grid, method = "oldstalker")
     Condition
-      Error in `ipol_oldstalker()`:
+      Error in `ipol()`:
       ! `val` must have one value per grid point (9), not 5.
 
 # ipol() errors on a stalker grid dimension with a single point

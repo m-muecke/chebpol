@@ -103,27 +103,27 @@
     Code
       ipol(val, intervals = "a", method = "chebyshev")
     Condition
-      Error in `ipol_chebyshev()`:
+      Error in `ipol()`:
       ! `intervals` must be a list of 2 `c(lower, upper)` pairs, one per dimension of `val`.
     Code
       ipol(val, intervals = list(c(0, 1)), method = "chebyshev")
     Condition
-      Error in `ipol_chebyshev()`:
+      Error in `ipol()`:
       ! `intervals` must be a list of 2 `c(lower, upper)` pairs, one per dimension of `val`.
     Code
       ipol(val, intervals = list(c(0, 1), c(0, 1, 2)), method = "chebyshev")
     Condition
-      Error in `ipol_chebyshev()`:
+      Error in `ipol()`:
       ! `intervals` must be a list of 2 `c(lower, upper)` pairs, one per dimension of `val`.
     Code
       ipol(sum, dims = 3, intervals = list(c(0, 1), c(0, 2)), method = "chebyshev")
     Condition
-      Error in `chebknots()`:
+      Error in `ipol()`:
       ! `intervals` must be a list of 1 `c(lower, upper)` pairs, one per dimension of `dims`.
     Code
       ipol(val, intervals = list(c(0, 1), c(0, Inf)), method = "chebyshev")
     Condition
-      Error in `ipol_chebyshev()`:
+      Error in `ipol()`:
       ! Each pair in `intervals` must be two different finite numbers.
     Code
       ipol(sin, dims = 2.5, method = "chebyshev")

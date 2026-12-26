@@ -1,15 +1,18 @@
 ipol_fh <- function(val, grid, k, ...) {
+  call <- sys.call(sys.parent())
   if (is.function(val)) {
     val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
   dims <- lengths(grid, use.names = FALSE)
   if (!is.array(val)) {
+    assert_length(val, prod(dims), what = "grid point", call = call)
     dim(val) <- dims
   } else if (!identical(unname(dim(val)), dims)) {
     stopf(
       "`val` must have dimensions %s to match `grid`, not %s.",
       paste(dims, collapse = " x "),
-      paste(dim(val), collapse = " x ")
+      paste(dim(val), collapse = " x "),
+      call = call
     )
   }
   # calculate weights, formula 18 in Floater & Hormann, in C, parallelized

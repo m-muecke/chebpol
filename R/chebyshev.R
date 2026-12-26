@@ -142,16 +142,18 @@ chebyshev_evaluator <- function(coef, map, n_dim) {
 }
 
 ipol_chebyshev <- function(val, dims, intervals, ...) {
+  call <- sys.call(sys.parent())
   if (is.function(val)) {
+    intervals <- as_intervals(intervals, length(dims), what = "dims", call = call)
     val <- evalongrid(\(x) val(x, ...), dims, intervals)
     if (length(dim(val)) != length(dims)) {
-      stopf("The function `val` must return a single number, not %d values.", dim(val)[1L])
+      stopf("The function `val` must return a single number, not %d values.", dim(val)[1L], call = call)
     }
     names(dim(val)) <- names(dims)
   }
   val <- as.array(val)
   n_dim <- length(dim(val))
-  intervals <- as_intervals(intervals, n_dim)
+  intervals <- as_intervals(intervals, n_dim, call = call)
   coef <- chebcoef(val)
   map <- interval_map(intervals)
   fun <- chebyshev_evaluator(coef, map, n_dim)
@@ -163,10 +165,11 @@ ipol_chebyshev <- function(val, dims, intervals, ...) {
 # the order of expand.grid(grid), and each grid dimension, increasing or decreasing, is mapped onto
 # the Chebyshev knots in [-1, 1]. This may be less accurate than a Chebyshev interpolation.
 ipol_general <- function(val, grid, ...) {
+  call <- sys.call(sys.parent())
   if (is.function(val)) {
     val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
-  assert_length(val, prod(lengths(grid)), what = "grid point")
+  assert_length(val, prod(lengths(grid)), what = "grid point", call = call)
   dim(val) <- lengths(grid)
 
   intervals <- lapply(grid, range)

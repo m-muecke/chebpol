@@ -1,9 +1,10 @@
 ipol_multilinear <- function(val, grid, ..., blend = NULL) {
-  grid <- sort_grid(grid, "multilinear", sortable = is.function(val))
+  call <- sys.call(sys.parent())
+  grid <- sort_grid(grid, "multilinear", sortable = is.function(val), call = call)
   if (is.function(val)) {
     val <- evalongrid(\(x) val(x, ...), grid = grid)
   }
-  assert_length(val, prod(lengths(grid)), what = "grid point")
+  assert_length(val, prod(lengths(grid)), what = "grid point", call = call)
   val <- as.numeric(val)
   n_dim <- length(grid)
   blends <- c("linear", "cubic", "sigmoid", "parodic", "square")

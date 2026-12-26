@@ -1,15 +1,16 @@
 ipol_simplexlinear <- function(val, knots, ..., blend = NULL) {
+  call <- sys.call(sys.parent())
   if (!requireNamespace("geometry", quietly = TRUE)) {
-    stop("method = \"simplexlinear\" requires the geometry package.")
+    stopf("method = \"simplexlinear\" requires the geometry package.", call = call)
   }
   if (is.function(val)) {
     val <- apply(knots, 2L, \(x) val(x, ...))
   }
-  assert_length(val, ncol(knots), what = "knot")
+  assert_length(val, ncol(knots), what = "knot", call = call)
   val <- as_double(val)
   dtri <- t(geometry::delaunayn(t(knots), options = "Qt Pp"))
   if (length(dtri) == 0L) {
-    stop("Can't triangulate `knots` for method = \"simplexlinear\".")
+    stopf("Can't triangulate `knots` for method = \"simplexlinear\".", call = call)
   }
   # For fast evaluation: For each simplex, we precompute the LU-factorization
   # needed for transforming to barycentric coordinates. These are used for finding the right simplex.

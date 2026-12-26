@@ -2,20 +2,21 @@
 # the function values there. A positive k uses the kernel r^k, times log(r) for even k, so k = 2
 # gives thin-plate splines. A negative k uses the Gaussian kernel exp(k * r^2), with sigma^2 = -1 / k.
 ipol_polyharmonic <- function(val, knots, k, ..., normalize = NA, nowarn = FALSE) {
-  assert_flag(nowarn)
+  call <- sys.call(sys.parent())
+  assert_flag(nowarn, call = call)
   if (is.function(val)) {
     val <- apply(knots, 2L, \(x) val(x, ...))
   }
   n_knots <- ncol(knots)
   n_dim <- nrow(knots)
-  assert_length(val, n_knots, what = "knot")
+  assert_length(val, n_knots, what = "knot", call = call)
   domain <- apply(knots, 1L, range, simplify = FALSE)
   if (!is_number(k) || k == 0 || k > .Machine$integer.max) {
-    stop("`k` must be a positive whole number or a negative number.")
+    stopf("`k` must be a positive whole number or a negative number.", call = call)
   }
   if (k > 0) {
     if (!is_whole(k)) {
-      stopf("A positive `k` must be a whole number, not %s.", format(k, digits = 15L))
+      stopf("A positive `k` must be a whole number, not %s.", format(k, digits = 15L), call = call)
     }
     k <- as.integer(k)
   }
@@ -29,14 +30,15 @@ ipol_polyharmonic <- function(val, knots, k, ..., normalize = NA, nowarn = FALSE
   flag <- !is.matrix(normalize) && is.logical(normalize) && length(normalize) == 1L
   pairs <- is.matrix(normalize) && is.numeric(normalize) && ncol(normalize) == 2L
   if (!flag && !pairs) {
-    stop("`normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.")
+    stopf("`normalize` must be a logical, a vector `c(a, b)`, or a two-column matrix.", call = call)
   }
   if (pairs) {
     if (n_dim %% nrow(normalize) != 0L) {
       stopf(
         "The number of rows of `normalize` (%d) must divide the number of dimensions (%d).",
         nrow(normalize),
-        n_dim
+        n_dim,
+        call = call
       )
     }
     scale <- normalize[, 1L]
@@ -84,7 +86,7 @@ ipol_polyharmonic <- function(val, knots, k, ..., normalize = NA, nowarn = FALSE
       warningf(
         "Can't fit the spline exactly, falling back to a least squares fit.%s",
         if (normalized) "" else " Try `normalize = TRUE`.",
-        call = sys.call(sys.parent())
+        call = call
       )
     }
     sol <- stats::lm.fit(mat, rhs)$coefficients

@@ -164,5 +164,6 @@ test_that("ipol() errors when the values do not match the Floater-Hormann grid",
   grid <- list(seq(0, 1, length.out = 4), seq(0, 1, length.out = 3))
   expect_snapshot(error = TRUE, {
     ipol(array(0, c(3, 4)), grid = grid, method = "fh")
+    ipol(1:5, grid = grid, method = "fh")
   })
 })

@@ -4,8 +4,9 @@
 uniform_to_chebyshev <- function(x, n) sinpi(0.5 * x * (1 - n) / n)
 
 ipol_uniform <- function(val, dims, intervals, ...) {
+  call <- sys.call(sys.parent())
   if (is.function(val)) {
-    intervals <- as_intervals(intervals, length(dims))
+    intervals <- as_intervals(intervals, length(dims), call = call)
     grid <- if (is.null(intervals)) {
       lapply(dims, \(d) seq(-1, 1, length.out = d))
     } else {
@@ -13,14 +14,14 @@ ipol_uniform <- function(val, dims, intervals, ...) {
     }
     val <- evalongrid(\(x) val(x, ...), grid = grid)
     if (length(dim(val)) != length(dims)) {
-      stopf("The function `val` must return a single number, not %d values.", dim(val)[1L])
+      stopf("The function `val` must return a single number, not %d values.", dim(val)[1L], call = call)
     }
     names(dim(val)) <- names(dims)
   }
   val <- as.array(val)
   dims <- dim(val)
   n_dim <- length(dims)
-  intervals <- as_intervals(intervals, n_dim)
+  intervals <- as_intervals(intervals, n_dim, call = call)
   coef <- chebcoef(val)
   to_unit <- interval_map(intervals)
   # `dims` recycles down the columns of x

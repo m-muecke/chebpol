@@ -1,5 +1,6 @@
 # chebpol (development version)
 
+* `ipol()` now reports errors about its arguments for the `ipol()` call, e.g. "Error in `ipol()`" instead of "Error in `ipol_multilinear()`".
 * `ipol()` interpolants created with `method = "simplexlinear"` now extrapolate with `epol = TRUE` when the closest knot is not part of the triangulation, e.g. because `knots` contains duplicates. Previously they returned `NA` there.
 
 # chebpol 3.0.1

@@ -39,6 +39,11 @@
     Code
       ipol(array(0, c(3, 4)), grid = grid, method = "fh")
     Condition
-      Error in `ipol_fh()`:
+      Error in `ipol()`:
       ! `val` must have dimensions 4 x 3 to match `grid`, not 3 x 4.
+    Code
+      ipol(1:5, grid = grid, method = "fh")
+    Condition
+      Error in `ipol()`:
+      ! `val` must have one value per grid point (12), not 5.
 
