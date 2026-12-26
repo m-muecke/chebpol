@@ -1,7 +1,21 @@
 #include "chebpol.h"
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 #ifdef HAVE_FFTW
 #include <fftw3.h>
 #endif
+
+// At most one thread per point, as every thread gets its own scratch space.
+static int clamp_threads(const int nthreads, const int npoints) { return imax2(imin2(nthreads, npoints), 1); }
+
+static inline int thread_num(void) {
+#ifdef _OPENMP
+  return omp_get_thread_num();
+#else
+  return 0;
+#endif
+}
 
 // The DCT-II of val with FFTW, scaled to Chebyshev coefficients unless dct. Returns false if FFTW can't plan it,
 // and always when chebpol is built without FFTW.
@@ -182,56 +196,64 @@ static inline int nearest_knot(const double *axis, const int n, const double x) 
   return fabs(x - axis[lo]) <= fabs(x - axis[hi]) ? lo : hi;
 }
 
+// The barycentric formula with the poles w[i] / (x - axis[i]) multiplied by the distance to the nearest knot. That
+// leaves the quotient unchanged and keeps every term within its weight, so a point very close to a knot does not
+// overflow.
+static inline double fh_term(const double x, const double axis, const double w, const double dist) {
+  return w * (dist / (x - axis));
+}
+
+// Applies the barycentric formula to one dimension after the other, the last one first. Each leaves len values in buf,
+// which may hold the values it reads: its first row is only overwritten once it has been read.
 static double eval_fh(const double *x, const int ndim, const int *dims, const double **grid, const double *val,
-                      const double **weights) {
-  if (ndim == 0)
-    return val[0];
-  R_xlen_t stride = 1;
-  const int last = ndim - 1;
-  const int n = dims[last];
-  const double xx = x[last];
-  const double *axis = grid[last];
-  const double *w = weights[last];
-  for (int i = 0; i < last; i++)
-    stride *= dims[i];
-  double num = 0, denom = 0;
-
-  // the interpolant is constant along a dimension with a single knot
-  if (n == 1 && R_FINITE(xx))
-    return eval_fh(x, last, dims, grid, val, weights);
-
-  // The knot nearest to x. Next to a knot the barycentric formula is stable, so only an exact match needs the value.
-  const int nearest = nearest_knot(axis, n, xx);
-  const double dist = xx - axis[nearest];
-  if (dist == 0)
-    return eval_fh(x, last, dims, grid, &val[nearest * stride], weights);
-
-  // The barycentric formula with the poles w[i] / (xx - axis[i]) multiplied by dist. That leaves the quotient
-  // unchanged and keeps every term within its weight, so a point very close to a knot does not overflow.
-  // save a recursion step
-  if (last == 0) {
-    for (int i = 0; i < n; i++) {
-      const double term = w[i] * (dist / (xx - axis[i]));
-      num += term * val[i];
-      denom += term;
+                      const double **weights, double *buf) {
+  R_xlen_t len = 1;
+  for (int d = 0; d < ndim; d++)
+    len *= dims[d];
+  for (int d = ndim - 1; d >= 0; d--) {
+    const int n = dims[d];
+    const double *axis = grid[d], *w = weights[d];
+    len /= n;
+    // the interpolant is constant along a dimension with a single knot
+    if (n == 1 && R_FINITE(x[d]))
+      continue;
+    // Next to a knot the barycentric formula is stable, so only an exact match needs the value.
+    const int nearest = nearest_knot(axis, n, x[d]);
+    const double dist = x[d] - axis[nearest];
+    if (dist == 0) {
+      val += nearest * len;
+      continue;
     }
-    return num / denom;
+    double denom = fh_term(x[d], axis[0], w[0], dist);
+    // the first dimension leaves a single value, which is faster to sum up outside of buf
+    if (d == 0) {
+      double num = denom * val[0];
+      for (int i = 1; i < n; i++) {
+        const double term = fh_term(x[d], axis[i], w[i], dist);
+        num += term * val[i];
+        denom += term;
+      }
+      return num / denom;
+    }
+    for (R_xlen_t j = 0; j < len; j++)
+      buf[j] = denom * val[j];
+    for (int i = 1; i < n; i++) {
+      const double term = fh_term(x[d], axis[i], w[i], dist);
+      const double *row = val + i * len;
+      denom += term;
+      for (R_xlen_t j = 0; j < len; j++)
+        buf[j] += term * row[j];
+    }
+    for (R_xlen_t j = 0; j < len; j++)
+      buf[j] /= denom;
+    val = buf;
   }
-  for (int i = 0; i < n; i++) {
-    const double v = eval_fh(x, last, dims, grid, &val[i * stride], weights);
-    const double term = w[i] * (dist / (xx - axis[i]));
-    num += term * v;
-    denom += term;
-  }
-  return num / denom;
+  return val[0];
 }
 
 SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   R_xlen_t ngrid = 1;
   const double *valp = REAL_RO(val);
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
   SEXP dim = Rf_getAttrib(val, R_DimSymbol);
   const int ndim = LENGTH(dim);
   if (ndim <= 0)
@@ -260,11 +282,16 @@ SEXP c_eval_fh(SEXP x, SEXP grid, SEXP val, SEXP weights, SEXP threads) {
   const double *xp = REAL_RO(x);
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
+  const int nthreads = clamp_threads(Rf_asInteger(threads), npoints);
+  // the padding keeps the threads off each other's cache lines
+  const size_t nbuf = ngrid / dims[ndim - 1] + 16;
+  // allocated here, since R_alloc() is not thread safe
+  double *buf = (double *)R_alloc(nthreads * nbuf, sizeof(double));
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp);
+    outp[i] = eval_fh(xp + i * ndim, ndim, dims, gridp, valp, weightsp, buf + thread_num() * nbuf);
   }
   UNPROTECT(1);
   return out;
@@ -326,32 +353,62 @@ SEXP c_fh_weights(SEXP grid, SEXP degree, SEXP threads) {
   return out;
 }
 
-static double eval_chebyshev(const double *x, const int ndim, const int *dims, const double *coef) {
-  if (ndim == 0)
-    return coef[0];
-  // Otherwise, use the Clenshaw algorithm
+static inline double chebyshev_clenshaw_1d(const double x, const int n, const double *coef) {
+  const double x2 = 2.0 * x;
+  double bn1 = 0, bn2 = 0, bn = 0;
+  for (int i = n - 1; i > 0; i--) {
+    bn2 = bn1;
+    bn1 = bn;
+    bn = x2 * bn1 - bn2 + coef[i];
+  }
+  return x * bn - bn1 + coef[0];
+}
+
+static double chebyshev_clenshaw(const double *x, const int ndim, const int *dims, const double *coef) {
+  if (ndim == 1)
+    return chebyshev_clenshaw_1d(x[0], dims[0], coef);
   R_xlen_t stride = 1;
   const int last = ndim - 1;
   const int n = dims[last];
   double x2 = 2.0 * x[last], bn1 = 0, bn2 = 0, bn = 0;
-
-  // not needed for correctness, it saves a recursion level
-  if (last == 0) {
-    for (int i = n - 1; i > 0; i--) {
-      bn2 = bn1;
-      bn1 = bn;
-      bn = x2 * bn1 - bn2 + coef[i];
-    }
-    return x[0] * bn - bn1 + coef[0];
-  }
   for (int i = 0; i < last; i++)
     stride *= dims[i];
   for (int i = n - 1; i >= 0; i--) {
     bn2 = bn1;
     bn1 = bn;
-    bn = x2 * bn1 - bn2 + eval_chebyshev(x, last, dims, &coef[i * stride]);
+    bn = x2 * bn1 - bn2 + chebyshev_clenshaw(x, last, dims, &coef[i * stride]);
   }
   return bn - x[last] * bn1;
+}
+
+// Sums up the Chebyshev polynomials of one dimension after the other, the last one first. Each leaves len values in
+// buf, which may hold the coefficients it reads: its first row is only overwritten once it has been read.
+static double eval_chebyshev(const double *x, const int ndim, const int *dims, const double *coef, double *buf) {
+  // Outside [-1, 1] the Chebyshev polynomials grow fast, and overflow where the Clenshaw recursion stays finite. It
+  // also takes the missing and infinite coordinates.
+  for (int d = 1; d < ndim; d++) {
+    if (!(fabs(x[d]) <= 1))
+      return chebyshev_clenshaw(x, ndim, dims, coef);
+  }
+  R_xlen_t len = 1;
+  for (int d = 0; d < ndim; d++)
+    len *= dims[d];
+  for (int d = ndim - 1; d >= 1; d--) {
+    len /= dims[d];
+    for (R_xlen_t j = 0; j < len; j++)
+      buf[j] = coef[j];
+    double poly = x[d], prev = 1;
+    for (int i = 1; i < dims[d]; i++) {
+      const double *row = coef + i * len;
+      for (R_xlen_t j = 0; j < len; j++)
+        buf[j] += poly * row[j];
+      const double next = 2 * x[d] * poly - prev;
+      prev = poly;
+      poly = next;
+    }
+    coef = buf;
+  }
+  return chebyshev_clenshaw_1d(x[0], dims[0], coef);
 }
 
 SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
@@ -359,9 +416,6 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
     Rf_error("`coef` must have at least one element.");
   R_xlen_t ncoef = 1;
   const double *coefp = REAL_RO(coef);
-#ifdef _OPENMP
-  int nthreads = Rf_asInteger(threads);
-#endif
   SEXP dim = Rf_getAttrib(coef, R_DimSymbol);
   const int ndim = LENGTH(dim);
   if (ndim <= 0)
@@ -378,11 +432,16 @@ SEXP c_eval_chebyshev(SEXP x, SEXP coef, SEXP threads) {
   const double *xp = REAL_RO(x);
   SEXP out = PROTECT(Rf_allocVector(REALSXP, npoints));
   double *outp = REAL(out);
+  const int nthreads = clamp_threads(Rf_asInteger(threads), npoints);
+  // the padding keeps the threads off each other's cache lines
+  const size_t nbuf = ncoef / dims[ndim - 1] + 16;
+  // allocated here, since R_alloc() is not thread safe
+  double *buf = (double *)R_alloc(nthreads * nbuf, sizeof(double));
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(nthreads) schedule(static) if (npoints > 1 && nthreads > 1)
+#pragma omp parallel for num_threads(nthreads) schedule(static) if (nthreads > 1)
 #endif
   for (R_xlen_t i = 0; i < npoints; i++) {
-    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp);
+    outp[i] = eval_chebyshev(xp + i * ndim, ndim, dims, coefp, buf + thread_num() * nbuf);
   }
   UNPROTECT(1);
   return out;

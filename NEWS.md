@@ -2,6 +2,8 @@
 
 * `ipol()` now reports errors about its arguments for the `ipol()` call, e.g. "Error in `ipol()`" instead of "Error in `ipol_multilinear()`".
 * `ipol()` interpolants created with `method = "simplexlinear"` now extrapolate with `epol = TRUE` when the closest knot is not part of the triangulation, e.g. because `knots` contains duplicates. Previously they returned `NA` there.
+* `ipol()` interpolants created with `method = "chebyshev"`, `"general"` or `"uniform"`, and `chebeval()`, evaluate about 3 to 10 times as fast in two or more dimensions on all but the smallest grids, e.g. about 3 times as fast on a 30 x 30 grid, 4 times on a 12 x 12 x 12 grid and 10 times on a 300 x 300 grid.
+* `ipol()` interpolants created with `method = "fh"` evaluate about 3 to 9 times as fast in two or more dimensions on all but the smallest grids, e.g. about 6 times as fast on a 300 x 300 grid and 7 times on a 12 x 12 x 12 grid.
 
 # chebpol 3.0.1
 
